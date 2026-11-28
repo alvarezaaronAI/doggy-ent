@@ -163,9 +163,14 @@ existing storefront project. It contains deployment identifiers, not a secret.
 After configuring Railway, opt in at the Vercel storefront with the server-only
 `CUSTOMER_AUTH_LOCATION_ENABLED` flag. With no usable proof, the existing proxy
 rewrite continues; with proof, a direct server-to-server request keeps it out
-of browser and rewrite response headers. The API validates the proof;
-no IP or city is added to the provider event. No proof means unknown country,
-not a failed login. Do not use these hints as proof of customer identity.
+of browser and rewrite response headers. Before either account-entry limiter
+runs, the API verifies the Vercel workload and replaces our internal address
+header with the validated Vercel client IP. Missing or invalid proof retains
+the existing Express ingress fallback. Express and Better Auth both use the
+server-owned address; staff rate-limit options are not changed. An unknown
+country does not remove the individual rate limit, and IP or city is not added
+to the provider event. No new schema fields are required. Do not use browser or
+country hints as proof of customer identity.
 
 The existing customer config uses `@better-auth/infra` and `dash({ apiKey: process.env.BETTER_AUTH_API_KEY })`. The Vue customer client uses dashClient(). The server key is not a Vite variable. The new admin config deliberately does not add a second Infrastructure integration.
 

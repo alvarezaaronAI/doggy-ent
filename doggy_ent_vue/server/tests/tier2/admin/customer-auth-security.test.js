@@ -3,6 +3,7 @@ import { betterAuth } from 'better-auth'
 import { memoryAdapter } from 'better-auth/adapters/memory'
 import { customerAuth } from '../../../src/domains/auth/services/customerAuth.service.js'
 import { sanitizeReturnedAuthResponse } from '../../../src/domains/auth/utils/authResponse.js'
+import { CUSTOMER_AUTH_RATE_IP_HEADER } from '../../../src/domains/auth/utils/customerAuthLocation.js'
 import { sessionCookieOptions } from '../../../src/domains/auth/utils/sessionCookies.js'
 import { createCustomerGatewayPlan } from '../../../../client/runtime/customerGateway.js'
 
@@ -117,7 +118,10 @@ describe('real customer auth engine with isolated provider-free fixtures', () =>
     expect(attributes(production)).toContain('HttpOnly')
     expect(attributes(production)).not.toContain('Domain=')
     expect((await makeRequest('https://untrusted.example.test', cookies(production))).status).toBe(403)
-    expect(customerAuth.options.advanced).toEqual(sessionCookieOptions(process.env.NODE_ENV === 'production'))
+    expect(customerAuth.options.advanced).toEqual({
+      ...sessionCookieOptions(process.env.NODE_ENV === 'production'),
+      ipAddress: { ipAddressHeaders: [CUSTOMER_AUTH_RATE_IP_HEADER] },
+    })
   })
   it('honors production first-party gateway/native auth contracts in process', async () => {
     const storefrontOrigin = 'https://shop.example.test', upstreamOrigin = 'https://api.other-example.test'

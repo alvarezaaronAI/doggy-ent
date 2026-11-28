@@ -1,15 +1,18 @@
-import rateLimit from 'express-rate-limit'
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit'
+import { CUSTOMER_AUTH_RATE_IP_HEADER } from '../../../domains/auth/utils/customerAuthLocation.js'
 
 export function createRateLimiter({
   max,
   message,
   windowMs,
+  keyGenerator,
 }) {
   return rateLimit({
     windowMs,
     max,
     standardHeaders: true,
     legacyHeaders: false,
+    ...(keyGenerator ? { keyGenerator } : {}),
     message: {
       message,
     },
@@ -34,11 +37,21 @@ export const paymentRateLimiter = createRateLimiter({
   message: 'Too many payment attempts. Please try again shortly.',
 })
 
-export const customerAuthRateLimiter = createRateLimiter({
+const accountRateLimit = {
   windowMs: 15 * 60 * 1000,
   max: 80,
   message: 'Too many account requests. Please try again shortly.',
-})
+}
+
+export const customerAuthRateLimiter = createRateLimiter(accountRateLimit)
+
+export function createStorefrontAuthRateLimiter(options = {}) {
+  return createRateLimiter({
+    ...accountRateLimit,
+    ...options,
+    keyGenerator: req => ipKeyGenerator(req.headers[CUSTOMER_AUTH_RATE_IP_HEADER] || req.ip || req.socket.remoteAddress || ''),
+  })
+}
 
 export const issueRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,

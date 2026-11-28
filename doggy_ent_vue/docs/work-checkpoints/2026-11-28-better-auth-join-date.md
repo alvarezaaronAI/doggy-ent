@@ -58,14 +58,60 @@ No account deletion or impersonation added.
 
 Work is isolated on `fix/better-auth-join-date` from GitHub `dev-main`; the
 dirty `feat/branded-account-email` checkout is untouched. Do not include
-that checkout in publication. Wait for the owner to approve the non-secret
+that checkout in publication. [Draft PR 81](https://github.com/alvarezaaronAI/doggy-ent/pull/81)
+passed exact-head Quality on `90374e9`. The owner approved the non-secret
 `CUSTOMER_AUTH_LOCATION_VERCEL_IDENTITY` Railway setting and
-`CUSTOMER_AUTH_LOCATION_ENABLED` Vercel opt-in. Neither changes a key. Verify
-existing deployment preflight, exact PR CI and release revision, then
-confirm Joined/Users and Sign-ins in Better Auth. The owner will create a
-new account locally and live. Verify one real hosted event only after
-their sign-in; ordinary local development has no Vercel country, and the
-isolated fixtures do not prove the hosted runtime issues a proof or captures
-the expected metadata. Check the live response never returns a proof header.
-Do not create, backfill or delete production customers, revoke their
-sessions, send emails or change existing keys as part of this release.
+`CUSTOMER_AUTH_LOCATION_ENABLED` Vercel opt-in, then asked to check the local
+evidence and the dashboard warnings before release. No settings, PR merges,
+keys, customer data or live source have changed since that approval.
+
+Read-only preflight: production has 29 applied migrations, whose exact
+checksums match all 29 release files. No pending migration. Railway health
+and public storefront auth readiness both returned HTTP 200. Fresh local
+evidence with the real auth engine and pinned Infra showed a valid
+`2026-11-28T18:13:15.086Z` Joined timestamp after fresh signup and sign-in,
+Safari from a fixture iPhone User-Agent, US from a signed fixture, and
+unknown location without proof even when conflicting headers were supplied.
+Normal loopback signup has no production geo signal and sends no live Dash
+events. Do not confuse the isolated fixture with hosted acceptance.
+
+### Shopper IP Fix And Remaining Acceptance
+
+The IP warning is separate from country metadata. Railway's public edge
+sees the connecting proxy. With the approved flag, Vercel's sign-in/signup
+gateway now sends the platform client address over the same private
+server-to-server request as the workload proof. It does this even if country
+is unknown. Railway verifies the pinned workload before the two throttles,
+removes the raw relay metadata, and overwrites its internal normalized
+address. Both Express and Better Auth use that address for their respective
+limits; unverified traffic uses the existing origin-peer fallback. Staff
+limits and existing accounts/keys remain untouched, and the dashboard
+receives no raw IP in the new account-entry event. No schema changes.
+
+Isolated loopback HTTP tests used two signed fixture networks through the
+same proxy peer. Separately for real Better Auth and Express, network A
+received HTTP 429 and network B still signed in with a session cookie.
+Unverified requester-supplied addresses could not select another bucket.
+Server build/Prisma generation, 915 server tests, 828 client tests, the
+three client builds and 7 staff-gateway tests passed. The independent
+follow-up reviewer could not complete this revision, so no new cross-system
+approval is claimed.
+
+Hosted acceptance still requires two real networks over a production-shaped
+Vercel/Railway test path: verify real workload proof and platform client IP,
+exhaust network A's fixture limit and verify B can sign in and reload, and
+check proof/address are absent from browser response headers and new Dash
+event IP fields. Use a temporary isolated test API with disposable accounts
+and no production DB/keys, only after the owner explicitly approves any
+new hosting usage. Configure the test workload/environment for the test
+API only; never trust preview traffic in live Railway. No hosted staging
+or production operation has started. Keep live flag off until that passes.
+Do not allowlist raw client forwarding headers or disable either limiter.
+The Better Auth core update and optional joins remain separate.
+
+Once verified, apply the authorized non-secret settings on existing targets,
+verify exact release CI and deploy commit, then confirm Joined/Users and
+Sign-ins. The owner will create the live test account. Check the resulting
+event and that no proof header appears in the browser response. No production
+account creation/deletion by the agent, historical backfill, session edits,
+email sends or key changes.

@@ -3,6 +3,8 @@ import { createRemoteJWKSet, decodeJwt, jwtVerify } from 'jose'
 
 const issuerRoot = 'https://oidc.vercel.com'
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' })
+export const CUSTOMER_AUTH_RATE_IP_HEADER = 'x-shop-verified-auth-ip'
+export const CUSTOMER_AUTH_COUNTRY_HEADER = 'x-shop-verified-auth-country'
 
 function parseIdentity(value) {
   try {
@@ -15,9 +17,9 @@ function parseIdentity(value) {
   }
 }
 
-export function createCustomerAuthCountryVerifier(identitySetting, makeKeySet = url => createRemoteJWKSet(url, { timeoutDuration: 750 })) {
+export function createCustomerAuthGatewayVerifier(identitySetting, makeKeySet = url => createRemoteJWKSet(url, { timeoutDuration: 750 })) {
   const identity = parseIdentity(identitySetting)
-  if (!identity) return async () => undefined
+  if (!identity) return async () => false
   const { teamSlug, teamId, projectName, projectId } = identity
   const audience = `https://vercel.com/${teamSlug}`
   const subject = `owner:${teamSlug}:project:${projectName}:environment:production`
@@ -27,29 +29,26 @@ export function createCustomerAuthCountryVerifier(identitySetting, makeKeySet = 
   const matchesProject = claims => claims.owner_id === teamId
     && claims.project_id === projectId && claims.environment === 'production'
 
-  return async function verifyCountry(headers) {
-    const countryCode = headers?.get('x-shop-auth-country')
-    const proof = headers?.get('x-shop-auth-country-proof')
-    if (!proof || proof.length > 4096 || !/^[A-Z]{2}$/.test(countryCode ?? '')) return
-    const country = countryCode === 'XX' || countryCode === 'ZZ' ? undefined : regionNames.of(countryCode)
-    if (!country) return
+  return async function verifyGateway(proof) {
+    if (typeof proof !== 'string' || !/^[\w.-]{20,4096}$/.test(proof)) return false
     try {
       // Unverified fields may only select a fixed issuer. The signature and all claims are checked below.
       const preliminary = decodeJwt(proof)
       const keys = issuers.get(preliminary.iss)
-      if (!keys || preliminary.sub !== subject || !matchesProject(preliminary)) return
+      if (!keys || preliminary.sub !== subject || !matchesProject(preliminary)) return false
       const { payload } = await jwtVerify(proof, keys, {
         issuer: preliminary.iss, audience, subject, algorithms: ['RS256'], requiredClaims: ['exp', 'iat'],
         maxTokenAge: '1h', clockTolerance: '5s',
       })
-      if (matchesProject(payload)) return { countryCode, country }
+      return matchesProject(payload)
     } catch {
       // Missing, invalid or temporarily unverifiable metadata never blocks account access.
+      return false
     }
   }
 }
 
-export function customerAuthLocation(verifyCountry = createCustomerAuthCountryVerifier(process.env.CUSTOMER_AUTH_LOCATION_VERCEL_IDENTITY)) {
+export function customerAuthLocation() {
   return {
     id: 'customer-auth-location',
     hooks: {
@@ -58,7 +57,10 @@ export function customerAuthLocation(verifyCountry = createCustomerAuthCountryVe
           && (ctx.path === '/sign-in/email' || ctx.path === '/sign-up/email'),
         handler: createAuthMiddleware(async ctx => {
           // Runs after Dash's own hint collection. Only keep verified country; do not add IP or city.
-          ctx.context.location = await verifyCountry(ctx.request.headers)
+          const countryCode = ctx.request.headers.get(CUSTOMER_AUTH_COUNTRY_HEADER)
+          const country = countryCode !== 'XX' && countryCode !== 'ZZ' && /^[A-Z]{2}$/.test(countryCode ?? '')
+            ? regionNames.of(countryCode) : undefined
+          ctx.context.location = country ? { countryCode, country } : undefined
         }),
       }],
     },
