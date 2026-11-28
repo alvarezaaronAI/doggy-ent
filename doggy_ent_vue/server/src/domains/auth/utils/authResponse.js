@@ -9,6 +9,7 @@ export async function verifySessionRevocation(ctx) {
 }
 
 export function sanitizeAuthPayload(value) {
+  if (value instanceof Date) return value.toJSON()
   if (Array.isArray(value)) return value.map(sanitizeAuthPayload)
   if (!value || typeof value !== 'object') return value
   return Object.fromEntries(Object.entries(value)

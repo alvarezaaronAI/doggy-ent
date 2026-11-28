@@ -4,9 +4,12 @@ import { createCustomerGatewayPlan } from '../../../runtime/customerGateway.js'
 import { isAllowedCustomerRequest } from '../../../src/shared/utils/customerApiRoutes.js'
 import proxy from '../../../proxy.js'
 
+const getVercelProof = vi.hoisted(() => vi.fn())
+vi.mock('@vercel/oidc', () => ({ getVercelOidcTokenSync: getVercelProof }))
+
 const env = { VITE_API_BASE_URL: 'https://api.example.test' }
 const request = (path, method = 'GET', headers = {}) => new Request(`https://shop.example.test${path}`, { method, headers: { 'sec-fetch-site': 'same-origin', ...headers } })
-afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); vi.doUnmock('../../../src/shared/config/applicationSurface.js') })
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); getVercelProof.mockReset(); vi.resetModules(); vi.doUnmock('../../../src/shared/config/applicationSurface.js') })
 
 describe('first-party customer gateway boundary', () => {
   it('selects an isolated storefront artifact for both production and preview deployments', () => {
@@ -67,6 +70,78 @@ describe('first-party customer gateway boundary', () => {
     expect(plan.headers.get('origin')).toBe('https://shop.example.test')
     expect(plan.headers.get('x-checkout-recovery')).toBe('recovery-fixture')
     expect(plan.headers.get('x-order-receipt')).toBe('receipt-fixture')
+  })
+  it('forwards a bounded browser hint only on email signup or sign-in, without trusting caller location headers', () => {
+    const path = '/api/customer-auth/sign-in/email'
+    const input = { 'user-agent': 'Fixture Safari on iPhone', 'x-forwarded-for': '192.0.2.1', 'x-vercel-ip-country': 'US', 'cf-ipcountry': 'US', 'x-shop-auth-country': 'US', 'x-shop-auth-country-proof': 'caller-fixture' }
+    const signIn = createCustomerGatewayPlan(request(path, 'POST', input), env)
+    expect(signIn.headers.get('user-agent')).toBe(input['user-agent'])
+    for (const name of ['x-forwarded-for', 'x-vercel-ip-country', 'cf-ipcountry', 'x-shop-auth-country', 'x-shop-auth-country-proof']) expect(signIn.headers.has(name)).toBe(false)
+    expect(createCustomerGatewayPlan(request('/api/customer-auth/sign-up/email', 'POST', input), env).headers.get('user-agent')).toBe(input['user-agent'])
+    expect(createCustomerGatewayPlan(request('/api/account/profile', 'GET', input), env).headers.has('user-agent')).toBe(false)
+    expect(createCustomerGatewayPlan(request(path, 'POST', { 'user-agent': 'x'.repeat(513) }), env).headers.has('user-agent')).toBe(false)
+  })
+  it('sends country and proof only to the fixed Railway API, never in browser response headers', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', env.VITE_API_BASE_URL)
+    vi.stubEnv('VERCEL', '1')
+    vi.stubEnv('VERCEL_ENV', 'production')
+    vi.stubEnv('CUSTOMER_AUTH_LOCATION_ENABLED', 'true')
+    const proof = 'vercel-proof-fixture-no-live-value'
+    getVercelProof.mockReturnValue(proof)
+    const send = vi.fn(async () => {
+      const headers = new Headers({ 'x-shop-auth-country-proof': proof })
+      headers.append('set-cookie', '__Secure-better-auth.session_token=customer-fixture; Secure; HttpOnly; Path=/')
+      headers.append('set-cookie', 'doggy-admin.session_token=not-forwarded')
+      return Response.json({ user: { name: 'Fixture' } }, { headers })
+    })
+    vi.stubGlobal('fetch', send)
+    for (const action of ['sign-in', 'sign-up']) {
+      const path = `/api/customer-auth/${action}/email`
+      const incoming = new Request(`https://shop.example.test${path}`, { method: 'POST', headers: {
+        'sec-fetch-site': 'same-origin', 'x-vercel-ip-country': 'US', 'x-vercel-ip-city': '%',
+        'x-shop-auth-country': 'CA', 'x-shop-auth-country-proof': 'caller-fixture',
+      }, body: '{"fixture":true}' })
+      const response = await proxy(incoming)
+      const [target, options] = send.mock.lastCall
+      expect(target.href).toBe(`${env.VITE_API_BASE_URL}${path}`)
+      expect(options.redirect).toBe('manual')
+      expect(options.body).toBe(incoming.body)
+      expect(options.headers.get('x-shop-auth-country')).toBe('US')
+      expect(options.headers.get('x-shop-auth-country-proof')).toBe(proof)
+      expect(options.headers.has('x-vercel-ip-city')).toBe(false)
+      expect(response.headers.getSetCookie()).toEqual(['__Secure-better-auth.session_token=customer-fixture; Secure; HttpOnly; Path=/'])
+      expect(JSON.stringify([...response.headers])).not.toContain(proof)
+      expect(response.headers.has('x-middleware-rewrite')).toBe(false)
+      expect(response.headers.get('cache-control')).toBe('private, no-store')
+      expect(await response.json()).toEqual({ user: { name: 'Fixture' } })
+    }
+    const profile = proxy(request('/api/account/profile', 'GET', { 'x-vercel-ip-country': 'US' }))
+    expect(profile.headers.has('x-middleware-request-x-shop-auth-country-proof')).toBe(false)
+    vi.stubEnv('VERCEL_ENV', 'preview')
+    const preview = proxy(request('/api/customer-auth/sign-in/email', 'POST', { 'x-vercel-ip-country': 'US' }))
+    expect(preview.headers.has('x-middleware-request-x-shop-auth-country-proof')).toBe(false)
+    vi.stubEnv('VERCEL_ENV', 'production')
+    getVercelProof.mockImplementationOnce(() => { throw new Error('Fixture: no proof') })
+    const missing = proxy(request('/api/customer-auth/sign-up/email', 'POST', { 'x-vercel-ip-country': 'US' }))
+    expect(missing.headers.get('x-middleware-rewrite')).toBe(env.VITE_API_BASE_URL + '/api/customer-auth/sign-up/email')
+    expect(missing.headers.has('x-middleware-request-x-shop-auth-country')).toBe(false)
+    vi.stubEnv('CUSTOMER_AUTH_LOCATION_ENABLED', 'false')
+    const disabled = proxy(request('/api/customer-auth/sign-in/email', 'POST', { 'x-vercel-ip-country': 'US' }))
+    expect(disabled.headers.get('x-middleware-rewrite')).toBe(env.VITE_API_BASE_URL + '/api/customer-auth/sign-in/email')
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+  it('never follows an unexpected upstream redirect or retries a submitted auth request', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', env.VITE_API_BASE_URL)
+    vi.stubEnv('VERCEL', '1')
+    vi.stubEnv('VERCEL_ENV', 'production')
+    vi.stubEnv('CUSTOMER_AUTH_LOCATION_ENABLED', 'true')
+    getVercelProof.mockReturnValue('vercel-proof-fixture-no-live-value')
+    const send = vi.fn(async () => Response.redirect('https://other.example.test', 302))
+    vi.stubGlobal('fetch', send)
+    const response = await proxy(request('/api/customer-auth/sign-up/email', 'POST', { 'x-vercel-ip-country': 'US' }))
+    expect(response.status).toBe(503)
+    expect(response.headers.has('location')).toBe(false)
+    expect(send).toHaveBeenCalledTimes(1)
   })
   it.each(['', 'http://api.example.test', 'https://user:password@api.example.test', 'https://api.example.test/path', 'https://api.example.test?query=1', 'https://api.example.test#fragment', 'https://localhost', 'https://shop.example.test'])('fails closed for invalid fixed configuration %s', value => {
     expect(() => createCustomerGatewayPlan(request('/api/account'), { VITE_API_BASE_URL: value })).toThrow('Customer connection is not configured.')

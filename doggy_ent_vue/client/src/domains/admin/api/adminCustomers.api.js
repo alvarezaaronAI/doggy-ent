@@ -25,6 +25,30 @@ export async function fetchAdminCustomerById(customerId) {
   )
 }
 
+export async function fetchAdminCustomerSessions(customerId) {
+  const sessions = await parseCustomerResponse(
+    await fetchApi(`${ADMIN_CUSTOMERS_API_URL}/${encodeURIComponent(customerId)}/sessions`),
+    'Unable to load customer sessions.',
+  )
+  if (!Array.isArray(sessions)) throw new Error('Unable to load customer sessions.')
+  return sessions
+}
+
+export async function revokeAdminCustomerSessions(customerId) {
+  const result = await parseCustomerResponse(
+    await fetchApi(`${ADMIN_CUSTOMERS_API_URL}/${encodeURIComponent(customerId)}/sessions/revoke-all`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm: true }),
+    }),
+    'Unable to sign out customer sessions.',
+  )
+  if (!Number.isSafeInteger(result?.revokedCount) || result.revokedCount < 0) {
+    throw new Error('Unable to confirm sign-out.')
+  }
+  return result
+}
+
 export async function deactivateAdminCustomer(customerId) {
   return parseCustomerResponse(
     await fetchApi(`${ADMIN_CUSTOMERS_API_URL}/${customerId}/deactivate`, {

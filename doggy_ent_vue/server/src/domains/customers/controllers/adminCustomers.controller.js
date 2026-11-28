@@ -2,10 +2,12 @@ import { apiError } from '../../../shared/utils/apiError.js'
 import {
   deactivateAdminCustomer,
   fetchAdminCustomerById,
+  fetchAdminCustomerSessions,
   fetchAdminCustomers,
   queueAdminCustomerPasswordReset,
   queueAdminCustomerVerification,
   reactivateAdminCustomer,
+  signOutAdminCustomerSessions,
 } from '../services/adminCustomers.service.js'
 
 function handleCustomerError(res, error, fallbackMessage) {
@@ -51,6 +53,27 @@ export async function getAdminCustomerController(req, res) {
       error,
       'Unable to load customer.',
     )
+  }
+}
+
+export async function getAdminCustomerSessionsController(req, res) {
+  try {
+    const result = await fetchAdminCustomerSessions(req.params.customerId)
+    return res.json({ success: true, result })
+  } catch (error) {
+    return handleCustomerError(res, error, 'Unable to load customer sessions.')
+  }
+}
+
+export async function revokeAdminCustomerSessionsController(req, res) {
+  if (req.body?.confirm !== true) {
+    return res.status(400).json({ success: false, message: 'Confirm sign-out of all customer sessions.' })
+  }
+  try {
+    const result = await signOutAdminCustomerSessions(req.params.customerId, req.admin)
+    return res.json({ success: true, result })
+  } catch (error) {
+    return handleCustomerError(res, error, 'Unable to sign out customer sessions.')
   }
 }
 

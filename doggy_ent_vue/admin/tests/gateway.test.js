@@ -56,6 +56,21 @@ test('same API path/query reaches a fixed backend, with only necessary headers a
   assert.equal(plan.headers.get('x-media-folder'), 'website')
 })
 
+test('customer session controls use the existing staff gateway family', () => {
+  const path = '/api/admin/customers/customer-1/sessions'
+  assert.ok(isAllowedApiRequest(path, 'GET'))
+  const plan = createGatewayPlan(new Request('https://admin.example.test' + path + '/revoke-all', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      cookie: 'doggy-admin.session_token=fixture-admin; better-auth.session_token=fixture-customer',
+    },
+  }), env)
+  assert.equal(plan.target.pathname, path + '/revoke-all')
+  assert.equal(plan.headers.get('content-type'), 'application/json')
+  assert.equal(plan.headers.get('cookie'), 'doggy-admin.session_token=fixture-admin')
+})
+
 test('routing helper overrides upstream headers, preserves streaming body ownership and disables cache', async () => {
   Object.assign(process.env, env)
   const request = new Request('https://admin.example.test/api/auth/login', { method: 'POST', body: '{"fixture":true}', headers: { 'content-type': 'application/json' } })

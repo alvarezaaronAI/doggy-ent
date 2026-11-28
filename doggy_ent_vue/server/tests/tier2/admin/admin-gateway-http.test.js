@@ -105,6 +105,27 @@ async function login(path = '/api/auth/login') {
 function cookie(response) { return response.headers.getSetCookie().map(value => value.split(';')[0]).join('; ') }
 
 describe('actual HTTP mounts with synthetic persisted Better Auth sessions', () => {
+  it('rejects customer session operations without the gateway and a fresh active staff session', async () => {
+    const path = '/api/admin/customers/CUSTOMER/sessions'
+    const targets = [[path, {}], [path + '/revoke-all', { method: 'POST', body: { confirm: true } }]]
+    const signedIn = await login()
+    expect(signedIn.status).toBe(200)
+    const Cookie = cookie(signedIn)
+    for (const [url, options] of targets) {
+      expect((await request(url, { ...options, headers: { Cookie } })).status).toBe(403)
+      expect((await request(url, { ...options, headers: gateway })).status).toBe(401)
+    }
+    db.user[0].status = 'DEACTIVATED'
+    for (const [url, options] of targets) {
+      expect((await request(url, { ...options, headers: { ...gateway, Cookie } })).status).toBe(401)
+    }
+    db.user[0].status = 'ACTIVE'
+    db.user[0].role = 'CUSTOMER'
+    for (const [url, options] of targets) {
+      expect((await request(url, { ...options, headers: { ...gateway, Cookie } })).status).toBe(401)
+    }
+  })
+
   it('protects payment-review reads and stays storage-inert when recovery is disabled', async () => {
     expect((await request('/api/admin/payments/recovery')).status).toBe(403)
     expect((await request('/api/admin/payments/recovery', { headers: gateway })).status).toBe(401)
