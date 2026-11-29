@@ -71,6 +71,45 @@ export async function findAdminCustomerById(customerId) {
   })
 }
 
+export async function findAdminCustomerSessions(customerId) {
+  const customer = await prisma.user.findUnique({
+    where: { id: customerId, role: 'CUSTOMER' },
+    select: {
+      sessions: {
+        where: { expiresAt: { gt: new Date() }, user: { role: 'CUSTOMER' } },
+        select: { createdAt: true, expiresAt: true, userAgent: true },
+        orderBy: { createdAt: 'desc' },
+      },
+    },
+  })
+  return customer?.sessions ?? null
+}
+
+export async function revokeAdminCustomerSessions(customerId, actorId) {
+  return prisma.$transaction(async tx => {
+    // Lock the CUSTOMER row across delete and audit, including against FK inserts.
+    const [customer] = await tx.$queryRaw`
+      SELECT "id" FROM "User"
+      WHERE "id" = ${customerId} AND "role" = 'CUSTOMER'
+      FOR UPDATE
+    `
+    if (!customer) return null
+
+    const { count } = await tx.session.deleteMany({ where: { userId: customer.id } })
+    await tx.customerAccountEvent.create({
+      data: {
+        userId: customer.id,
+        type: 'ACCOUNT_SESSIONS_REVOKED',
+        message: 'Staff revoked all customer sessions.',
+        changedByType: 'ADMIN',
+        changedBy: actorId,
+        metadata: { revokedCount: count },
+      },
+    })
+    return { revokedCount: count }
+  }, { isolationLevel: 'ReadCommitted' })
+}
+
 export async function findGuestOrdersByCustomerEmail(email) {
   const normalizedEmail = String(email || '').trim().toLowerCase()
 

@@ -23,11 +23,13 @@ vi.mock(
       res.json({ internalRecord: { user: { id: req.params.customerId } } })
     return {
       getAdminCustomerController: read,
+      getAdminCustomerSessionsController: read,
       getAdminCustomersController: read,
       deactivateAdminCustomerController: read,
       reactivateAdminCustomerController: read,
       queueCustomerVerificationController: read,
       queueCustomerPasswordResetController: read,
+      revokeAdminCustomerSessionsController: read,
     }
   },
 )

@@ -1,13 +1,42 @@
 # Doggy Ent Project Handoff
 
-## In Progress: Customer Session Repair And Deep QA (2026-11-01)
+## Better Auth Dashboard And Customer Sessions (2026-11-28)
 
-Owner reports mobile sign-in accepted but session not retained and requests deep
-signup/login/recovery testing. Investigate the known direct Railway cross-site
-cookie limitation and a narrowly allowed first-party storefront gateway, keeping
-existing Better Auth/ownership/origin safeguards, UI, bag and guest checkout. No
-shared migration, password reset, live email/payment or provider change. Current
-branch, evidence and exact next steps are in the
+See the [authentication and sessions checkpoint](docs/work-checkpoints/2026-11-28-better-auth-join-date.md)
+for the date fix, sign-in analytics upgrade, trusted country/browser hints,
+staff session controls, and independent account-entry rate limits. Production
+release is held for a two-network hosted acceptance test.
+
+## Codex Subagent Model Routing (2026-11-27)
+
+Project-only defaults keep routine subagents on GPT-6.2 Sol / Medium. Git uses
+Light; commerce and security use High; evidence-based docs use GPT-6 Luna / High.
+The new `systems_reviewer` uses GPT-6.2 Astra / High only for a specific
+cross-system review. Start a fresh Codex chat to discover the role and load the
+defaults. No global preferences, application runtime, provider or database
+changes. Codex's strict configuration reader verified the settings from the Git
+root and app folder, and their absence outside the project. All nine role/model
+pairs match the installed model catalog; no live subagent was invoked to validate
+them. See [roles and escalation](docs/engineering/agents-and-workflow.md#model-routing).
+
+## Deployed: Customer Session Repair And Deep QA (2026-11-01)
+
+Hosted customer auth/account/private-photo/checkout now use a restricted first-party
+gateway, removing the unrelated-domain cookie dependency without weakening privacy
+or backend authorization. Native aged-session renewal and failed-logout identity
+handling are corrected; approved UI, accounts/passwords and bag remain unchanged.
+Client821/server902/gateway6, offline492/382, all builds, real-engine fixtures and
+actual disposable signup/review/duplicate/login/reload/logout/checkout-return pass.
+PR77/78 each pass current-head Quality; main23a3ed1 is Railway8c865954SUCCESS and
+stable shopdpl_GQhzNWeAEHd7k8aVDYsBE7qzSXfG/staffdpl_BXFnxrsgZYcQp77hqcc8dYX1FMxt
+READY at that exact source. Live existing-customer login/reload/logout/private
+redirect/re-login, decoded private pet photos, wishlist and signed-in checkout/
+retained bag pass, with no captured warnings/errors or overflow. Shared history
+29matching/nonepending; no migration, password/provider/config change, signup row,
+email or payment. Existing Sandbox controls and inactive recovery remain unchanged.
+Owner iPhone/Safari retest remains; reset-email readiness is currently false, so
+real delivery needs separate provider/inbox approval. Final evidence and next
+steps are in the
 [session repair checkpoint](docs/work-checkpoints/2026-11-01-customer-first-party-sessions.md).
 
 ## Deployed: Admin Routing Freshness (2026-10-31)

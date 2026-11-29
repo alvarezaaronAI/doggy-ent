@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { betterAuth } from 'better-auth'
 import { memoryAdapter } from 'better-auth/adapters/memory'
 import { customerAuth } from '../../../src/domains/auth/services/customerAuth.service.js'
+import { sanitizeReturnedAuthResponse } from '../../../src/domains/auth/utils/authResponse.js'
+import { CUSTOMER_AUTH_RATE_IP_HEADER } from '../../../src/domains/auth/utils/customerAuthLocation.js'
 import { sessionCookieOptions } from '../../../src/domains/auth/utils/sessionCookies.js'
 import { createCustomerGatewayPlan } from '../../../../client/runtime/customerGateway.js'
 
@@ -61,6 +63,18 @@ afterEach(() => {
   }
 })
 describe('real customer auth engine with isolated provider-free fixtures', () => {
+  it('preserves nested dashboard timestamps while removing credential fields', async () => {
+    const joined = new Date('2026-10-01T08:09:10.123Z')
+    const result = await sanitizeReturnedAuthResponse({
+      users: [{ createdAt: joined, updatedAt: joined, password: 'fixture-hash' }],
+      sessions: [{ expiresAt: joined, token: 'fixture-token', accessToken: 'fixture-access' }],
+    })
+    expect(result).toEqual({
+      users: [{ createdAt: joined.toISOString(), updatedAt: joined.toISOString() }],
+      sessions: [{ expiresAt: joined.toISOString() }],
+    })
+  })
+
   it('enforces the configured password bounds before storing any credential', async () => {
     expect(customerAuth.options.emailAndPassword.minPasswordLength).toBe(8)
     expect(customerAuth.options.emailAndPassword.maxPasswordLength).toBe(128)
@@ -104,7 +118,10 @@ describe('real customer auth engine with isolated provider-free fixtures', () =>
     expect(attributes(production)).toContain('HttpOnly')
     expect(attributes(production)).not.toContain('Domain=')
     expect((await makeRequest('https://untrusted.example.test', cookies(production))).status).toBe(403)
-    expect(customerAuth.options.advanced).toEqual(sessionCookieOptions(process.env.NODE_ENV === 'production'))
+    expect(customerAuth.options.advanced).toEqual({
+      ...sessionCookieOptions(process.env.NODE_ENV === 'production'),
+      ipAddress: { ipAddressHeaders: [CUSTOMER_AUTH_RATE_IP_HEADER] },
+    })
   })
   it('honors production first-party gateway/native auth contracts in process', async () => {
     const storefrontOrigin = 'https://shop.example.test', upstreamOrigin = 'https://api.other-example.test'
@@ -119,8 +136,8 @@ describe('real customer auth engine with isolated provider-free fixtures', () =>
       ...(body ? { body: JSON.stringify(body) } : {}),
     })
     // Only the request plan runs here: no Vercel response forwarding or browser cookie jar.
-    const throughGateway = async (path, body, cookie = '') => {
-      const incoming = incomingRequest(path, body, cookie), plan = createCustomerGatewayPlan(incoming, env)
+    const throughGateway = async (path, body, cookie = '', headers = {}) => {
+      const incoming = incomingRequest(path, body, cookie, headers), plan = createCustomerGatewayPlan(incoming, env)
       expect(plan).not.toBeNull()
       expect(plan.target.href).toBe(upstreamOrigin + '/api/customer-auth' + path)
       expect(plan.headers.get('origin')).toBe(storefrontOrigin)
@@ -181,13 +198,17 @@ describe('real customer auth engine with isolated provider-free fixtures', () =>
       const copied = await throughGateway('/get-session', null, cookie)
       expect(copied.status).toBe(200); expect(await copied.json()).toBeNull()
     }
-    const login = await throughGateway('/sign-in/email', { email, password })
+    const userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'
+    const login = await throughGateway('/sign-in/email', { email, password }, '', { 'user-agent': userAgent })
     expect(login.status).toBe(200); expectProductionCookies(login)
     expectPrivatePayload(await login.json(), [password, privateToken, db.account[0].password, db.session[0].token])
     const retained = await throughGateway('/get-session', null, cookies(login))
     expect(retained.status).toBe(200)
     const payload = await retained.json()
     expect(payload.user.id).toBe(userId)
+    expect(payload.user.createdAt).toBe(db.user[0].createdAt.toISOString())
+    expect(payload.session.createdAt).toBe(db.session[0].createdAt.toISOString())
+    expect(db.session[0].userAgent).toBe(userAgent)
     expectPrivatePayload(payload, [password, privateToken, db.account[0].password, db.session[0].token])
     expect(db.session).toHaveLength(1)
   })

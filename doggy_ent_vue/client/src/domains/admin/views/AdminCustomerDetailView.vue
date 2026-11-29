@@ -6,6 +6,7 @@ import AdminIcon from '../components/AdminIcon.vue'
 import AdminMetrics from '../components/AdminMetrics.vue'
 import AdminCustomerOrdersPanel from '../components/AdminCustomerOrdersPanel.vue'
 import AdminCustomerNotificationsPanel from '../components/AdminCustomerNotificationsPanel.vue'
+import AdminCustomerSessionsPanel from '../components/AdminCustomerSessionsPanel.vue'
 import AdminCustomerStatusBadge from '../components/AdminCustomerStatusBadge.vue'
 import AdminCustomerInternalPanel from '../components/AdminCustomerInternalPanel.vue'
 import { useAdminCustomers } from '../composables/useAdminCustomers'
@@ -157,6 +158,7 @@ onMounted(() => loadCustomer(id))
               Request password reset
             </button>
           </div>
+          <AdminCustomerSessionsPanel :key="customer.id" :customer-id="customer.id" />
           <AdminCustomerInternalPanel :customer="customer" />
           <section class="admin-form-section mt-6">
             <h3>Internal notes</h3>

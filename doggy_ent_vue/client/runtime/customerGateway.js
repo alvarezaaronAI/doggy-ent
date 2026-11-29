@@ -2,6 +2,14 @@ import { isAllowedCustomerRequest } from '../src/shared/utils/customerApiRoutes.
 
 const FORWARDED_HEADERS = ['accept', 'content-type', 'origin', 'sec-fetch-site', 'sec-fetch-mode', 'sec-fetch-dest', 'x-checkout-recovery', 'x-order-receipt']
 
+export function isCustomerAuthEntry(request, path) {
+  return request.method === 'POST' && (path === '/api/customer-auth/sign-in/email' || path === '/api/customer-auth/sign-up/email')
+}
+
+export function isCustomerSessionCookie(cookie) {
+  return /^(?:__Secure-)?better-auth\.(?:session_token|session_data|dont_remember)(?:\.\d+)?=/.test(cookie)
+}
+
 export function createCustomerGatewayPlan(request, env) {
   const url = new URL(request.url)
   const origin = request.headers.get('origin')
@@ -25,9 +33,13 @@ export function createCustomerGatewayPlan(request, env) {
     const value = request.headers.get(name)
     if (value !== null) headers.set(name, value)
   }
+  if (isCustomerAuthEntry(request, url.pathname)) {
+    const userAgent = request.headers.get('user-agent')
+    if (userAgent && userAgent.length <= 512) headers.set('user-agent', userAgent)
+  }
   // Only customer session cookies cross this boundary, never staff or hosting cookies.
   const cookies = (request.headers.get('cookie') || '').split(';').map(value => value.trim())
-    .filter(value => /^(?:__Secure-)?better-auth\.(?:session_token|session_data|dont_remember)(?:\.\d+)?=/.test(value))
+    .filter(isCustomerSessionCookie)
   if (cookies.length) headers.set('cookie', cookies.join('; '))
   return { target, headers }
 }

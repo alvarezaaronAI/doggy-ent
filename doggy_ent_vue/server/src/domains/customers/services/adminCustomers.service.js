@@ -11,11 +11,14 @@ import {
 import {
   mapAdminCustomerDetail,
   mapAdminCustomerListItem,
+  mapAdminCustomerSession,
 } from '../mappers/adminCustomers.mapper.js'
 import {
   findAdminCustomerById,
+  findAdminCustomerSessions,
   findAdminCustomers,
   findGuestOrdersByCustomerEmail,
+  revokeAdminCustomerSessions,
   updateCustomerAccountStatus,
 } from '../repositories/adminCustomers.repository.js'
 
@@ -61,6 +64,21 @@ export async function fetchAdminCustomerById(customerId) {
   }
 
   return buildCustomerDetail(customer)
+}
+
+export async function fetchAdminCustomerSessions(customerId) {
+  const sessions = await findAdminCustomerSessions(customerId)
+  if (!sessions) throwNotFound()
+  return sessions.map(mapAdminCustomerSession)
+}
+
+export async function signOutAdminCustomerSessions(customerId, actor) {
+  if (!actor?.id || actor.role !== 'ADMIN') {
+    throw Object.assign(new Error('Authentication required.'), { statusCode: 401 })
+  }
+  const result = await revokeAdminCustomerSessions(customerId, actor.id)
+  if (!result) throwNotFound()
+  return result
 }
 
 export async function deactivateAdminCustomer(customerId, actor = null) {

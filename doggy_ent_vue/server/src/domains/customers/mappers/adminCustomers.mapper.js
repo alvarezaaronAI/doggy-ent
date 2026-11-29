@@ -1,6 +1,22 @@
 import { mapAdminCustomerRecord } from './adminCustomerRecord.mapper.js'
 import { mapEmailDelivery } from '../../emails/mappers/emailDelivery.mapper.js'
 
+const browserFamilies = [
+  [/\bEdg(?:A|iOS)?\//i, 'Edge'],
+  [/\b(?:OPR|Opera)\//i, 'Opera'],
+  [/\b(?:Firefox|FxiOS)\//i, 'Firefox'],
+  [/\b(?:Chrome|CriOS)\//i, 'Chrome'],
+  [/\bVersion\/.*\bSafari\//i, 'Safari'],
+]
+
+export function mapAdminCustomerSession({ createdAt, expiresAt, userAgent }) {
+  return {
+    createdAt,
+    expiresAt,
+    browser: browserFamilies.find(([pattern]) => pattern.test(userAgent || ''))?.[1] ?? null,
+  }
+}
+
 function toNumber(value) {
   return Number(value || 0)
 }

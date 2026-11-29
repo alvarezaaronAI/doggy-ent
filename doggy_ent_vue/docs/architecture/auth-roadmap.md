@@ -1,6 +1,6 @@
 # Auth Architecture And Roadmap
 
-## First-Party Customer Sessions (2026-11-01, In Verification)
+## First-Party Customer Sessions (2026-11-01, Deployed)
 
 Hosted storefront customer-auth, owned account/private photo and session-aware
 checkout calls now have a narrowly allowed same-origin Vercel gateway. Public
@@ -16,7 +16,9 @@ Safari may block the earlier direct Railway third-party cookies even with
 SameSite=None/Secure. Same-origin transport addresses that deployment shape
 without disabling privacy protections or sharing cookie domains. Existing users
 may need to sign in again to establish the storefront host-only cookie; passwords,
-accounts and bag data are not reset. Deployment/browser proof remains in the
+accounts and bag data are not reset. Stable-domain existing-customer sign-in,
+reload, logout/re-login and private-photo/checkout reads pass after deployment;
+actual owner iPhone Safari acceptance is still a manual device check. Proof is in the
 [checkpoint](../work-checkpoints/2026-11-01-customer-first-party-sessions.md).
 
 Deep real-engine QA also finds a native renewal defect: redeclaring Session.token
@@ -144,6 +146,31 @@ Customer lifecycle/profile hooks still write profile/preferences/events separate
 Admin-triggered verification/reset uses an absolute configured frontend return URL, not a relative backend route. Email builders share this validated frontend-origin helper; production startup rejects missing/insecure frontend configuration. Temporary local-to-Railway-DB security email should remain mocked unless public auth origin/signing compatibility and an approved inbox/budget are reviewed. Live delivery/return is not certified by a no-send callback fixture.
 
 ## Better Auth Infrastructure
+
+The [Chase n Evie Co dashboard](https://dash.better-auth.com/chase-n-evie-co)
+is connected to the existing Railway customer auth service, not a replacement
+auth server. The [authentication and sessions checkpoint](../work-checkpoints/2026-11-28-better-auth-join-date.md)
+tracks the date fix, Infra upgrade, browser/country hints and rollout. No local
+key changes are required. Do not rotate the key to troubleshoot display issues.
+
+The account analytics implementation pins Infra `0.4.19` in both packages and
+retains Better Auth `1.7.7`. If no dashboard key is configured, the local engine
+still works without loading Infra or sending dashboard events. Hosted signup and
+sign-in alone can add a bounded browser hint and approximate country.
+`CUSTOMER_AUTH_LOCATION_VERCEL_IDENTITY` is an optional Railway setting containing
+JSON fields `teamSlug`, `teamId`, `projectName` and `projectId`, from the
+existing storefront project. It contains deployment identifiers, not a secret.
+After configuring Railway, opt in at the Vercel storefront with the server-only
+`CUSTOMER_AUTH_LOCATION_ENABLED` flag. With no usable proof, the existing proxy
+rewrite continues; with proof, a direct server-to-server request keeps it out
+of browser and rewrite response headers. Before either account-entry limiter
+runs, the API verifies the Vercel workload and replaces our internal address
+header with the validated Vercel client IP. Missing or invalid proof retains
+the existing Express ingress fallback. Express and Better Auth both use the
+server-owned address; staff rate-limit options are not changed. An unknown
+country does not remove the individual rate limit, and IP or city is not added
+to the provider event. No new schema fields are required. Do not use browser or
+country hints as proof of customer identity.
 
 The existing customer config uses `@better-auth/infra` and `dash({ apiKey: process.env.BETTER_AUTH_API_KEY })`. The Vue customer client uses dashClient(). The server key is not a Vite variable. The new admin config deliberately does not add a second Infrastructure integration.
 
