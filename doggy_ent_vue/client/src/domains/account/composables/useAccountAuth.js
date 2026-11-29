@@ -77,7 +77,8 @@ export function useAccountAuth() {
     error.value = ''
 
     try {
-      await signUpCustomer(credentials)
+      const result = await signUpCustomer(credentials)
+      if (result?.verificationPending === true) return { verificationPending: true }
       return await loadSession()
     }
     catch (signUpError) {

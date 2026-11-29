@@ -11,7 +11,7 @@ import { accountRedirectQuery, safeAccountReturn } from '../utils/accountNavigat
 const route = useRoute(), router = useRouter()
 const redirectQuery = computed(() => accountRedirectQuery(route.query.redirect))
 const checkout = computed(() => safeAccountReturn(route.query.redirect) === '/checkout')
-const { form, message, loading, errors, fieldStates, credentialsRejected, touch, submit } = useAccountEntry({ redirect: route.query.redirect, onSuccess: target => router.replace(target) })
+const { form, message, loading, errors, fieldStates, credentialsRejected, needsEmailVerification, touch, submit } = useAccountEntry({ redirect: route.query.redirect, onSuccess: target => router.replace(target) })
 const summary = ref(null)
 async function submitForm() { await submit(); await nextTick(); summary.value?.focus() }
 </script>
@@ -19,6 +19,7 @@ async function submitForm() { await submit(); await nextTick(); summary.value?.f
   <AccountShell title="Welcome back" subtitle="Your orders, your details, and a little less typing next time." :show-nav="false" :back-to="checkout ? '/checkout' : '/#shop'" :back-label="checkout ? 'Back to checkout' : 'Back to the shop'">
     <form novalidate class="space-y-5" :aria-busy="loading" @submit.prevent="submitForm">
       <AccountFormErrors ref="summary" :message="message" :errors="errors" :fields="{ email: 'signin-email', password: 'signin-password' }" />
+      <RouterLink v-if="needsEmailVerification" class="auth-link" to="/account/verify-email">Request a new verification link</RouterLink>
       <fieldset :disabled="loading" class="space-y-5">
         <AccountTextField id="signin-email" v-model="form.email" name="email" label="Email address" type="email" autocomplete="username" placeholder="you@example.com" hint="Use the email address you created your account with." :error="errors.email" :valid="fieldStates.email === 'valid'" :invalid="credentialsRejected" @blur="touch('email')" />
         <AccountPasswordField id="signin-password" v-model="form.password" hint="Your password is case-sensitive." :error="errors.password" :invalid="credentialsRejected" @blur="touch('password')" />

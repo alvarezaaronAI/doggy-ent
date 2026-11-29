@@ -3,7 +3,7 @@ export function safeAccountReturn(value) {
   try {
     const url = new URL(value, 'https://shop.invalid')
     if (url.origin !== 'https://shop.invalid' || /^\/(?:admin|api)(?:\/|$)/.test(url.pathname)
-      || /^\/account\/(?:sign-in|create|forgot-password|reset-password)(?:\/|$)/.test(url.pathname)) return ''
+      || /^\/account\/(?:sign-in|create|forgot-password|reset-password|verify-email)(?:\/|$)/.test(url.pathname)) return ''
     return url.pathname + url.search + url.hash
   } catch { return '' }
 }

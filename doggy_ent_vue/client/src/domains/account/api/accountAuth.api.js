@@ -9,8 +9,16 @@ import {
 const AUTH_API_URL = '/api/customer-auth'
 
 async function parseAuthResponse(response, fallback) {
+  const rejected = response.status === 403 ? response.clone() : null
   try { return await parseJsonResponse(response, fallback) }
-  catch (error) { error.status = response.status; throw error }
+  catch (error) {
+    error.status = response.status
+    if (rejected) {
+      const data = await rejected.json().catch(() => null)
+      if (data?.code === 'EMAIL_NOT_VERIFIED') error.code = data.code
+    }
+    throw error
+  }
 }
 
 export async function fetchCustomerAuthReadiness() {
@@ -134,4 +142,12 @@ export async function sendCustomerVerificationEmail({
     }),
     'Unable to queue verification email.',
   )
+}
+
+export async function confirmCustomerEmail(token) {
+  return parseAuthResponse(await fetchApi(`${AUTH_API_URL}/confirm-email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token }),
+  }), 'Unable to verify the email address.')
 }

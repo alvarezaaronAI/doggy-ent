@@ -7,6 +7,7 @@ export function createApplicationRouter({ routes, history = createWebHistory() }
     routes,
     scrollBehavior(to, from, savedPosition) {
       if (savedPosition) return savedPosition
+      if (to.name === 'account-verify-email') return { top: 0 }
       if (to.hash) {
         return new Promise(resolve => setTimeout(() => resolve({ el: to.hash, top: 145 }), 100))
       }

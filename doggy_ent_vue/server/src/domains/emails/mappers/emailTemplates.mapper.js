@@ -1,6 +1,7 @@
 import {
   EMAIL_EVENTS,
 } from '../constants/emailEvents.constants.js'
+import { renderAccountSecurityEmail } from './accountSecurityEmail.mapper.js'
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -163,6 +164,9 @@ function buildTrackingText(tracking) {
 }
 
 export function renderEmailTemplate(payload) {
+  if ([EMAIL_EVENTS.ACCOUNT_VERIFICATION, EMAIL_EVENTS.EMAIL_VERIFICATION, EMAIL_EVENTS.PASSWORD_RESET].includes(payload.event) && payload.actionUrl) {
+    return renderAccountSecurityEmail(payload)
+  }
   const subject = payload.subject || getEventSubject(payload)
   const intro = getIntro(payload)
   const actionHtml = payload.actionUrl

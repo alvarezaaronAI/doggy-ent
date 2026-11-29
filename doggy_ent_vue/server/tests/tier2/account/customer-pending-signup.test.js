@@ -1,0 +1,112 @@
+import { once } from 'node:events'
+import express from 'express'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+
+const fixture = vi.hoisted(() => ({
+  db: { user: [], session: [], account: [], verification: [] },
+  send: vi.fn(async () => ({ status: 'SENT' })),
+  sender: vi.fn(() => true),
+}))
+vi.mock('better-auth/adapters/prisma', async () => {
+  const { memoryAdapter } = await import('better-auth/adapters/memory')
+  return { prismaAdapter: () => memoryAdapter(fixture.db) }
+})
+vi.mock('../../../src/db/prisma.js', () => ({
+  prisma: {
+    user: { findUnique: async ({ where }) => fixture.db.user.find(u => u.id === where.id) ?? null },
+    customerProfile: { upsert: async () => null },
+    customerNotificationPreference: { upsert: async () => null },
+    customerAccountEvent: { create: async () => null },
+  },
+}))
+vi.mock('../../../src/domains/emails/services/emailProvider.service.js', () => ({
+  queueEmail: fixture.send,
+  hasCustomerVerificationSender: fixture.sender,
+  getEmailProviderStatus: () => ({ live: true }),
+}))
+
+let server, base, verification
+const email = 'pending-fixture@example.test'
+const password = 'fixture-account-passphrase'
+const signup = (address = email) => ({ name: 'Fixture Customer', email: address, password })
+
+async function request(path, body, cookie) {
+  return fetch(base + '/api/customer-auth/' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { cookie } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+}
+
+beforeAll(async () => {
+  const app = express()
+  server = app.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  base = 'http://127.0.0.1:' + server.address().port
+  vi.stubEnv('BETTER_AUTH_URL', base)
+  vi.stubEnv('BETTER_AUTH_SECRET', 'pending-fixture-signing-key-only-for-local-testing')
+  vi.stubEnv('BETTER_AUTH_API_KEY', '')
+  vi.stubEnv('FRONTEND_URL', base)
+  vi.stubEnv('CUSTOMER_VERIFICATION_REQUIRED_FROM', '2026-01-01T00:00:00.000Z')
+  const { customerAuth } = await import('../../../src/domains/auth/services/customerAuth.service.js')
+  const { boundedAuthHandler } = await import('../../../src/app/middleware/auth/boundedAuthHandler.js')
+  const { default: recoveryRoutes } = await import('../../../src/domains/auth/routes/customerRecovery.routes.js')
+  verification = await import('../../../src/domains/auth/utils/customerVerification.js')
+  app.use('/api/customer-auth', recoveryRoutes)
+  app.all('/api/customer-auth/*splat', boundedAuthHandler(customerAuth))
+})
+
+afterAll(async () => {
+  if (server) await new Promise(resolve => server.close(resolve))
+  vi.unstubAllEnvs()
+})
+
+describe('customer-only verified signup', () => {
+  it('holds new signup, then verifies the proof without silently creating a session', async () => {
+    const created = await request('sign-up/email', signup())
+    expect(created.status).toBe(200)
+    expect(created.headers.get('set-cookie')).toBeNull()
+    expect(await created.json()).toMatchObject({ verificationPending: true, user: { emailVerified: false } })
+    expect(fixture.send).toHaveBeenCalledTimes(1)
+    const mail = fixture.send.mock.calls[0][0]
+    expect(mail.event).toBe('ACCOUNT_VERIFICATION')
+    const url = new URL(mail.actionUrl)
+    expect(url.origin + url.pathname).toBe(base + '/account/verify-email')
+    expect(url.search).toBe('')
+    const proof = new URLSearchParams(url.hash.slice(1)).get('token')
+    expect(verification.isCustomerVerificationToken(proof)).toBe(true)
+
+    const badPassword = await request('sign-in/email', { email, password: 'incorrect-fixture-password' })
+    expect(badPassword.status).toBe(401)
+    const pending = await request('sign-in/email', { email, password })
+    expect(pending.status).toBe(403)
+    expect(await pending.json()).toMatchObject({ code: 'EMAIL_NOT_VERIFIED' })
+    expect(pending.headers.get('set-cookie')).toBeNull()
+    expect((await request('confirm-email', { token: 'invalid' })).status).toBe(400)
+
+    const rejected = await request('confirm-email', { token: proof.replace(/\.[\w-]+$/, '.definitely-invalid') })
+    expect(rejected.status).toBe(400)
+    const confirmed = await request('confirm-email', { token: proof, callbackURL: 'https://invalid.example' })
+    expect(confirmed.status).toBe(200)
+    expect(confirmed.headers.get('set-cookie')).toBeNull()
+    expect(await confirmed.json()).toEqual({ verified: true })
+
+    const signed = await request('sign-in/email', { email, password })
+    expect(signed.status).toBe(200)
+    const cookie = signed.headers.getSetCookie().find(c => c.includes('better-auth.session_token='))?.split(';')[0]
+    expect(cookie).toBeTruthy()
+    expect(await (await request('get-session', undefined, cookie)).json()).toMatchObject({ user: { emailVerified: true } })
+  })
+
+  it('does not change access for before-cutoff accounts or staff', () => {
+    expect(verification.requiresCustomerEmailVerification({ role: 'CUSTOMER', createdAt: '2025-12-31T23:59:59.999Z', emailVerified: false })).toBe(false)
+    expect(verification.requiresCustomerEmailVerification({ role: 'ADMIN', createdAt: new Date(), emailVerified: false })).toBe(false)
+  })
+
+  it('fails before account creation when the configured sender cannot deliver', async () => {
+    fixture.sender.mockReturnValueOnce(false)
+    const unavailable = await request('sign-up/email', signup('uncreated@example.test'))
+    expect(unavailable.status).toBe(503)
+    expect(fixture.db.user.some(user => user.email === 'uncreated@example.test')).toBe(false)
+  })
+})

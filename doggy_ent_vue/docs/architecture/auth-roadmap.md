@@ -138,7 +138,17 @@ npm run admin:provision -- --allow-remote --apply
 
 The customer configuration and Vue APIs remain on /api/customer-auth. Public role/status fields have input:false, so signup stays CUSTOMER/ACTIVE. Customer route guards use requireCustomerAuth; inactive users are rejected. Guest checkout remains available. Order.userId is derived from the server-side session, never a browser user ID.
 
-Customer order queries scope linked rows to the authenticated ID. Older guest orders are matched only when the customer's email is verified, normalized and matches a guest row with userId null. Public signup still does not require verification before login, preserving UX; duplicate-email signup can reveal registration. Verified-email ownership must not be relaxed.
+Customer order queries scope linked rows to the authenticated ID. Older guest orders are matched only when the customer's email is verified, normalized and matches a guest row with userId null. Verified-email ownership must not be relaxed.
+
+In the [pending signup rollout](../work-checkpoints/2026-11-28-verified-customer-signup.md),
+the server-only `CUSTOMER_VERIFICATION_REQUIRED_FROM` setting defaults off. When
+set to an approved current/past UTC cutoff, new unverified customers do not get a
+session at signup or sign-in. Better Auth stores a pending record and applies its
+normal verification proof checks. Existing customers and staff are outside the new
+gate. The storefront and checkout forms collect first, optional middle, and
+optional last name, then pass a single joined display name to the existing
+schema. Email confirmation catches typos locally and is not stored. Keep the gate
+off until real delivery is verified; guest checkout does not require an account.
 
 All JSON auth responses are sanitized for password/session/provider tokens, including list-sessions and change-password responses. HttpOnly transport cookies remain necessary and are never printed. Existing UI does not implement a token-based individual-device revocation screen; adding one must preserve the no-token-exposure policy. Customer logout also verifies DB revocation. Password-reset tokens are one-use with the engine's one-hour default expiry; reset revokes existing customer sessions. Memory-adapter tests exercise reuse, expiry and revocation, not live email delivery.
 

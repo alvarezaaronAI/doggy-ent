@@ -156,6 +156,19 @@ Customer recovery now exposes only `passwordResetAvailable` through GET `/api/cu
 
 The reset callback accepts only SENT or an identical previously SENT delivery. Better Auth deliberately masks callback failures behind the same account-independent request response, so the UI says request received/attempted send and gives fallback guidance, never guarantees delivery. Provider acceptance is not inbox delivery. Actual security-email delivery/link QA requires an approved inbox/budget; automated checks intercept requests or use mock delivery only. Operational-email manual-send policy is unchanged.
 
+The pending signup rollout uses Better Auth to issue a 30-minute verification
+link and the existing server-side Resend integration to deliver the branded
+message. The signup link leads to a storefront confirmation page and does not
+sign in the customer. Keep click tracking disabled for verification links. A
+database-backed signup verification budget and recipient cooldown apply to that
+event only; they are not a cap on all sends in the Resend account. Do not ask
+staff to copy verification links or bypass ownership checks if deliveries are
+blocked. Launch requires a verified sender and demonstrated inbox delivery.
+`notify.chaseandevie.com` is verified in Resend; isolated signup with the
+custom sender passed. Production activation still requires a separately approved
+hosted test and sender configuration. See the
+[custom sender checkpoint](work-checkpoints/2026-11-29-custom-sender-qa.md).
+
 Even essential automatic emails must:
 
 - Be idempotent when applicable.
@@ -168,6 +181,11 @@ Even essential automatic emails must:
 - Not claim delivery when provider is disabled.
 
 ## Templates
+
+Signup verification and password reset share the existing branded account
+security layout and use action-specific copy. The security message is still
+triggered only by the account workflow; no new send policy or provider is added.
+See [signup-to-order QA](work-checkpoints/2026-11-29-signup-to-order-qa.md).
 
 Templates should use validated placeholders such as:
 

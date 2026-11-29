@@ -1,5 +1,37 @@
 # Doggy Ent Project Handoff
 
+## Verified Sending Domain (2026-11-29)
+
+Resend verified `notify.chaseandevie.com`. The branded signup email from the
+new sender was accepted by Gmail, with no tracking redirect. Isolated Better
+Auth blocked sign-in until the customer confirmed, then stored the account as
+verified and allowed sign-in. The hosted dashboard was not connected to the
+disposable test database. Customer sending and the verification cutoff were
+not enabled; no Vercel upgrade, storefront cutover or production deployment.
+See the [custom sender checkpoint](docs/work-checkpoints/2026-11-29-custom-sender-qa.md).
+
+## Signup-To-Order QA (2026-11-29, Local)
+
+Browser signup, verification, recovery, retained checkout and order history
+passed. Fixed checkout signup retry across different emails, fresh-checkout
+resend styling, verification fragments entering router warnings, and password
+reset not using the branded template. Disposable Postgres confirmed one-time
+finalization and owner/staff visibility for member and guest orders. Customer
+sending remains off; no Stripe charge, publish or deployment. See the
+[signup-to-order QA checkpoint](docs/work-checkpoints/2026-11-29-signup-to-order-qa.md).
+
+## Pending Release: Verified Customer Signup (2026-11-28)
+
+The task branch adds split name fields, matching emails, and a pending signup and
+verification flow for both account creation and checkout. The guest path stays
+open and the verification gate is off by default. Local Better Auth, Postgres
+and browser checks passed. The owner-approved signup email landed in Apple Mail
+using the existing branded template and Resend's test sender. That sender wrapped
+the link in a tracking redirect; the subsequent custom-sender test above did not.
+Production was not changed. See the [signup verification
+checkpoint](docs/work-checkpoints/2026-11-28-verified-customer-signup.md) for the
+remaining hosted acceptance and release steps.
+
 ## Better Auth Dashboard And Customer Sessions (2026-11-28)
 
 See the [authentication and sessions checkpoint](docs/work-checkpoints/2026-11-28-better-auth-join-date.md)
