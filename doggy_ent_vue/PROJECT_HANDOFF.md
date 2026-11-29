@@ -4,8 +4,9 @@
 
 See the [authentication and sessions checkpoint](docs/work-checkpoints/2026-11-28-better-auth-join-date.md)
 for the date fix, sign-in analytics upgrade, trusted country/browser hints,
-staff session controls, and independent account-entry rate limits. Production
-release is held for a two-network hosted acceptance test.
+staff session controls, and independent account-entry rate limits. The
+two-network acceptance passed; Better Auth 1.7.29 and Infra 0.4.31 are live.
+The owner can create a fresh account to confirm the next live sign-in event.
 
 ## Codex Subagent Model Routing (2026-11-27)
 
