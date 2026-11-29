@@ -33,16 +33,32 @@ the [verified signup](2026-11-28-verified-customer-signup.md) and
   verification page. Browser QA used a fake proof to confirm it was removed
   from the address, reached the confirmation control without a reload, and
   was rejected by the server when submitted. No extra email was sent.
+- Final `npm test`: 836 client and 921 server tests passed. Client
+  `npm run build:storefront` and server `npm run build` passed; the latter
+  regenerated Prisma 6.16.2. No schema change. Diff whitespace and Markdown
+  relative-link/fence checks passed.
 - Stopped the task-owned services, removed only their disposable database, and
   kept the Resend delivery result available. Provider/DNS work is recorded here;
   credentials, verification proofs and environment values stay out of Git.
 
+## Publication
+
+- Git Steward recorded the implementation and checks in local commit `312044d`.
+  The primary branches matched their own GitHub upstreams at preflight. The
+  dirty `feat/branded-account-email` worktree was left untouched.
+- No push or PR. Railway's PR environments are off. The storefront Vercel
+  project has Automatic builds and the same `VITE_API_URL` variable in Preview
+  and Production, so a feature push could expose a preview pointed at the live
+  API. Do not use the checkout or create accounts in an unisolated preview.
+  No hosting settings were changed to bypass this. The same constraint applies
+  to a docs-only push unless its build is verifiably skipped.
+
 ## Next
 
-Git Steward audited the task and primary branches. Publish only reviewed scope
-after checking preview isolation and exact-head Quality; primary worktree edits
-to the earlier branded-email experiment must stay untouched. Customer sending
-and verification enforcement remain off. Before activation, verify the final
-HTTPS button from a hosted test, confirm dashboard visibility in its matching
-environment, and confirm guest checkout. Do not switch the storefront address
-or upgrade Vercel as part of this test.
+Before Git Steward pushes and opens a PR, verify that preview builds are disabled
+for the affected branches or use an isolated API. Then require exact-head
+Quality before merging into `dev-main`. Customer sending and verification
+enforcement remain off. Before activation, verify the final HTTPS button from a
+hosted test, confirm dashboard visibility in its matching environment, and
+confirm guest checkout. No storefront address or Vercel plan change is required
+to publish the code.
