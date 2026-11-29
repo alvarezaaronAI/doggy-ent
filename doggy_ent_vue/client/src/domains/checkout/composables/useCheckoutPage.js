@@ -32,6 +32,7 @@ import { cartFingerprint, clearRecoveredCart } from '../utils/checkoutRecovery.j
 import { rememberReceiptAccess } from '../utils/receiptAccess.js'
 import { isUSShippingDestination } from '../constants/shippingDestinations.js'
 import { useStorefrontCampaigns } from '@campaigns/composables/useStorefrontCampaigns.js'
+import { applyCheckoutVerificationDetails, pruneCheckoutVerificationDraft, saveCheckoutVerificationDraft, takeCheckoutVerificationDraft } from '../utils/checkoutVerificationDraft.js'
 export function useCheckoutPage() {
 const CART_STORAGE_KEY = 'doggy-ent-cart'
 
@@ -235,6 +236,10 @@ const subtotal = computed(() =>
 )
 
 const { selectedShipping, selectedShippingOption, shippingPrice, shippingOptions, isLoadingShippingRates, shippingRateMessage, buildSelectedShippingPayload, loadShippingOptions, scheduleShippingRates } = useCheckoutShipping(customer, cartItems)
+function prepareCheckoutVerification(email) {
+  if (paymentLocked.value || recovery.attempt.value) return ''
+  return saveCheckoutVerificationDraft({ customer: customer.value, email, cart: cartItems.value, method: selectedShipping.value })
+}
 const {
   promoCode,
   appliedPromoCode,
@@ -433,6 +438,8 @@ watch(
 )
 
 onMounted(async () => {
+  pruneCheckoutVerificationDraft()
+  const initialDetails = { ...customer.value }
   await recovery.initialize()
   await loadShippingOptions()
   if (recoveredShipping?.method) {
@@ -440,7 +447,16 @@ onMounted(async () => {
     shippingOptions.value = [{ ...saved, code: saved.method, label: saved.service || 'Saved delivery method' }, ...shippingOptions.value.filter(option => option.code !== saved.method)]
     selectedShipping.value = saved.method
   }
-  loadCheckoutAccountProfile()
+  const initialMethod = selectedShipping.value
+  loadCheckoutAccountProfile(async profile => {
+    if (paymentLocked.value || recovery.attempt.value) return
+    const draft = await takeCheckoutVerificationDraft(profile, cartItems.value)
+    if (!draft || paymentLocked.value || recovery.attempt.value) return
+    const addressUnchanged = applyCheckoutVerificationDetails(customer.value, initialDetails, draft.customer)
+    if (addressUnchanged && selectedShipping.value === initialMethod && shippingOptions.value.some(option => option.code === draft.method)) {
+      selectedShipping.value = draft.method
+    }
+  })
   loadCampaignPreview()
   refreshCheckoutPreview()
 })
@@ -455,6 +471,6 @@ async function placeWalletOrder(paymentExecutor) {
 const walletReady = computed(() => !recovery.locked.value && checkoutChecklist.value.slice(0, 3).every(step => step.complete) && isUSShippingDestination(customer.value) && pricingReady.value)
 const { campaigns, loadCampaigns } = useStorefrontCampaigns()
 onMounted(loadCampaigns)
-return { cartItems, customer, selectedShipping, shippingOptions, isLoadingShippingRates, shippingRateMessage, campaignPreview: summaryCampaigns, isLoadingCampaignPreview, paymentFormComplete, accountProfile, isSignedInCheckout, profilePrefilled, checkoutAuthMode, stripePaymentForm, checkoutChecklist, isProcessingOrder, paymentCompleted, checkoutRequirementsComplete, checkoutStatus, checkoutStatusType, summarySubtotal, summaryDiscount, summaryShipping, summaryTax, summaryTaxDetails, summaryPromo, summaryDonation, summaryTotal, totalCampaignDonation, itemCount, appliedPromoCode, isRefreshingCheckoutPreview, checkoutPreviewError, refreshCheckoutPreview, promoCode, promoStatus, promoMessage, formatPrice, buildSelectedShippingPayload, placeOrder, placeWalletOrder, walletReady, openCheckoutAuth, handleCheckoutAuthenticated, applyPromoCode, campaigns, paymentLocked, recoveryUi, preparePayment: computed(() => recovery.active.value ? preparePayment : undefined), summaryCartItems, summaryRefreshing, summaryPreviewError, summaryAppliedPromoCode, campaignPreviewLoading }
+return { cartItems, customer, selectedShipping, shippingOptions, isLoadingShippingRates, shippingRateMessage, campaignPreview: summaryCampaigns, isLoadingCampaignPreview, paymentFormComplete, accountProfile, isSignedInCheckout, profilePrefilled, checkoutAuthMode, stripePaymentForm, checkoutChecklist, isProcessingOrder, paymentCompleted, checkoutRequirementsComplete, checkoutStatus, checkoutStatusType, summarySubtotal, summaryDiscount, summaryShipping, summaryTax, summaryTaxDetails, summaryPromo, summaryDonation, summaryTotal, totalCampaignDonation, itemCount, appliedPromoCode, isRefreshingCheckoutPreview, checkoutPreviewError, refreshCheckoutPreview, promoCode, promoStatus, promoMessage, formatPrice, buildSelectedShippingPayload, placeOrder, placeWalletOrder, walletReady, openCheckoutAuth, handleCheckoutAuthenticated, prepareCheckoutVerification, applyPromoCode, campaigns, paymentLocked, recoveryUi, preparePayment: computed(() => recovery.active.value ? preparePayment : undefined), summaryCartItems, summaryRefreshing, summaryPreviewError, summaryAppliedPromoCode, campaignPreviewLoading }
 
 }

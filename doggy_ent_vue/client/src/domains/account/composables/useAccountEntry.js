@@ -36,7 +36,7 @@ export function useAccountEntry({ creating = false, redirect, onSuccess }) {
     try {
       let user
       if (creating) {
-        user = await auth.signUp({ name: fullName.value, email: form.email, password: form.password })
+        user = await auth.signUp({ name: fullName.value, email: form.email, password: form.password, ...(target === '/checkout' ? { callbackURL: target } : {}) })
         accountCreated.value = true
       } else user = await auth.signIn({ email: form.email, password: form.password })
       if (!user) {

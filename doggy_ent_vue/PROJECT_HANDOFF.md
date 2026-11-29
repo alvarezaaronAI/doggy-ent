@@ -1,5 +1,14 @@
 # Doggy Ent Project Handoff
 
+## Checkout Return After Verification (2026-11-29, Local)
+
+Checkout signup email and resend carry only an allowlisted return and an
+opaque handoff key. In the same browser, a matching verified account can
+resume an encrypted, single-use contact/shipping draft; bag storage is
+unchanged. Browser QA verified the return with the original tab open and
+closed. Guest checkout and ordinary account signup remain separate. See
+the [checkout verification return checkpoint](docs/work-checkpoints/2026-11-29-checkout-verification-return.md).
+
 ## Signup Screen Review (2026-11-29, Local)
 
 Pending signup and checkout now say **Already verified? Sign in** and show the

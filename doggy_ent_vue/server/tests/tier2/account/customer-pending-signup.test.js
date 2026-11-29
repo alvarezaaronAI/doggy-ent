@@ -103,6 +103,30 @@ describe('customer-only verified signup', () => {
     expect(verification.requiresCustomerEmailVerification({ role: 'ADMIN', createdAt: new Date(), emailVerified: false })).toBe(false)
   })
 
+  it('carries only the checkout destination and protected draft key through signup and resend', async () => {
+    const address = 'checkout-signup@example.test'
+    const key = '7e'.repeat(32)
+    const callbackURL = '/checkout#draft=' + key
+    fixture.send.mockClear()
+    expect((await request('sign-up/email', { ...signup(address), callbackURL })).status).toBe(200)
+    function verifyLink(index) {
+      const url = new URL(fixture.send.mock.calls[index][0].actionUrl)
+      expect(url.origin + url.pathname).toBe(base + '/account/verify-email')
+      expect(url.search).toBe('?next=checkout')
+      expect(url.toString().split('#')[0]).not.toContain(key)
+      expect(new URLSearchParams(url.hash.slice(1)).get('draft')).toBe(key)
+    }
+    verifyLink(0)
+    expect((await request('send-verification-email', { email: address, callbackURL })).status).toBe(202)
+    await vi.waitFor(() => expect(fixture.send).toHaveBeenCalledTimes(2))
+    verifyLink(1)
+    expect((await request('send-verification-email', { email: address, callbackURL: 'https://example.test/checkout' })).status).toBe(202)
+    await vi.waitFor(() => expect(fixture.send).toHaveBeenCalledTimes(3))
+    const fallback = new URL(fixture.send.mock.calls[2][0].actionUrl)
+    expect(fallback.search).toBe('')
+    expect(new URLSearchParams(fallback.hash.slice(1)).has('draft')).toBe(false)
+  })
+
   it('fails before account creation when the configured sender cannot deliver', async () => {
     fixture.sender.mockReturnValueOnce(false)
     const unavailable = await request('sign-up/email', signup('uncreated@example.test'))

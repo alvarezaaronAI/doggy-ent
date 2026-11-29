@@ -63,7 +63,7 @@ describe('shared receipt presentation and checkout account workflow', () => {
     state.form.confirmPassword = state.form.password
     await state.submit(); expect(state.review.value).toBe(true); expect(auth.signUp).not.toHaveBeenCalled()
     auth.signUp.mockResolvedValue({ id: 'customer' }); await state.submit()
-    expect(auth.signUp).toHaveBeenCalledWith({ name: 'Alex Morgan', email: 'alex@example.com', password: 'test-password-123' }); expect(complete).toHaveBeenCalledOnce(); expect(state.form.password).toBe('')
+    expect(auth.signUp).toHaveBeenCalledWith({ name: 'Alex Morgan', email: 'alex@example.com', password: 'test-password-123', callbackURL: '/checkout' }); expect(complete).toHaveBeenCalledOnce(); expect(state.form.password).toBe('')
   })
   it('confirms a session after signup without recreating an existing account on retry', async () => {
     const state = useCheckoutAuth('create', { firstName: 'Alex', lastName: 'Morgan', email: 'alex@example.com' }, vi.fn())

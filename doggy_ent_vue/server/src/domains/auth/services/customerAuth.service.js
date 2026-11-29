@@ -111,12 +111,13 @@ export const customerAuth = betterAuth({
     sendVerificationEmail: async ({
       user,
       token,
+      url,
     }) => {
       if (!customerVerificationStart || !hasCustomerVerificationSender()
         || user.role !== AUTH_ROLES.CUSTOMER || user.status !== ACCOUNT_STATUS.ACTIVE) return
       try {
         const result = await queueEmail(buildAccountVerificationEmail({
-          user, url: customerVerificationLink(token), event: EMAIL_EVENTS.ACCOUNT_VERIFICATION,
+          user, url: customerVerificationLink(token, url), event: EMAIL_EVENTS.ACCOUNT_VERIFICATION,
         }))
         if (result.status !== 'SENT' && !(result.status === 'DUPLICATE' && result.delivery?.status === 'SENT')) {
           logOperationalFailure('CUSTOMER_VERIFICATION_NOT_SENT', { code: 'DELIVERY_NOT_CONFIRMED' })

@@ -20,10 +20,22 @@ export function isCustomerVerificationToken(token) {
   return typeof token === 'string' && token.length <= 2048 && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)
 }
 
-export function customerVerificationLink(token) {
+export function checkoutVerificationCallback(value) {
+  return typeof value === 'string' && /^(?:\/checkout)(?:#draft=[\da-f]{64})?$/.test(value) ? value : undefined
+}
+
+export function customerVerificationLink(token, betterAuthUrl) {
   if (!isCustomerVerificationToken(token)) throw new Error('Invalid email verification proof.')
   const url = new URL('/account/verify-email', getFrontendOrigin())
-  // Keep the proof out of HTTP URLs, access logs and referrers.
-  url.hash = new URLSearchParams({ token }).toString()
+  const fragment = new URLSearchParams({ token })
+  if (betterAuthUrl) {
+    const callback = checkoutVerificationCallback(new URL(betterAuthUrl).searchParams.get('callbackURL'))
+    if (callback) {
+      url.searchParams.set('next', 'checkout')
+      if (callback.includes('#')) fragment.set('draft', callback.split('=')[1])
+    }
+  }
+  // Keep proofs and draft keys out of HTTP URLs, access logs and referrers.
+  url.hash = fragment.toString()
   return url.href
 }

@@ -1,6 +1,6 @@
 import { customerAuth } from '../services/customerAuth.service.js'
 import { hasCustomerVerificationSender } from '../../emails/services/emailProvider.service.js'
-import { customerVerificationStart, isCustomerVerificationToken } from '../utils/customerVerification.js'
+import { checkoutVerificationCallback, customerVerificationStart, isCustomerVerificationToken } from '../utils/customerVerification.js'
 import { logOperationalFailure } from '../../../shared/utils/operationalLog.js'
 
 const unavailable = 'Verification email is unavailable right now. Please try later.'
@@ -19,7 +19,7 @@ export function resendCustomerVerification(req, res) {
     return res.status(400).json({ message: 'Enter a valid email address.' })
   }
   // Return the same HTTP result even when no account exists or a send is held.
-  void customerAuth.api.sendVerificationEmail({ body: { email } })
+  void customerAuth.api.sendVerificationEmail({ body: { email, callbackURL: checkoutVerificationCallback(req.body?.callbackURL) } })
     .catch(error => logOperationalFailure('CUSTOMER_VERIFICATION_RESEND_FAILED', error))
   return res.status(202).json({ accepted: true })
 }

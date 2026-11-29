@@ -3,15 +3,15 @@ import CommerceDialog from '@shared/components/CommerceDialog.vue'
 import { ShieldCheck, ArrowLeft, Check } from '@lucide/vue'
 import { useCheckoutAuth } from '../composables/useCheckoutAuth.js'
 import AccountVerificationResend from '@domains/account/components/AccountVerificationResend.vue'
-const props = defineProps({ mode: { type: String, default: 'sign-in' }, customer: { type: Object, default: () => ({}) } })
+const props = defineProps({ mode: { type: String, default: 'sign-in' }, customer: { type: Object, default: () => ({}) }, prepareVerification: Function })
 const emit = defineEmits(['authenticated', 'close'])
-const { form, fullName, creating, review, message, loading, verificationPending, needsEmailVerification, switchMode, submit } = useCheckoutAuth(props.mode, props.customer, details => emit('authenticated', details))
+const { form, fullName, creating, review, message, loading, verificationPending, needsEmailVerification, callbackUrl, switchMode, submit } = useCheckoutAuth(props.mode, props.customer, details => emit('authenticated', details), props.prepareVerification)
 </script>
 <template>
   <CommerceDialog :title="verificationPending ? 'Check your email' : review ? 'Confirm your account details' : creating ? 'Create your account' : 'Welcome back'" :busy="loading" @close="emit('close')">
     <div v-if="verificationPending" class="space-y-4 p-6">
       <p class="text-sm leading-relaxed text-stone-600" role="status">Look for a verification link at <strong class="my-1 block [overflow-wrap:anywhere]">{{ form.email }}</strong> Verify your email before signing in. Your bag and checkout details haven’t changed.</p>
-      <AccountVerificationResend :initial-email="form.email" />
+      <AccountVerificationResend :initial-email="form.email" :callback-url="callbackUrl" />
       <button type="button" class="flex min-h-12 w-full items-center justify-center rounded-md bg-[#f2de5c] px-4 py-3 font-semibold text-[#6a3c2b]" @click="emit('close')">Continue as guest</button>
       <button type="button" class="text-sm font-semibold text-[#315bc5]" @click="switchMode('sign-in')">Already verified? Sign in</button>
     </div>
@@ -43,7 +43,7 @@ const { form, fullName, creating, review, message, loading, verificationPending,
       </div>
     </form>
     <div v-if="!verificationPending && needsEmailVerification" class="border-t border-stone-200 px-6 py-4">
-      <AccountVerificationResend :initial-email="form.email" />
+      <AccountVerificationResend :initial-email="form.email" :callback-url="callbackUrl" />
     </div>
   </CommerceDialog>
 </template>

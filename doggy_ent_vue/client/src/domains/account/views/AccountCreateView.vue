@@ -44,7 +44,7 @@ async function submitForm() { await submit(); await nextTick(); summary.value?.f
     </form>
     <div v-else-if="verificationPending" class="space-y-5">
       <p class="auth-success" role="status">Look for a verification link at <strong class="my-1 block [overflow-wrap:anywhere]">{{ form.email }}</strong> Verify your email before signing in.</p>
-      <AccountVerificationResend :initial-email="form.email" />
+      <AccountVerificationResend :initial-email="form.email" :callback-url="checkout ? '/checkout' : ''" />
       <RouterLink class="auth-primary" :to="checkout ? '/checkout' : '/'">{{ checkout ? 'Continue as a guest' : 'Keep shopping' }} <ArrowRight :size="18" aria-hidden="true" /></RouterLink>
     </div>
     <p v-else class="auth-alert" role="status">{{ message }}</p>

@@ -48,6 +48,9 @@ remote publication, customer mail, payment, key change or shared-data write.
 
 ## Next
 
+The checkout-origin return follow-up is tracked in the
+[checkout verification return checkpoint](2026-11-29-checkout-verification-return.md).
+
 Get the owner's review of the two screens. The existing Vercel preview isolation
 gate still applies before publishing. Then Git Steward handles the PR and
 exact-head Quality checks, and Release Operator verifies any approved rollout.

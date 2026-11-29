@@ -63,6 +63,7 @@ export async function signUpCustomer({
   name,
   email,
   password,
+  callbackURL,
 }) {
   return parseAuthResponse(
     await fetchApi(`${AUTH_API_URL}/sign-up/email`, {
@@ -74,6 +75,7 @@ export async function signUpCustomer({
         name: String(name || '').trim(),
         email: normalizeEmail(email),
         password,
+        callbackURL,
       }),
     }),
     'Unable to create account.',
@@ -129,6 +131,7 @@ export async function resetCustomerPassword({
 
 export async function sendCustomerVerificationEmail({
   email,
+  callbackURL,
 }) {
   return parseAuthResponse(
     await fetchApi(`${AUTH_API_URL}/send-verification-email`, {
@@ -138,6 +141,7 @@ export async function sendCustomerVerificationEmail({
       },
       body: JSON.stringify({
         email: normalizeEmail(email),
+        callbackURL,
       }),
     }),
     'Unable to queue verification email.',

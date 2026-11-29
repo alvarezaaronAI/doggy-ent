@@ -5,7 +5,7 @@ import AccountTextField from './AccountTextField.vue'
 import { sendCustomerVerificationEmail } from '../api/accountAuth.api.js'
 import { normalizeAccountEmail, validateAccountEmail } from '../validators/account.validators.js'
 
-const props = defineProps({ initialEmail: { type: String, default: '' } })
+const props = defineProps({ initialEmail: { type: String, default: '' }, callbackUrl: { type: String, default: '' } })
 const email = ref(props.initialEmail)
 const error = ref('')
 const sent = ref('')
@@ -20,7 +20,7 @@ async function resend() {
   if (error.value) return
   busy.value = true
   try {
-    await sendCustomerVerificationEmail({ email: normalizeAccountEmail(email.value) })
+    await sendCustomerVerificationEmail({ email: normalizeAccountEmail(email.value), callbackURL: props.callbackUrl || undefined })
     sent.value = 'If this address has a pending account, look for a new link. It may take a minute.'
     cooldown.value = true
     timer = setTimeout(() => { cooldown.value = false }, 60_000)
