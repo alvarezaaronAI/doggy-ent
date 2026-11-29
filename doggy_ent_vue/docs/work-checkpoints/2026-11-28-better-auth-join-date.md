@@ -1,5 +1,43 @@
 # Better Auth Dashboard And Customer Sessions
 
+## Latest Release Pass
+
+The owner approved disposable hosted testing followed by production only after
+it passes, using dummy accounts. npm's stable releases are Better Auth/core
+`1.7.29` and Infra `0.4.31`. The new lockfiles install without forced peer
+resolution after removing the stale auth-only lock entries. The Dash event
+fixture now tests the endpoint actually used by Infra 0.4.31.
+
+An empty Railway project `doggy-auth-check-1128` (`2f6bdfeb-b133-46fe-b0eb-69fa5140314f`),
+test environment `f6d331f9-574e-4913-8f01-be14e52f49f7`, service `52325653-f098-4a47-97aa-414938fc59e8`,
+and separate Vercel project `doggy-auth-check-1128` (`prj_0SRygQ3znb73sdu5Q8RHdz8N5EDr`) are owned by this test.
+They are isolated from the production projects and use only a memory adapter,
+mock Dash events, and disposable account data. Temporary source is assembled
+from the candidate transport files plus the fixture driver in
+`/tmp/doggy-auth-hosted.DEPuv6`. Local Vercel env files were excluded.
+Cleanup: the temporary Vercel project was deleted, and Railway accepted
+scheduled deletion of the temporary project and stopped its deploy. The
+scheduled-deletion email is expected and does not refer to `artistic-gentleness`.
+
+Hosted acceptance passed: the real Vercel workload proof was verified on all
+five sign-in requests. Local egress received 200, 200, 200, 429; Railway
+egress through the same Vercel URL got 200 and independently reloaded its
+session. Two upstream shopper addresses were verified (not retained or
+printed). Fixture signup and session reload returned a valid ISO Joined
+date. The Infra mock recorded email method, browser and country with no
+raw IP, city or proof; private relay headers were not returned. The fixture
+used disposable memory-only data, not a live dashboard or shared database.
+Full local suites passed (915 server, 828 client, 7 Admin gateway), as did
+server/Prisma and all three client builds. A second dummy account created
+by the old app on disposable PostgreSQL retained its ID, original Joined
+date, old password and existing cookie under the new package versions.
+The new app could also issue, reload and revoke a new session; response
+tokens stayed redacted. A fresh read-only production preflight found 29
+of 29 checksums match with no pending migration. No production settings
+or records changed at this checkpoint. Exact GitHub CI and rollout remain.
+
+## Original Findings
+
 The connected Better Auth overview returned account previews but showed
 invalid dates. The Users page threw a browser RangeError after a successful
 Railway list-users request. The deployed response filter traversed all

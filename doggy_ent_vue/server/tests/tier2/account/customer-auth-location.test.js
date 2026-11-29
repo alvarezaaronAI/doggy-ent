@@ -95,7 +95,7 @@ describe('verified country hint for Better Auth', () => {
     const events = []
     vi.stubGlobal('fetch', vi.fn(async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : input)
-      if (url.href !== 'https://dash.fixture.test/events/track') throw new Error('Unexpected provider request in isolated test')
+      if (url.href !== 'https://dash.fixture.test/api/v1/events/track') throw new Error('Unexpected provider request in isolated test')
       events.push(input instanceof Request && !init?.body ? await input.json() : JSON.parse(init.body))
       return Response.json({ ok: true })
     }))
