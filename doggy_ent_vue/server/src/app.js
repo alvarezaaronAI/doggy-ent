@@ -3,6 +3,7 @@ import cors from 'cors'
 import cookieParser from 'cookie-parser'
 import { getDevelopmentContext } from './shared/services/developmentContext.service.js'
 import { boundedAuthHandler } from './app/middleware/auth/boundedAuthHandler.js'
+import { createCustomerAuthIngress } from './app/middleware/auth/customerAuthIngress.js'
 import { requireAdminGateway } from './app/middleware/auth/requireAdminGateway.js'
 import productsRoutes from './domains/products/routes/products.routes.js'
 import promosRoutes from './domains/promos/routes/promos.routes.js'
@@ -32,6 +33,7 @@ import {
 } from './app/middleware/error.middleware.js'
 import {
   customerAuthRateLimiter,
+  createStorefrontAuthRateLimiter,
   adminLoginRateLimiter,
 } from './app/middleware/security/rateLimit.middleware.js'
 import {
@@ -68,7 +70,7 @@ app.use(cors({
   credentials: true,
 }))
 
-app.use('/api/customer-auth', customerAuthRateLimiter)
+app.use('/api/customer-auth', createCustomerAuthIngress(), createStorefrontAuthRateLimiter())
 app.use('/api/customer-auth', customerRecoveryRoutes)
 app.all('/api/customer-auth/*splat', boundedAuthHandler(customerAuth))
 app.use('/api/admin-auth', requireAdminGateway)

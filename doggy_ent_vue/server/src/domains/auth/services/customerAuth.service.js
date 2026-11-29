@@ -34,7 +34,10 @@ import { getAuthBaseURL, getAuthSecret, getTrustedAuthOrigins } from '../../../c
 import { sanitizeReturnedAuthResponse, verifySessionRevocation } from '../utils/authResponse.js'
 import { logOperationalFailure } from '../../../shared/utils/operationalLog.js'
 import { sessionCookieOptions } from '../utils/sessionCookies.js'
+import { customerAuthLocation, CUSTOMER_AUTH_RATE_IP_HEADER } from '../utils/customerAuthLocation.js'
 import { deliverCustomerPasswordReset } from './customerRecovery.service.js'
+
+const dashboardKey = process.env.BETTER_AUTH_API_KEY
 
 export const customerAuth = betterAuth({
   appName: 'Doggy Ent',
@@ -44,15 +47,17 @@ export const customerAuth = betterAuth({
   secret: getAuthSecret(),
   baseURL: getAuthBaseURL(),
   trustedOrigins: getTrustedAuthOrigins(),
-  advanced: sessionCookieOptions(process.env.NODE_ENV === 'production'),
+  advanced: {
+    ...sessionCookieOptions(process.env.NODE_ENV === 'production'),
+    ipAddress: { ipAddressHeaders: [CUSTOMER_AUTH_RATE_IP_HEADER] },
+  },
   database: prismaAdapter(prisma, {
     provider: 'postgresql',
   }),
-  plugins: [
-    dash({
-      apiKey: process.env.BETTER_AUTH_API_KEY,
-    }),
-  ],
+  plugins: dashboardKey ? [
+    dash({ apiKey: dashboardKey }),
+    customerAuthLocation(),
+  ] : [],
   hooks: {
     after: createAuthMiddleware(async (ctx) => {
       await verifySessionRevocation(ctx)

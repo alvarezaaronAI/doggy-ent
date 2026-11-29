@@ -1,5 +1,12 @@
 # Doggy Ent Project Handoff
 
+## Better Auth Dashboard And Customer Sessions (2026-11-28)
+
+See the [authentication and sessions checkpoint](docs/work-checkpoints/2026-11-28-better-auth-join-date.md)
+for the date fix, sign-in analytics upgrade, trusted country/browser hints,
+staff session controls, and independent account-entry rate limits. Production
+release is held for a two-network hosted acceptance test.
+
 ## Codex Subagent Model Routing (2026-11-27)
 
 Project-only defaults keep routine subagents on GPT-6.2 Sol / Medium. Git uses

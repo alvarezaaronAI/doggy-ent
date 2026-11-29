@@ -22,12 +22,15 @@
     "tiertest3": "vitest run tests/tier3"
   },
   "dependencies": {
-    "@better-auth/infra": "^0.2.14",
+    "@better-auth/core": "1.7.29",
+    "@better-auth/infra": "0.4.31",
     "@lucide/vue": "^1.53.0",
     "@stripe/stripe-js": "^9.5.0",
     "@tailwindcss/vite": "^4.2.4",
     "@vercel/functions": "3.10.3",
-    "better-auth": "^1.6.18",
+    "@vercel/oidc": "4.0.3",
+    "better-auth": "1.7.29",
+    "better-call": "1.4.6",
     "tailwindcss": "^4.2.4",
     "vue": "^3.5.32",
     "vue-router": "^5.0.6"
