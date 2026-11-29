@@ -33,8 +33,35 @@ by the old app on disposable PostgreSQL retained its ID, original Joined
 date, old password and existing cookie under the new package versions.
 The new app could also issue, reload and revoke a new session; response
 tokens stayed redacted. A fresh read-only production preflight found 29
-of 29 checksums match with no pending migration. No production settings
-or records changed at this checkpoint. Exact GitHub CI and rollout remain.
+of 29 checksums match with no pending migration. No customer records, keys
+or schema changed.
+
+## Production Release
+
+Integration [PR 81](https://github.com/alvarezaaronAI/doggy-ent/pull/81)
+and release [PR 82](https://github.com/alvarezaaronAI/doggy-ent/pull/82)
+passed their exact-head Quality runs (46230558545 and 46230665925). Main
+`1580ad6ecc5680a7b8018901dec82d412d74f5b0` went live on
+Railway `d83c52de-152e-431b-91ba-83b4cc08f1c9`, Vercel storefront
+`dpl_7Pyb7HiKjh1qdqgGhqQxdJsMujbN` and protected Admin
+`dpl_4DNVoLoZV2Tbr5Hv9huM265aukVe`. Existing public aliases point to those
+builds. Railway reported no pending migrations. Backend health, storefront
+signup load and auth readiness returned 200; Admin retained its sign-in
+redirect for an anonymous request.
+
+Applied only the owner-approved Railway workload identity setting and
+storefront flag. The production Better Auth dashboard visibly reported
+v1.7.29 Online. Recent Users no longer showed Invalid Date, the outdated
+Infra and IP-header warnings were absent, and Sign-ins loaded normally.
+The chart had no events in its selected period; a fresh live sign-in
+from the owner's test account is still needed to confirm a real dashboard
+event. The hosted fixture tested mock analytics only. Leave optional
+database joins off. No live dummy signup, account/session edit, key
+rotation, provider send or schema change was performed by automation.
+
+The old deployments remain rollback points. To pause the verified relay,
+disable the Vercel flag and redeploy the storefront. There is no schema
+rollback. The test URLs no longer serve traffic.
 
 ## Original Findings
 
@@ -92,7 +119,7 @@ No account deletion or impersonation added.
   Layout had no overflow at desktop and the browser's 520px narrow minimum.
   No production or existing local customer was modified.
 
-## Release Gate
+## Earlier Release Gate (Superseded)
 
 Work is isolated on `fix/better-auth-join-date` from GitHub `dev-main`; the
 dirty `feat/branded-account-email` checkout is untouched. Do not include
@@ -113,7 +140,7 @@ unknown location without proof even when conflicting headers were supplied.
 Normal loopback signup has no production geo signal and sends no live Dash
 events. Do not confuse the isolated fixture with hosted acceptance.
 
-### Shopper IP Fix And Remaining Acceptance
+### Shopper IP Fix And Earlier Acceptance Plan
 
 The IP warning is separate from country metadata. Railway's public edge
 sees the connecting proxy. With the approved flag, Vercel's sign-in/signup
