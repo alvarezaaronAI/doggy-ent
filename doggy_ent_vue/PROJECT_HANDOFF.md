@@ -1,5 +1,13 @@
 # Doggy Ent Project Handoff
 
+## Signup Screen Review (2026-11-29, Local)
+
+Pending signup and checkout now say **Already verified? Sign in** and show the
+email address on its own line. Browser QA used the real storefront, disposable
+Postgres and a local test inbox to verify the signup-to-sign-in journey. No email
+was sent externally. Owner review and hosted activation remain separate. See
+the [signup screen preview checkpoint](docs/work-checkpoints/2026-11-29-signup-screen-preview.md).
+
 ## Verified Sending Domain (2026-11-29)
 
 Resend verified `notify.chaseandevie.com`. The branded signup email from the

@@ -43,12 +43,12 @@ async function submitForm() { await submit(); await nextTick(); summary.value?.f
       <button class="auth-primary" type="submit" :disabled="loading"><Check v-if="review && !loading" :size="18" aria-hidden="true" />{{ loading ? 'Creating your account...' : review ? 'Confirm & create account' : 'Review your details' }}<ArrowRight v-if="!review" :size="18" aria-hidden="true" /></button>
     </form>
     <div v-else-if="verificationPending" class="space-y-5">
-      <p class="auth-success" role="status">Look for a verification link at <strong class="break-all">{{ form.email }}</strong>. Verify your email before signing in.</p>
+      <p class="auth-success" role="status">Look for a verification link at <strong class="my-1 block [overflow-wrap:anywhere]">{{ form.email }}</strong> Verify your email before signing in.</p>
       <AccountVerificationResend :initial-email="form.email" />
       <RouterLink class="auth-primary" :to="checkout ? '/checkout' : '/'">{{ checkout ? 'Continue as a guest' : 'Keep shopping' }} <ArrowRight :size="18" aria-hidden="true" /></RouterLink>
     </div>
     <p v-else class="auth-alert" role="status">{{ message }}</p>
     <p class="auth-hint mt-5">Your account does not sign you up for marketing. Read our <RouterLink to="/privacy" class="underline underline-offset-4">privacy information</RouterLink>.</p>
-    <div class="mt-6 border-t border-stone-200 pt-4 text-center"><p v-if="!accountCreated" class="text-sm text-stone-600">Already have an account?</p><RouterLink class="auth-link" :to="{ path: '/account/sign-in', query: redirectQuery }">{{ accountCreated ? 'Sign in to continue' : 'Sign in instead' }}</RouterLink></div>
+    <div class="mt-6 border-t border-stone-200 pt-4 text-center"><p v-if="!accountCreated" class="text-sm text-stone-600">Already have an account?</p><RouterLink class="auth-link" :to="{ path: '/account/sign-in', query: redirectQuery }">{{ verificationPending ? 'Already verified? Sign in' : accountCreated ? 'Sign in to continue' : 'Sign in instead' }}</RouterLink></div>
   </AccountShell>
 </template>

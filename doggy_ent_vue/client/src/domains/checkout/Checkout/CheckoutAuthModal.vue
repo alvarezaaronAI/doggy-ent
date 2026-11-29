@@ -10,10 +10,10 @@ const { form, fullName, creating, review, message, loading, verificationPending,
 <template>
   <CommerceDialog :title="verificationPending ? 'Check your email' : review ? 'Confirm your account details' : creating ? 'Create your account' : 'Welcome back'" :busy="loading" @close="emit('close')">
     <div v-if="verificationPending" class="space-y-4 p-6">
-      <p class="text-sm leading-relaxed text-stone-600" role="status">Look for a verification link at <strong class="break-all">{{ form.email }}</strong>. Your bag and checkout details haven’t changed.</p>
+      <p class="text-sm leading-relaxed text-stone-600" role="status">Look for a verification link at <strong class="my-1 block [overflow-wrap:anywhere]">{{ form.email }}</strong> Verify your email before signing in. Your bag and checkout details haven’t changed.</p>
       <AccountVerificationResend :initial-email="form.email" />
       <button type="button" class="flex min-h-12 w-full items-center justify-center rounded-md bg-[#f2de5c] px-4 py-3 font-semibold text-[#6a3c2b]" @click="emit('close')">Continue as guest</button>
-      <button type="button" class="text-sm font-semibold text-[#315bc5]" @click="switchMode('sign-in')">Sign in after verifying</button>
+      <button type="button" class="text-sm font-semibold text-[#315bc5]" @click="switchMode('sign-in')">Already verified? Sign in</button>
     </div>
     <form v-else class="space-y-5 p-6" @submit.prevent="submit">
       <p class="text-sm leading-relaxed text-stone-600">{{ review ? 'Check your details before creating your account. Your checkout and bag stay right here.' : 'Faster checkout, order history, and a familiar place to come back to. Guest checkout is always available.' }}</p>
