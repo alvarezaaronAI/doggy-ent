@@ -1,5 +1,12 @@
 # Doggy Ent Project Handoff
 
+## Verified Signup Release, Activation Off (2026-11-29)
+
+The owner approved deploying the reviewed signup and checkout-return code to
+the existing live apps, without activating customer email or verification
+enforcement. The release and separate dev-environment follow-up are tracked in
+the [release checkpoint](docs/work-checkpoints/2026-11-29-verified-signup-release.md).
+
 ## Checkout Return After Verification (2026-11-29, Local)
 
 Checkout signup email and resend carry only an allowlisted return and an
