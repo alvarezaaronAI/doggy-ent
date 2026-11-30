@@ -1,5 +1,9 @@
 # Verification And QA
 
+The [signup-to-order QA checkpoint](work-checkpoints/2026-11-29-signup-to-order-qa.md)
+separates browser and disposable Postgres acceptance from actual provider and
+production checks. Do not treat a paid fixture as Stripe acceptance.
+
 ## Customer Session Repair (2026-11-01, Deployed)
 
 Current source adds first-party customer transport, fixes native aged-session

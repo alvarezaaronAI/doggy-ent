@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth'
 import {
+  APIError,
   createAuthMiddleware,
 } from 'better-auth/api'
 import {
@@ -27,6 +28,7 @@ import {
   EMAIL_EVENTS,
 } from '../../emails/constants/emailEvents.constants.js'
 import {
+  hasCustomerVerificationSender,
   queueEmail,
 } from '../../emails/services/emailProvider.service.js'
 
@@ -36,6 +38,7 @@ import { logOperationalFailure } from '../../../shared/utils/operationalLog.js'
 import { sessionCookieOptions } from '../utils/sessionCookies.js'
 import { customerAuthLocation, CUSTOMER_AUTH_RATE_IP_HEADER } from '../utils/customerAuthLocation.js'
 import { deliverCustomerPasswordReset } from './customerRecovery.service.js'
+import { customerVerificationLink, customerVerificationStart, requiresCustomerEmailVerification } from '../utils/customerVerification.js'
 
 const dashboardKey = process.env.BETTER_AUTH_API_KEY
 
@@ -70,6 +73,9 @@ export const customerAuth = betterAuth({
         return
       }
 
+      if (customerVerificationStart && ctx.path === '/sign-up/email' && sanitizedPayload.user) {
+        return ctx.json({ ...sanitizedPayload, verificationPending: true })
+      }
       return ctx.json(sanitizedPayload)
     }),
   },
@@ -78,6 +84,8 @@ export const customerAuth = betterAuth({
     minPasswordLength: 8,
     maxPasswordLength: 128,
     requireEmailVerification: false,
+    // Already-existing customers keep access; the persisted session hook gates the new cohort.
+    autoSignIn: !customerVerificationStart,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({
       user,
@@ -92,18 +100,31 @@ export const customerAuth = betterAuth({
     },
   },
   emailVerification: {
-    sendOnSignUp: false,
+    sendOnSignUp: Boolean(customerVerificationStart),
+    autoSignInAfterVerification: false,
+    expiresIn: 30 * 60,
+    beforeEmailVerification: async user => {
+      if (user.role !== AUTH_ROLES.CUSTOMER || user.status !== ACCOUNT_STATUS.ACTIVE) {
+        throw new APIError('FORBIDDEN', { message: 'This account cannot be verified.' })
+      }
+    },
     sendVerificationEmail: async ({
       user,
+      token,
       url,
     }) => {
-      await queueEmail(
-        buildAccountVerificationEmail({
-          user,
-          url,
-          event: EMAIL_EVENTS.ACCOUNT_VERIFICATION,
-        }),
-      )
+      if (!customerVerificationStart || !hasCustomerVerificationSender()
+        || user.role !== AUTH_ROLES.CUSTOMER || user.status !== ACCOUNT_STATUS.ACTIVE) return
+      try {
+        const result = await queueEmail(buildAccountVerificationEmail({
+          user, url: customerVerificationLink(token, url), event: EMAIL_EVENTS.ACCOUNT_VERIFICATION,
+        }))
+        if (result.status !== 'SENT' && !(result.status === 'DUPLICATE' && result.delivery?.status === 'SENT')) {
+          logOperationalFailure('CUSTOMER_VERIFICATION_NOT_SENT', { code: 'DELIVERY_NOT_CONFIRMED' })
+        }
+      } catch (error) {
+        logOperationalFailure('CUSTOMER_VERIFICATION_NOT_SENT', error)
+      }
     },
   },
   user: {
@@ -125,7 +146,10 @@ export const customerAuth = betterAuth({
   // Redact tokens in the response hook, not the engine's internal renewal fields.
   databaseHooks: {
     session: { create: { before: async session => {
-      const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { status: true } })
+      const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { status: true, role: true, emailVerified: true, createdAt: true } })
+      if (requiresCustomerEmailVerification(user)) {
+        throw new APIError('FORBIDDEN', { code: 'EMAIL_NOT_VERIFIED', message: 'Verify your email before signing in.' })
+      }
       return user?.status === ACCOUNT_STATUS.ACTIVE ? { data: session } : false
     } } },
     user: {
@@ -160,8 +184,10 @@ export const customerAuth = betterAuth({
             },
           })
 
-          await queueEmail(buildWelcomeEmail(user))
-          await queueEmail(buildAccountCreatedEmail(user))
+          if (!customerVerificationStart) {
+            await queueEmail(buildWelcomeEmail(user))
+            await queueEmail(buildAccountCreatedEmail(user))
+          }
         },
       },
     },
@@ -177,7 +203,7 @@ export async function getCustomerSessionFromRequest(req) {
 export async function getCustomerUserFromRequest(req) {
   const session = await getCustomerSessionFromRequest(req)
 
-  return session?.user?.status === ACCOUNT_STATUS.ACTIVE ? session.user : null
+  return session?.user?.status === ACCOUNT_STATUS.ACTIVE && !requiresCustomerEmailVerification(session.user) ? session.user : null
 }
 
 export function isCustomerRole(user) {

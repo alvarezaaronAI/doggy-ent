@@ -21,6 +21,7 @@ export const publicRoutes = [
   { path: '/account/create', name: 'account-create', component: () => import('../../domains/account/views/AccountCreateView.vue') },
   { path: '/account/forgot-password', name: 'account-forgot-password', component: () => import('../../domains/account/views/AccountForgotPasswordView.vue') },
   { path: '/account/reset-password', name: 'account-reset-password', component: () => import('../../domains/account/views/AccountResetPasswordView.vue') },
+  { path: '/account/verify-email', name: 'account-verify-email', component: () => import('../../domains/account/views/AccountVerifyEmailView.vue') },
   {
     path: '/account',
     component: () => import('../../domains/account/components/AccountLayout.vue'),

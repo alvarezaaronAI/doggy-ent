@@ -1,6 +1,6 @@
 # Project Agents And Workflow
 
-Updated: 2026-11-27. These nine reusable Codex role definitions are not hosted bots, scheduled jobs or new services running in the storefront. They inherit the parent session's access; instructions are not a security sandbox. No global settings, paid agent runtime or provider credentials are installed.
+Updated: 2026-11-29. These nine reusable Codex role definitions are not hosted bots, scheduled jobs or new services running in the storefront. They inherit the parent session's access; instructions are not a security sandbox. No global settings, paid agent runtime or provider credentials are installed.
 
 ## Roles
 
@@ -45,7 +45,20 @@ Role-level settings take precedence for fields set in the role file. For an Astr
 
 The main agent coordinates these roles during an active task; saved definitions are not a bot watching GitHub when Codex is closed. Git steward owns mutations so two agents never race merges. Failed checks, dirty/divergent work, unexpected changes, unresolved review blockers or unapproved shared-data/provider effects stop the release. Capability or another agent's confidence is not approval. Do not ask repeatedly for actions already covered by the owner's bounded instruction. Follow the workflow's full gates and exceptions.
 
-Skip subagents for straightforward edits. Start with at most one or two relevant roles, each with a distinct deliverable. Reserve Ultra for intentionally parallel work; don't use it for routine delegation. Save checkpoints during long work because credit/time limits cannot reliably be predicted. Agent outputs are proposals/evidence, not approval from the human. CI is deterministic verification, not an AI agent.
+Invoke Git steward at the start and close of each repository change that is
+expected to be published, including documentation. Track the scoped work and
+its checks in Git, then push and merge the reviewed PR when the required gates
+pass. Record the task branch, PR, merge and sync result, or the concrete gate
+preventing them. Read-only questions do not need a branch or commit. Save
+checkpoints during long work because credit/time limits cannot reliably be
+predicted; record provider-only outcomes without committing secrets or provider
+state.
+
+Skip additional subagents for straightforward edits. Start with at most one or
+two relevant roles, each with a distinct deliverable. Reserve Ultra for
+intentionally parallel work; don't use it for routine delegation. Agent outputs
+are proposals/evidence, not approval from the human. CI is deterministic
+verification, not an AI agent.
 
 ## Installed Supporting Pieces
 

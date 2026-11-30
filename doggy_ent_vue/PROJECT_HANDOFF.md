@@ -1,11 +1,68 @@
 # Doggy Ent Project Handoff
 
+## Verified Signup Release, Activation Off (2026-11-29)
+
+The owner approved deploying the reviewed signup and checkout-return code to
+the existing live apps, without activating customer email or verification
+enforcement. The release and separate dev-environment follow-up are tracked in
+the [release checkpoint](docs/work-checkpoints/2026-11-29-verified-signup-release.md).
+
+## Checkout Return After Verification (2026-11-29, Local)
+
+Checkout signup email and resend carry only an allowlisted return and an
+opaque handoff key. In the same browser, a matching verified account can
+resume an encrypted, single-use contact/shipping draft; bag storage is
+unchanged. Browser QA verified the return with the original tab open and
+closed. Guest checkout and ordinary account signup remain separate. See
+the [checkout verification return checkpoint](docs/work-checkpoints/2026-11-29-checkout-verification-return.md).
+
+## Signup Screen Review (2026-11-29, Local)
+
+Pending signup and checkout now say **Already verified? Sign in** and show the
+email address on its own line. Browser QA used the real storefront, disposable
+Postgres and a local test inbox to verify the signup-to-sign-in journey. No email
+was sent externally. Owner review and hosted activation remain separate. See
+the [signup screen preview checkpoint](docs/work-checkpoints/2026-11-29-signup-screen-preview.md).
+
+## Verified Sending Domain (2026-11-29)
+
+Resend verified `notify.chaseandevie.com`. The branded signup email from the
+new sender was accepted by Gmail, with no tracking redirect. Isolated Better
+Auth blocked sign-in until the customer confirmed, then stored the account as
+verified and allowed sign-in. The hosted dashboard was not connected to the
+disposable test database. Customer sending and the verification cutoff were
+not enabled; no Vercel upgrade, storefront cutover or production deployment.
+See the [custom sender checkpoint](docs/work-checkpoints/2026-11-29-custom-sender-qa.md).
+
+## Signup-To-Order QA (2026-11-29, Local)
+
+Browser signup, verification, recovery, retained checkout and order history
+passed. Fixed checkout signup retry across different emails, fresh-checkout
+resend styling, verification fragments entering router warnings, and password
+reset not using the branded template. Disposable Postgres confirmed one-time
+finalization and owner/staff visibility for member and guest orders. Customer
+sending remains off; no Stripe charge, publish or deployment. See the
+[signup-to-order QA checkpoint](docs/work-checkpoints/2026-11-29-signup-to-order-qa.md).
+
+## Pending Release: Verified Customer Signup (2026-11-28)
+
+The task branch adds split name fields, matching emails, and a pending signup and
+verification flow for both account creation and checkout. The guest path stays
+open and the verification gate is off by default. Local Better Auth, Postgres
+and browser checks passed. The owner-approved signup email landed in Apple Mail
+using the existing branded template and Resend's test sender. That sender wrapped
+the link in a tracking redirect; the subsequent custom-sender test above did not.
+Production was not changed. See the [signup verification
+checkpoint](docs/work-checkpoints/2026-11-28-verified-customer-signup.md) for the
+remaining hosted acceptance and release steps.
+
 ## Better Auth Dashboard And Customer Sessions (2026-11-28)
 
 See the [authentication and sessions checkpoint](docs/work-checkpoints/2026-11-28-better-auth-join-date.md)
 for the date fix, sign-in analytics upgrade, trusted country/browser hints,
-staff session controls, and independent account-entry rate limits. Production
-release is held for a two-network hosted acceptance test.
+staff session controls, and independent account-entry rate limits. The
+two-network acceptance passed; Better Auth 1.7.29 and Infra 0.4.31 are live.
+The owner can create a fresh account to confirm the next live sign-in event.
 
 ## Codex Subagent Model Routing (2026-11-27)
 

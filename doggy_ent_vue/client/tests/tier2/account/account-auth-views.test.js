@@ -6,6 +6,7 @@ import AccountSignInView from '../../../src/domains/account/views/AccountSignInV
 import AccountCreateView from '../../../src/domains/account/views/AccountCreateView.vue'
 import AccountForgotPasswordView from '../../../src/domains/account/views/AccountForgotPasswordView.vue'
 import AccountResetPasswordView from '../../../src/domains/account/views/AccountResetPasswordView.vue'
+import AccountVerifyEmailView from '../../../src/domains/account/views/AccountVerifyEmailView.vue'
 import AccountTextField from '../../../src/domains/account/components/AccountTextField.vue'
 import AccountPasswordField from '../../../src/domains/account/components/AccountPasswordField.vue'
 import AccountPasswordGuidance from '../../../src/domains/account/components/AccountPasswordGuidance.vue'
@@ -47,10 +48,25 @@ describe('shared, centered customer auth presentation', () => {
     expect(html).toContain('Review your details'); expect(html).toContain('Confirm password')
     expect(html).not.toContain('type="checkbox"'); expect(html).not.toContain('Pet nickname')
     expect(html).toContain('does not sign you up for marketing')
-    expect(html).toContain('Full name'); expect(html).toContain('One name is fine')
-    expect(html).toContain('placeholder="Alex Morgan"'); expect(html).toContain('placeholder="you@example.com"')
+    expect(html).toContain('First name'); expect(html).toContain('Middle name'); expect(html).toContain('Last name')
+    expect(html).toContain('autocomplete="given-name"'); expect(html).toContain('autocomplete="additional-name"'); expect(html).toContain('autocomplete="family-name"')
+    expect(html).toContain('Confirm email address'); expect(html).toContain('placeholder="you@example.com"')
+    expect(html).toContain('At least 8 characters'); expect(html).not.toContain('128 characters')
     expect(html).toContain('aria-label="Password requirements"'); expect(html).toContain('novalidate')
-    expect(html).not.toContain('Middle name'); expect(html).not.toContain('first-name')
+    expect(html).not.toContain('Full name')
+  })
+  it('does not expose email verification proof or offer activation before explicit confirmation', async () => {
+    const proof = 'test.fixtures.not-a-real-proof'
+    const html = await render(AccountVerifyEmailView, '/account/verify-email#token=' + proof)
+    expect(html).not.toContain(proof)
+    expect(html).toContain('Verify my email')
+    expect(html).not.toContain('Start shopping')
+    const resend = await render(AccountVerifyEmailView, '/account/verify-email')
+    expect(resend).toContain('Send another link')
+    const invalid = await render(AccountVerifyEmailView, '/account/verify-email#token=invalid-proof')
+    expect(invalid).toContain('This link is invalid or expired')
+    expect(invalid).not.toContain('Verify my email')
+    expect(invalid).not.toContain('invalid-proof')
   })
   it('associates explicit errors with inputs, not just color or disappearing placeholders', async () => {
     const html = await render(AccountTextField, '/', { id: 'fixture-email', label: 'Email address', type: 'email', hint: 'Use your sign-in email.', error: 'Enter a valid email address.', placeholder: 'you@example.com' })

@@ -2,6 +2,10 @@ export function normalizeAccountEmail(email) {
   return String(email || '').trim().toLowerCase()
 }
 
+export function joinAccountName({ firstName, middleName, lastName }) {
+  return [firstName, middleName, lastName].map(part => String(part || '').trim()).filter(Boolean).join(' ')
+}
+
 export function validateAccountEmail(email) {
   const normalized = normalizeAccountEmail(email)
   if (!normalized) return 'Email is required.'
@@ -38,7 +42,7 @@ export function validateCreateAccountForm({
     return 'Password must be at least 8 characters.'
   }
 
-  if (String(password || '').length > 128) return 'Password must be no more than 128 characters.'
+  if (String(password || '').length > 128) return 'Use a shorter passphrase.'
 
   return ''
 }
@@ -51,7 +55,7 @@ export function validateAccountName(name) {
 export function validateNewAccountPassword(password) {
   if (!password) return 'Create a password for your account.'
   if (password.length < 8) return 'Use at least 8 characters for your password.'
-  return password.length > 128 ? 'Use no more than 128 characters for your password.' : ''
+  return password.length > 128 ? 'Use a shorter passphrase.' : ''
 }
 
 export function validatePasswordConfirmation(password, confirmation) {
@@ -60,9 +64,14 @@ export function validatePasswordConfirmation(password, confirmation) {
 }
 
 export function validateAccountEntryFields(form, creating = false) {
+  const email = normalizeAccountEmail(form.email)
+  const repeated = normalizeAccountEmail(form.confirmEmail)
   return {
-    ...(creating ? { name: validateAccountName(form.name) } : {}),
+    ...(creating ? { firstName: !String(form.firstName || '').trim() ? 'Enter your first name.' :
+      joinAccountName(form).length > 100 ? 'Use a shorter full name.' : '' } : {}),
     email: validateAccountEmail(form.email),
+    ...(creating ? { confirmEmail: !repeated ? 'Enter your email address again.' :
+      repeated !== email ? 'Email addresses do not match.' : validateAccountEmail(repeated) } : {}),
     password: creating ? validateNewAccountPassword(form.password) : form.password ? '' : 'Enter your password.',
     ...(creating ? { confirmPassword: validatePasswordConfirmation(form.password, form.confirmPassword) } : {}),
   }
