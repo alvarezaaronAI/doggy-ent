@@ -12,6 +12,7 @@ import {
 } from '../repositories/emailDelivery.repository.js'
 import { prisma } from '../../../db/prisma.js'
 import { logOperationalFailure } from '../../../shared/utils/operationalLog.js'
+import { reserveResendBudget } from '../repositories/resendBudget.repository.js'
 
 function getResendApiKey() {
   return String(process.env.RESEND_API_KEY || '').trim()
@@ -163,6 +164,12 @@ export function getEmailProviderStatus() {
   return { configured: isEmailProviderConfigured(), live: !isMockEmailMode(), mode: isMockEmailMode() ? 'DRY_RUN' : 'RESEND' }
 }
 
+export function hasCustomerVerificationSender() {
+  const domain = getEmailFrom().match(/@([a-z0-9.-]+)>?$/i)?.[1]?.toLowerCase()
+  return !isMockEmailMode() && Boolean(domain)
+    && !/(?:^|\.)(?:resend\.dev|vercel\.app|gmail\.com|icloud\.com|outlook\.com|yahoo\.com)$/.test(domain)
+}
+
 // Called only after the worker atomically claims a persisted verified-checkout row.
 // A claimed/uncertain send is never automatically retried, even after provider dedupe expires.
 export async function dispatchReservedCheckoutReceipt(delivery) {
@@ -288,11 +295,21 @@ export async function queueEmail(payload = {}) {
   }
 
   try {
+    if (payload.event === EMAIL_EVENTS.ACCOUNT_VERIFICATION) {
+      const reason = await reserveResendBudget(delivery, recipients.length)
+      if (reason) {
+        const held = await updateEmailDeliveryById(delivery.id, { status: EMAIL_STATUS.SKIPPED, errorMessage: reason })
+        return { queued: false, status: EMAIL_STATUS.SKIPPED, delivery: held, reason }
+      }
+    }
     const result = await sendWithResend({
       ...rendered,
       to: recipients,
       dedupeKey,
     })
+    if (payload.event === EMAIL_EVENTS.ACCOUNT_VERIFICATION && !result?.id) {
+      return { queued: false, status: EMAIL_STATUS.PENDING }
+    }
 
     const updatedDelivery = await updateEmailDeliveryById(
       delivery.id,

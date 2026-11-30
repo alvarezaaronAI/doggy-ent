@@ -95,9 +95,10 @@ function applyAccountProfileToCheckout(profile) {
   profilePrefilled.value = changed
 }
 
-async function loadCheckoutAccountProfile() {
+async function loadCheckoutAccountProfile(beforePrefill) {
   try {
     const profile = await fetchAccountProfile()
+    await beforePrefill?.(profile)
     accountProfile.value = profile
     applyAccountProfileToCheckout(profile)
   }

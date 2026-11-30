@@ -6,7 +6,7 @@ export function isAllowedCustomerRequest(path, method) {
   if (/[\\%]/.test(path) || path.includes('//')) return false
   const read = method === 'GET' || method === 'HEAD'
   if (read && ['/api/customer-auth/get-session', '/api/customer-auth/readiness'].includes(path)) return true
-  if (method === 'POST' && ['/api/customer-auth/sign-in/email', '/api/customer-auth/sign-up/email', '/api/customer-auth/sign-out', '/api/customer-auth/request-password-reset', '/api/customer-auth/reset-password', '/api/customer-auth/send-verification-email'].includes(path)) return true
+  if (method === 'POST' && ['/api/customer-auth/sign-in/email', '/api/customer-auth/sign-up/email', '/api/customer-auth/sign-out', '/api/customer-auth/request-password-reset', '/api/customer-auth/reset-password', '/api/customer-auth/send-verification-email', '/api/customer-auth/confirm-email'].includes(path)) return true
   if (read && ['/api/account', '/api/account/', '/api/account/profile', '/api/account/notifications', '/api/account/orders', '/api/account/issues', '/api/account/pets', '/api/account/wishlist'].includes(path)) return true
   if (path === '/api/account/profile' && method === 'PUT') return true
   if (path === '/api/account/pets' && method === 'POST') return true

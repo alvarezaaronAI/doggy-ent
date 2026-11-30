@@ -1,5 +1,16 @@
 # Customer Experience Requirements
 
+## Checkout Return After Email Verification
+
+Checkout-origin signup and resend return to checkout after verification and
+sign-in. In the same browser, the saved bag and a one-use, 30-minute encrypted
+contact/shipping draft resume for the same verified account and unchanged bag,
+without overwriting newer form edits. A still-available standard or priority
+choice can be restored; prices and options remain server-validated. Delivery
+notes, payment details and consent choices are not transferred. The draft is
+not an account address or a cross-device sync. The original guest path remains
+available. See the [checkpoint](work-checkpoints/2026-11-29-checkout-verification-return.md).
+
 ## Customer Session Reliability (2026-11-01, Deployed)
 
 Keep the approved centered sign-in/signup/recovery cards and monogram unchanged.

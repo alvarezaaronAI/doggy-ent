@@ -4,6 +4,12 @@
   "installCommand": "npm ci && npm --prefix ../client ci",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "git": {
+    "deploymentEnabled": {
+      "feat/verified-customer-signup": false,
+      "dev-main": false
+    }
+  },
   "proxy": { "entrypoint": "proxy.js", "matcher": "/api/:path*" },
   "headers": [{
     "source": "/(.*)",

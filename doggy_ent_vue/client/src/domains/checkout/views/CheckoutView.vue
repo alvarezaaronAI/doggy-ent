@@ -25,7 +25,7 @@ const {
   summaryShipping, summaryTax, summaryTaxDetails, summaryPromo, summaryDonation, summaryTotal, itemCount,
   appliedPromoCode, refreshCheckoutPreview, promoCode, promoStatus, promoMessage, formatPrice,
   buildSelectedShippingPayload, placeOrder, placeWalletOrder, walletReady, openCheckoutAuth,
-  handleCheckoutAuthenticated, applyPromoCode, campaigns, paymentLocked, recoveryUi, preparePayment,
+  handleCheckoutAuthenticated, prepareCheckoutVerification, applyPromoCode, campaigns, paymentLocked, recoveryUi, preparePayment,
   summaryCartItems, summaryRefreshing, summaryPreviewError, summaryAppliedPromoCode,
 } = useCheckoutPage()
 const paymentCustomer = computed(() => ({ ...customer.value, country: customer.value.country === 'US' ? 'United States' : customer.value.country }))
@@ -49,6 +49,6 @@ const paymentCustomer = computed(() => ({ ...customer.value, country: customer.v
       <CheckoutCampaignPreview :is-loading-campaign-preview="campaignPreviewLoading" :campaign-preview="campaignPreview" :public-campaigns="campaigns" :amount="summaryDonation" :format-price="formatPrice" />
       <p class="text-xs leading-relaxed text-stone-600">Review your size, quantity and delivery details before paying.</p>
     </template>
-    <CheckoutAuthModal v-if="checkoutAuthMode" :mode="checkoutAuthMode" :customer="customer" @authenticated="handleCheckoutAuthenticated" @close="checkoutAuthMode = null" />
+    <CheckoutAuthModal v-if="checkoutAuthMode" :mode="checkoutAuthMode" :customer="customer" :prepare-verification="prepareCheckoutVerification" @authenticated="handleCheckoutAuthenticated" @close="checkoutAuthMode = null" />
   </CheckoutLayout>
 </template>
