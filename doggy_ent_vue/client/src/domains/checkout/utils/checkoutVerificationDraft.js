@@ -21,8 +21,8 @@ export function checkoutVerificationCallback(key) {
   return validKey(key) ? '/checkout#draft=' + key : '/checkout'
 }
 
-export async function saveCheckoutVerificationDraft({ customer, email, cart, method }, now = Date.now()) {
-  if (!cart.length) return ''
+export async function prepareCheckoutVerificationDraft({ customer, email, cart, method }, now = Date.now()) {
+  if (!cart.length) return null
   try {
     const key = crypto.getRandomValues(new Uint8Array(32))
     const iv = crypto.getRandomValues(new Uint8Array(12))
@@ -36,10 +36,17 @@ export async function saveCheckoutVerificationDraft({ customer, email, cart, met
       id: await keyId(key), expires, iv: hex(iv),
       sealed: btoa(String.fromCharCode(...new Uint8Array(ciphertext))),
     })
-    if (record.length > maxRecordSize) return ''
-    localStorage.setItem(draftStorage, record)
-    return hex(key)
-  } catch { return '' }
+    if (record.length > maxRecordSize) return null
+    return {
+      key: hex(key),
+      save() {
+        try {
+          localStorage.setItem(draftStorage, record)
+          return true
+        } catch { return false }
+      },
+    }
+  } catch { return null }
 }
 
 // The email fragment carries the key, not any customer information. Keep it

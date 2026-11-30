@@ -4,7 +4,7 @@ import {
   checkoutVerificationCallback,
   pruneCheckoutVerificationDraft,
   rememberCheckoutVerificationDraft,
-  saveCheckoutVerificationDraft,
+  prepareCheckoutVerificationDraft,
   takeCheckoutVerificationDraft,
 } from '../../../src/domains/checkout/utils/checkoutVerificationDraft.js'
 
@@ -22,7 +22,11 @@ const profile = { email, emailVerified: true }
 const cart = [{ productId: 'fixture-product', size: '6 oz', quantity: 2 }]
 const customer = { firstName: 'Test', address1: '17 Fixture Way', phone: '5550100200',
   deliveryNotes: 'door code', password: 'never saved', card: 'never saved', marketingOptIn: true, saveInfo: true }
-const create = now => saveCheckoutVerificationDraft({ email, cart, customer, method: 'priority' }, now)
+const prepare = now => prepareCheckoutVerificationDraft({ email, cart, customer, method: 'priority' }, now)
+const create = async now => {
+  const draft = await prepare(now)
+  return draft?.save() ? draft.key : ''
+}
 
 beforeEach(() => {
   vi.stubGlobal('localStorage', storage())
@@ -31,6 +35,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('checkout verification draft', () => {
+  it('does not write to browser storage when merely preparing a checkout callback', async () => {
+    const draft = await prepare()
+    expect(draft?.key).toMatch(/^[a-f0-9]{64}$/)
+    expect(localStorage.entries.size).toBe(0)
+  })
+
   it('restores only to the verified matching browser tab and consumes the draft', async () => {
     const key = await create()
     expect(checkoutVerificationCallback(key)).toBe('/checkout#draft=' + key)

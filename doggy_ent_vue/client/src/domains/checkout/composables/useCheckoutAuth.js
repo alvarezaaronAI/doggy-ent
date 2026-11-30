@@ -32,15 +32,18 @@ export function useCheckoutAuth(mode, customer, authenticated, prepareVerificati
     try {
       let user
       if (creating.value && !submittedEmails.has(credentials.email)) {
-        if (prepareVerification) verificationDraft.value = { email: credentials.email, key: await prepareVerification(credentials.email) }
+        const draft = prepareVerification ? await prepareVerification(credentials.email) : null
+        verificationDraft.value = draft ? { email: credentials.email, key: draft.key } : null
         user = await auth.signUp({ ...credentials, name: fullName.value, callbackURL: callbackUrl.value })
         submittedEmails.add(credentials.email)
         if (user?.verificationPending === true) {
+          draft?.save()
           form.password = ''; form.confirmPassword = ''
           form.email = credentials.email
           verificationPending.value = true
           return
         }
+        verificationDraft.value = null
       } else user = await auth.signIn(credentials)
       if (!user && creating.value) user = await auth.signIn(credentials)
       if (!user) throw new Error('Your session could not be confirmed. Sign in again; your bag and checkout details are unchanged.')

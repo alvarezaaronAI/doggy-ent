@@ -150,11 +150,25 @@ describe('reviewed, session-confirmed account entry', () => {
     await checkout.submit()
     expect(prepare).toHaveBeenCalledExactlyOnceWith('fixture@example.test')
     expect(auth.signUp).not.toHaveBeenCalled()
-    prepared(key)
+    const save = vi.fn()
+    prepared({ key, save })
     await pending
     expect(auth.signUp).toHaveBeenCalledOnce()
+    expect(save).toHaveBeenCalledOnce()
     expect(checkout.callbackUrl.value).toBe('/checkout#draft=' + key)
     checkout.form.email = 'another@example.test'
+    expect(checkout.callbackUrl.value).toBe('/checkout')
+  })
+  it('does not save a checkout draft when signup does not require verification', async () => {
+    const save = vi.fn()
+    const prepare = vi.fn(async () => ({ key: 'ab'.repeat(32), save }))
+    const checkout = useCheckoutAuth('create', { firstName: 'Fixture', email: 'fixture@example.test' }, vi.fn(), prepare)
+    Object.assign(checkout.form, { confirmEmail: 'fixture@example.test', password: 'fixture-password-123', confirmPassword: 'fixture-password-123' })
+    auth.signUp.mockResolvedValue({ id: 'existing-signup-behavior' })
+    await checkout.submit()
+    await checkout.submit()
+    expect(prepare).toHaveBeenCalledOnce()
+    expect(save).not.toHaveBeenCalled()
     expect(checkout.callbackUrl.value).toBe('/checkout')
   })
   it('validates confirmation and allows correcting review details before any write', async () => {

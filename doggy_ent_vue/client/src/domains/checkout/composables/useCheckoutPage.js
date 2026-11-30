@@ -32,7 +32,7 @@ import { cartFingerprint, clearRecoveredCart } from '../utils/checkoutRecovery.j
 import { rememberReceiptAccess } from '../utils/receiptAccess.js'
 import { isUSShippingDestination } from '../constants/shippingDestinations.js'
 import { useStorefrontCampaigns } from '@campaigns/composables/useStorefrontCampaigns.js'
-import { applyCheckoutVerificationDetails, pruneCheckoutVerificationDraft, saveCheckoutVerificationDraft, takeCheckoutVerificationDraft } from '../utils/checkoutVerificationDraft.js'
+import { applyCheckoutVerificationDetails, prepareCheckoutVerificationDraft, pruneCheckoutVerificationDraft, takeCheckoutVerificationDraft } from '../utils/checkoutVerificationDraft.js'
 export function useCheckoutPage() {
 const CART_STORAGE_KEY = 'doggy-ent-cart'
 
@@ -237,8 +237,8 @@ const subtotal = computed(() =>
 
 const { selectedShipping, selectedShippingOption, shippingPrice, shippingOptions, isLoadingShippingRates, shippingRateMessage, buildSelectedShippingPayload, loadShippingOptions, scheduleShippingRates } = useCheckoutShipping(customer, cartItems)
 function prepareCheckoutVerification(email) {
-  if (paymentLocked.value || recovery.attempt.value) return ''
-  return saveCheckoutVerificationDraft({ customer: customer.value, email, cart: cartItems.value, method: selectedShipping.value })
+  if (paymentLocked.value || recovery.attempt.value) return null
+  return prepareCheckoutVerificationDraft({ customer: customer.value, email, cart: cartItems.value, method: selectedShipping.value })
 }
 const {
   promoCode,

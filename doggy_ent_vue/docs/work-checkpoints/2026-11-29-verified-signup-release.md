@@ -38,5 +38,15 @@ costs require a later decision; no upgrade is needed to design this.
 
 ## Checkpoint
 
-Release preparation started. GitHub and hosted outcomes must be verified and
-recorded separately; local success is not evidence of a deployed change.
+The release preflight found all 29 production migration checksums matched,
+with no pending or failed migration. A fresh read-only private backup was
+listed (248 entries), fully decoded and kept outside Git (checksum reference
+`c0683dcc2d8f`). No production restore was run; rollback is to the previous
+known-good Vercel and Railway artifacts with no schema rollback required.
+
+The final candidate does not write a checkout draft unless signup returns
+verification pending. Public Cookies & Storage draft wording is unchanged for
+this release; review the disclosure before enabling the feature. The revised
+client suite (844), server suite (922), both builds and admin gateway checks
+(7) passed. GitHub and hosted outcomes must be verified and recorded separately;
+local success is not evidence of a deployed change.
