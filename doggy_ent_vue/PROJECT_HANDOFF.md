@@ -2,10 +2,11 @@
 
 ## Verified Signup Release, Activation Off (2026-11-29)
 
-The owner approved deploying the reviewed signup and checkout-return code to
-the existing live apps, without activating customer email or verification
-enforcement. The release and separate dev-environment follow-up are tracked in
-the [release checkpoint](docs/work-checkpoints/2026-11-29-verified-signup-release.md).
+PRs #84/#85 deployed the reviewed signup and checkout-return code to the
+existing storefront, protected admin and Railway API, all at main `3d0e406`.
+The signup form is live; customer email and verification enforcement remain
+off. Stripe remains in sandbox. The separate dev environment is planned, not
+provisioned. See the [release checkpoint](docs/work-checkpoints/2026-11-29-verified-signup-release.md).
 
 ## Checkout Return After Verification (2026-11-29, Local)
 
