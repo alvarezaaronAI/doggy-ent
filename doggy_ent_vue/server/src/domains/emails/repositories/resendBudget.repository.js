@@ -1,10 +1,10 @@
 import { prisma } from '../../../db/prisma.js'
 import { EMAIL_EVENTS } from '../constants/emailEvents.constants.js'
 
-export const RESEND_BUDGET = { daily: 80, monthly: 2400, resetHeadroom: 10, verificationCooldownMs: 60_000 }
+export const RESEND_BUDGET = { daily: 80, monthly: 2400, resetHeadroom: 10, cooldownMs: 60_000 }
 
-export function resendBudgetDecision({ day, month, recentVerification, units, event }) {
-  if (recentVerification && event === EMAIL_EVENTS.ACCOUNT_VERIFICATION) return 'VERIFICATION_COOLDOWN'
+export function resendBudgetDecision({ day, month, recentRecipient, units, event }) {
+  if (recentRecipient) return event === EMAIL_EVENTS.PASSWORD_RESET ? 'PASSWORD_RESET_COOLDOWN' : 'VERIFICATION_COOLDOWN'
   const headroom = event === EMAIL_EVENTS.PASSWORD_RESET ? 0 : RESEND_BUDGET.resetHeadroom
   return Number(day) + units > RESEND_BUDGET.daily - headroom
     || Number(month) + units > RESEND_BUDGET.monthly - headroom ? 'RESEND_BUDGET_REACHED' : null
@@ -19,14 +19,14 @@ export async function reserveResendBudget(delivery, units) {
     const at = now.toISOString()
     const dayStart = `${at.slice(0, 10)}T00:00:00.000Z`
     const monthStart = `${at.slice(0, 7)}-01T00:00:00.000Z`
-    const cooldownStart = new Date(now.getTime() - RESEND_BUDGET.verificationCooldownMs).toISOString()
+    const cooldownStart = new Date(now.getTime() - RESEND_BUDGET.cooldownMs).toISOString()
     const [usage] = await tx.$queryRaw`
       SELECT COALESCE(SUM(("metadata"->'resendUsage'->>'units')::integer)
         FILTER (WHERE "metadata"->'resendUsage'->>'at' >= ${dayStart}), 0) AS day,
         COALESCE(SUM(("metadata"->'resendUsage'->>'units')::integer)
         FILTER (WHERE "metadata"->'resendUsage'->>'at' >= ${monthStart}), 0) AS month,
-        COALESCE(BOOL_OR("event" = ${EMAIL_EVENTS.ACCOUNT_VERIFICATION} AND "recipient" = ${delivery.recipient}
-          AND "metadata"->'resendUsage'->>'at' >= ${cooldownStart}), FALSE) AS "recentVerification"
+        COALESCE(BOOL_OR("event" = ${delivery.event} AND "recipient" = ${delivery.recipient}
+          AND "metadata"->'resendUsage'->>'at' >= ${cooldownStart}), FALSE) AS "recentRecipient"
       FROM "EmailDelivery"
       WHERE "provider" = 'RESEND' AND "metadata"->'resendUsage'->>'at' >= ${monthStart < cooldownStart ? monthStart : cooldownStart}
     `

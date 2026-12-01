@@ -48,5 +48,32 @@ The final candidate does not write a checkout draft unless signup returns
 verification pending. Public Cookies & Storage draft wording is unchanged for
 this release; review the disclosure before enabling the feature. The revised
 client suite (844), server suite (922), both builds and admin gateway checks
-(7) passed. GitHub and hosted outcomes must be verified and recorded separately;
-local success is not evidence of a deployed change.
+(7) passed. Isolated browser acceptance rechecked the branded email and checkout
+return with the saved bag, shipping address and available delivery choice.
+
+## Deployed And Verified
+
+- [PR #84](https://github.com/alvarezaaronAI/doggy-ent/pull/84) integrated
+  feature head `3954654` to `dev-main` at `d089bd4`; [PR #85](https://github.com/alvarezaaronAI/doggy-ent/pull/85)
+  promoted that exact integration head to `main` at
+  `3d0e406d38216afc1a0572fafdd600f00bb7362c`. Client and server Quality passed
+  both current heads. No Vercel deployment was created for either the feature
+  head or the integration commit.
+- Exact production SHA confirmed: Vercel storefront
+  `dpl_GZNdyG6cuQvYWqRna7VHs6xrwn7y` READY and serving its stable alias;
+  Vercel admin `dpl_CjSEMP4TZ8w8FDZGtoZmd6yaztbv` READY and serving its
+  protected stable alias; Railway `6a041064-bea1-48b0-894a-d46c31dcb107` SUCCESS.
+- Public store, backend health and checkout returned 200. Browser check
+  confirmed split-name fields, email confirmation, minimum password guidance
+  and the verification page. No live account was submitted. Unauthenticated
+  admin returned 302, direct admin API returned 403, same-origin resend
+  returned the expected unavailable response to an empty request, and
+  password reset remained unavailable. Payments stayed Sandbox, with no
+  real/test charge initiated in production. Customer sending, verification
+  enforcement and auto receipts were not enabled.
+- Previous rollback artifacts were storefront `dpl_7Pyb7HiKjh1qdqgGhqQxdJsMujbN`,
+  admin `dpl_4DNVoLoZV2Tbr5Hv9huM265aukVe` and Railway
+  `d83c52de-152e-431b-91ba-83b4cc08f1c9`, all at `1580ad6`. Do not use
+  database restore for a routine source rollback; confirm before any shared DB
+  action. Main and integration application trees matched at rollout. The
+  original dirty local worktree was not changed.
