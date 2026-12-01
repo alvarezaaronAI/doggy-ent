@@ -530,6 +530,7 @@ Client changes:
 - Run `npm run build` in `client/`.
 - Run available client tests.
 - Run available lint only if a script exists.
+- For customer sign-in/signup, verify both the Account pages and checkout popup: matching fields and validation, password visibility, signup review/pending/resend, and confirmed sign-in. Test closing or continuing as guest without losing the bag or typed details, and same-browser checkout return after verification.
 
 Server changes:
 

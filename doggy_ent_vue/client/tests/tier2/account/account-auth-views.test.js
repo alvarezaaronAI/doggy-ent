@@ -4,6 +4,7 @@ import { renderToString } from 'vue/server-renderer'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import AccountSignInView from '../../../src/domains/account/views/AccountSignInView.vue'
 import AccountCreateView from '../../../src/domains/account/views/AccountCreateView.vue'
+import CheckoutAuthModal from '../../../src/domains/checkout/Checkout/CheckoutAuthModal.vue'
 import AccountForgotPasswordView from '../../../src/domains/account/views/AccountForgotPasswordView.vue'
 import AccountResetPasswordView from '../../../src/domains/account/views/AccountResetPasswordView.vue'
 import AccountVerifyEmailView from '../../../src/domains/account/views/AccountVerifyEmailView.vue'
@@ -20,7 +21,9 @@ import ProductCard from '../../../src/domains/products/ProductCard/ProductCard.v
 async function render(component, path, props = {}) {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }] })
   await router.push(path)
-  return renderToString(createSSRApp(component, props).use(router))
+  const context = {}
+  const page = await renderToString(createSSRApp(component, props).use(router), context)
+  return page + (context.teleports?.body || '')
 }
 describe('shared, centered customer auth presentation', () => {
   it.each([[AccountSignInView, '/account/sign-in'], [AccountCreateView, '/account/create'], [AccountForgotPasswordView, '/account/forgot-password'], [AccountResetPasswordView, '/account/reset-password']])('uses one centered card and the shared storefront shell', async (component, path) => {
@@ -35,6 +38,24 @@ describe('shared, centered customer auth presentation', () => {
     expect(html).toContain('/account/create?redirect=/checkout')
     expect(html).toContain('/account/forgot-password?redirect=/checkout')
     expect(html).toContain('autocomplete="username"'); expect(html).toContain('autocomplete="current-password"')
+  })
+  it.each([
+    ['create', AccountCreateView, '/account/create', 'Make yourself at home', ['create-first-name', 'create-middle-name', 'create-last-name', 'create-email', 'create-confirm-email', 'create-password', 'create-confirm-password']],
+    ['sign-in', AccountSignInView, '/account/sign-in', 'Welcome back', ['signin-email', 'signin-password']],
+  ])('renders the exact same %s input controls in the page and checkout popup', async (mode, view, path, title, ids) => {
+    const page = await render(view, path + '?redirect=/checkout')
+    const popup = await render(CheckoutAuthModal, '/checkout', { mode })
+    const fields = html => ids.map(id => html.match(new RegExp('<input[^>]*id="' + id + '"[^>]*>'))?.[0])
+    expect(fields(page).every(Boolean)).toBe(true)
+    expect(fields(popup)).toEqual(fields(page))
+    expect(popup).toContain(title)
+    expect(popup).toContain('role="dialog"')
+    expect(popup).toContain('Close dialog')
+    expect(popup).toContain('Continue as a guest')
+    expect(popup).not.toContain('account-auth-card')
+    expect(popup).toContain(mode === 'create' ? 'At least 8 characters' : '/account/forgot-password?redirect=/checkout')
+    const standaloneLink = mode === 'create' ? '/privacy' : '/account/forgot-password?redirect=/checkout'
+    expect(popup).toMatch(new RegExp('<a[^>]*(?=[^>]*target="_blank")(?=[^>]*href="' + standaloneLink.replace('?', '\\?') + '")[^>]*>'))
   })
   it('does not render reset proofs or ask customers to paste them', async () => {
     const html = await render(AccountResetPasswordView, '/account/reset-password?token=synthetic-reset-proof')

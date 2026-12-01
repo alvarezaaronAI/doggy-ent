@@ -19,7 +19,6 @@ import { useCheckout } from '../../../src/domains/checkout/composables/useChecko
 import { useCheckoutPage } from '../../../src/domains/checkout/composables/useCheckoutPage.js'
 const auth = vi.hoisted(() => ({ signUp: vi.fn(), signIn: vi.fn() }))
 vi.mock('../../../src/domains/account/composables/useAccountAuth.js', () => ({ useAccountAuth: () => ({ ...auth, loading: ref(false) }) }))
-const { useCheckoutAuth } = await import('../../../src/domains/checkout/composables/useCheckoutAuth.js')
 const item = { productId: 'p', productName: 'Real treat', size: '6 oz', sku: 'REAL-6', quantity: 2, unitPrice: 14.99, lineTotal: 29.98 }
 async function render(component, props) {
   const router = createRouter({ history: createMemoryHistory(), routes: ['/', '/account/orders'].map(path => ({ path, component: { render: () => null } })) })
@@ -54,24 +53,6 @@ describe('shared receipt presentation and checkout account workflow', () => {
     } })
     expect(state.checkoutRequirementsComplete.value).toBe(false)
     expect(html).toContain('disabled'); expect(html).toContain('bg-stone-100')
-  })
-  it('requires password confirmation then reviews details before creating an account', async () => {
-    const complete = vi.fn(), state = useCheckoutAuth('create', { firstName: 'Alex', lastName: 'Morgan', email: ' ALEX@example.com ' }, complete)
-    state.form.confirmEmail = 'alex@example.com'
-    state.form.password = 'test-password-123'; state.form.confirmPassword = 'different'
-    await state.submit(); expect(state.message.value).toContain('match'); expect(auth.signUp).not.toHaveBeenCalled()
-    state.form.confirmPassword = state.form.password
-    await state.submit(); expect(state.review.value).toBe(true); expect(auth.signUp).not.toHaveBeenCalled()
-    auth.signUp.mockResolvedValue({ id: 'customer' }); await state.submit()
-    expect(auth.signUp).toHaveBeenCalledWith({ name: 'Alex Morgan', email: 'alex@example.com', password: 'test-password-123', callbackURL: '/checkout' }); expect(complete).toHaveBeenCalledOnce(); expect(state.form.password).toBe('')
-  })
-  it('confirms a session after signup without recreating an existing account on retry', async () => {
-    const state = useCheckoutAuth('create', { firstName: 'Alex', lastName: 'Morgan', email: 'alex@example.com' }, vi.fn())
-    state.form.confirmEmail = 'alex@example.com'
-    state.form.password = state.form.confirmPassword = 'test-password-123'; await state.submit()
-    auth.signUp.mockResolvedValue(null); auth.signIn.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'customer' })
-    await state.submit(); expect(state.message.value).toContain('session'); await state.submit()
-    expect(auth.signUp).toHaveBeenCalledOnce(); expect(auth.signIn).toHaveBeenCalledTimes(2)
   })
   it('reuses a completed wallet payment for order retry, never charging again', async () => {
     const pay = vi.fn().mockResolvedValue({ paymentIntentId: 'pi_test', checkoutProof: 'test-proof', status: 'succeeded' })

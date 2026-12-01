@@ -56,6 +56,7 @@ Rules:
 - Do not remove working features.
 - Keep views thin, components focused, APIs separated from UI, and mappers separated from validators.
 - Prefer established domain patterns over new abstractions.
+- When the same customer journey appears in a page and a dialog, reuse the existing Vue form, validation and flow. Keep only layout, context and return behavior in the host. Verify both surfaces before release.
 - Avoid oversized god files and avoid micro-components for trivial logic.
 - Preserve storefront, checkout, admin, and account UX unless a focused UI change is required by the task or verified bug.
 
