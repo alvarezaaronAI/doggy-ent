@@ -295,7 +295,8 @@ export async function queueEmail(payload = {}) {
   }
 
   try {
-    if (payload.event === EMAIL_EVENTS.ACCOUNT_VERIFICATION) {
+    const accountSecurity = [EMAIL_EVENTS.ACCOUNT_VERIFICATION, EMAIL_EVENTS.PASSWORD_RESET].includes(payload.event)
+    if (accountSecurity) {
       const reason = await reserveResendBudget(delivery, recipients.length)
       if (reason) {
         const held = await updateEmailDeliveryById(delivery.id, { status: EMAIL_STATUS.SKIPPED, errorMessage: reason })
@@ -307,7 +308,7 @@ export async function queueEmail(payload = {}) {
       to: recipients,
       dedupeKey,
     })
-    if (payload.event === EMAIL_EVENTS.ACCOUNT_VERIFICATION && !result?.id) {
+    if (accountSecurity && !result?.id) {
       return { queued: false, status: EMAIL_STATUS.PENDING }
     }
 

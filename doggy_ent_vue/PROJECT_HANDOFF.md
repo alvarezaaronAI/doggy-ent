@@ -1,5 +1,14 @@
 # Doggy Ent Project Handoff
 
+## Customer Email Activation (2026-11-30)
+
+Local owner verification and password-reset delivery passed. Production
+activation remains off. The activation candidate restricts recovery to
+active customers, shares the email budget across reset and verification,
+and describes the checkout verification draft in Cookies & Storage. See the
+[activation checkpoint](docs/work-checkpoints/2026-11-30-customer-email-activation.md)
+for the exact release and activation gates.
+
 ## Verified Signup Release, Activation Off (2026-11-29)
 
 PRs #84/#85 deployed the reviewed signup and checkout-return code to the

@@ -134,3 +134,50 @@ describe('customer-only verified signup', () => {
     expect(fixture.db.user.some(user => user.email === 'uncreated@example.test')).toBe(false)
   })
 })
+
+describe('customer-only password recovery', () => {
+  it('issues no reset proof or email for staff, inactive, or unknown accounts', async () => {
+    const now = new Date()
+    for (const [id, role, status] of [['admin-fixture', 'ADMIN', 'ACTIVE'], ['inactive-fixture', 'CUSTOMER', 'DEACTIVATED']]) {
+      fixture.db.user.push({ id, role, status, email: id + '@example.test', name: id, emailVerified: true, createdAt: now, updatedAt: now })
+    }
+    fixture.send.mockClear()
+    let expected
+    for (const email of ['unknown-fixture@example.test', 'admin-fixture@example.test', 'inactive-fixture@example.test']) {
+      const response = await request('request-password-reset', { email, redirectTo: base + '/account/reset-password' })
+      expect(response.status).toBe(200)
+      const body = await response.json()
+      expected ??= body
+      expect(body).toEqual(expected)
+    }
+    expect(fixture.send).not.toHaveBeenCalled()
+    expect(fixture.db.verification.filter(proof => proof.identifier.startsWith('reset-password:'))).toEqual([])
+  })
+
+  it('rechecks role and status at redemption and retains normal single-use reset for an active customer', async () => {
+    const address = 'reset-fixture@example.test'
+    await request('sign-up/email', signup(address))
+    const user = fixture.db.user.find(candidate => candidate.email === address)
+    user.emailVerified = true
+    fixture.send.mockClear()
+    expect((await request('request-password-reset', { email: address, redirectTo: base + '/account/reset-password' })).status).toBe(200)
+    expect(fixture.send).toHaveBeenCalledOnce()
+    const mail = fixture.send.mock.calls[0][0]
+    expect(mail.event).toBe('PASSWORD_RESET')
+    const token = new URL(mail.actionUrl).pathname.split('/').at(-1)
+    const newPassword = 'fixture-replacement-passphrase'
+    user.role = 'ADMIN'
+    const staffReset = await request('reset-password', { token, newPassword })
+    expect(staffReset.status).toBe(400)
+    expect(await staffReset.json()).toMatchObject({ code: 'INVALID_TOKEN' })
+    user.role = 'CUSTOMER'
+    user.status = 'DEACTIVATED'
+    expect((await request('reset-password', { token, newPassword })).status).toBe(400)
+    user.status = 'ACTIVE'
+    expect((await request('sign-in/email', { email: address, password })).status).toBe(200)
+    expect((await request('reset-password', { token, newPassword })).status).toBe(200)
+    expect((await request('reset-password', { token, newPassword })).status).toBe(400)
+    expect((await request('sign-in/email', { email: address, password })).status).toBe(401)
+    expect((await request('sign-in/email', { email: address, password: newPassword })).status).toBe(200)
+  })
+})
