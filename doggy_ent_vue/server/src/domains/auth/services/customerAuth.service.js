@@ -37,7 +37,7 @@ import { sanitizeReturnedAuthResponse, verifySessionRevocation } from '../utils/
 import { logOperationalFailure } from '../../../shared/utils/operationalLog.js'
 import { sessionCookieOptions } from '../utils/sessionCookies.js'
 import { customerAuthLocation, CUSTOMER_AUTH_RATE_IP_HEADER } from '../utils/customerAuthLocation.js'
-import { deliverCustomerPasswordReset } from './customerRecovery.service.js'
+import { deliverCustomerPasswordReset, isCustomerResetVerification, isEligibleCustomerRecovery, requireEligibleCustomerReset } from './customerRecovery.service.js'
 import { customerVerificationLink, customerVerificationStart, requiresCustomerEmailVerification } from '../utils/customerVerification.js'
 
 const dashboardKey = process.env.BETTER_AUTH_API_KEY
@@ -62,6 +62,9 @@ export const customerAuth = betterAuth({
     customerAuthLocation(),
   ] : [],
   hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === '/reset-password') await requireEligibleCustomerReset(ctx)
+    }),
     after: createAuthMiddleware(async (ctx) => {
       await verifySessionRevocation(ctx)
       const sanitizedPayload =
@@ -91,6 +94,7 @@ export const customerAuth = betterAuth({
       user,
       url,
     }) => {
+      if (!isEligibleCustomerRecovery(user)) return
       await deliverCustomerPasswordReset(
         buildPasswordResetEmail({
           user,
@@ -145,6 +149,11 @@ export const customerAuth = betterAuth({
   },
   // Redact tokens in the response hook, not the engine's internal renewal fields.
   databaseHooks: {
+    verification: { create: { before: async proof => {
+      if (!isCustomerResetVerification(proof.identifier)) return
+      const user = await prisma.user.findUnique({ where: { id: proof.value }, select: { role: true, status: true } })
+      if (!isEligibleCustomerRecovery(user)) return false
+    } } },
     session: { create: { before: async session => {
       const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { status: true, role: true, emailVerified: true, createdAt: true } })
       if (requiresCustomerEmailVerification(user)) {
