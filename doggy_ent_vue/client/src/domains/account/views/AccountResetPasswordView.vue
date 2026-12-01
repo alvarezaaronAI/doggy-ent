@@ -8,12 +8,17 @@ import AccountFormErrors from '../components/AccountFormErrors.vue'
 import AccountPasswordGuidance from '../components/AccountPasswordGuidance.vue'
 import { useAccountRecovery } from '../composables/useAccountRecovery.js'
 import { accountRedirectQuery } from '../utils/accountNavigation.js'
+import { readAccountResetLink } from '../utils/accountResetLink.js'
 const route = useRoute(), router = useRouter()
 const redirectQuery = computed(() => accountRedirectQuery(route.query.redirect))
-const { form, busy, message, complete, validLink, passwordErrors, passwordStates, touchPassword, resetPassword } = useAccountRecovery({ token: route.query.token, invalidLink: Boolean(route.query.error), redirect: route.query.redirect })
+const { form, busy, message, complete, validLink, passwordErrors, passwordStates, touchPassword, resetPassword } = useAccountRecovery(readAccountResetLink(route))
 const summary = ref(null)
 async function submitForm() { await resetPassword(); await nextTick(); summary.value?.focus() }
-onMounted(() => { if ('token' in route.query || 'error' in route.query) router.replace({ path: route.path, query: redirectQuery.value }) })
+onMounted(() => {
+  if (route.hash || 'token' in route.query || 'error' in route.query) {
+    void router.replace({ path: route.path, query: redirectQuery.value })
+  }
+})
 </script>
 <template>
   <AccountShell :title="complete ? 'You are all set' : 'Choose a new password'" subtitle="Keep your account yours with a unique password." :show-nav="false">

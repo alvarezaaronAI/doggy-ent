@@ -43,6 +43,17 @@ describe('shared, centered customer auth presentation', () => {
     const invalid = await render(AccountResetPasswordView, '/account/reset-password?error=invalid_token')
     expect(invalid).toContain('Request a new link'); expect(invalid).not.toContain('Save new password')
   })
+  it('uses the private branded reset fragment and keeps the permitted checkout return', async () => {
+    const proof = 'synthetic-branded-reset'
+    const path = '/account/reset-password?redirect=/checkout'
+    const html = await render(AccountResetPasswordView, path + '#token=' + proof)
+    expect(html).toContain('Confirm new password')
+    expect(html).toContain('/account/sign-in?redirect=/checkout')
+    expect(html).not.toContain(proof)
+    const ambiguous = await render(AccountResetPasswordView, path + '&token=legacy#token=one&token=two')
+    expect(ambiguous).toContain('Request a new link')
+    expect(ambiguous).not.toContain('Save new password')
+  })
   it('keeps signup short with confirmation and no hidden marketing/pet collection', async () => {
     const html = await render(AccountCreateView, '/account/create')
     expect(html).toContain('Review your details'); expect(html).toContain('Confirm password')

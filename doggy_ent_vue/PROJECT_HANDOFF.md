@@ -1,5 +1,12 @@
 # Doggy Ent Project Handoff
 
+## Branded Storefront Cutover (2026-12-01)
+
+`chaseandevie.com` is attached to the existing production shop, with
+DMARC published in non-enforcing mode. Keep the old production address
+active until real signup verification, password reset and checkout pass on
+the branded address. See the [cutover checkpoint](docs/work-checkpoints/2026-12-01-branded-storefront-domain.md).
+
 ## Customer Email Activation (2026-11-30)
 
 Local owner verification and password-reset delivery passed. Production

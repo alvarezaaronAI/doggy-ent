@@ -1,4 +1,4 @@
-import { getFrontendOrigin } from '../../../config/env.js'
+import { chooseCustomerStorefrontOrigin } from '../../../config/env.js'
 
 export function readCustomerVerificationStart(value = process.env.CUSTOMER_VERIFICATION_REQUIRED_FROM) {
   if (!value) return null
@@ -24,9 +24,9 @@ export function checkoutVerificationCallback(value) {
   return typeof value === 'string' && /^(?:\/checkout)(?:#draft=[\da-f]{64})?$/.test(value) ? value : undefined
 }
 
-export function customerVerificationLink(token, betterAuthUrl) {
+export function customerVerificationLink(token, betterAuthUrl, requestOrigin) {
   if (!isCustomerVerificationToken(token)) throw new Error('Invalid email verification proof.')
-  const url = new URL('/account/verify-email', getFrontendOrigin())
+  const url = new URL('/account/verify-email', chooseCustomerStorefrontOrigin(requestOrigin))
   const fragment = new URLSearchParams({ token })
   if (betterAuthUrl) {
     const callback = checkoutVerificationCallback(new URL(betterAuthUrl).searchParams.get('callbackURL'))

@@ -28,12 +28,14 @@ vi.mock('../../../src/domains/emails/services/emailProvider.service.js', () => (
 let server, base, verification
 const email = 'pending-fixture@example.test'
 const password = 'fixture-account-passphrase'
+const alternate = 'https://brand.example.test'
+const unrelatedTrusted = 'https://admin.example.test'
 const signup = (address = email) => ({ name: 'Fixture Customer', email: address, password })
 
-async function request(path, body, cookie) {
+async function request(path, body, cookie, origin) {
   return fetch(base + '/api/customer-auth/' + path, {
     method: body ? 'POST' : 'GET',
-    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { cookie } : {}) },
+    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { cookie } : {}), ...(origin ? { Origin: origin } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   })
 }
@@ -47,6 +49,8 @@ beforeAll(async () => {
   vi.stubEnv('BETTER_AUTH_SECRET', 'pending-fixture-signing-key-only-for-local-testing')
   vi.stubEnv('BETTER_AUTH_API_KEY', '')
   vi.stubEnv('FRONTEND_URL', base)
+  vi.stubEnv('CLIENT_URL', unrelatedTrusted)
+  vi.stubEnv('CUSTOMER_STOREFRONT_ALT_URL', alternate)
   vi.stubEnv('CUSTOMER_VERIFICATION_REQUIRED_FROM', '2026-01-01T00:00:00.000Z')
   const { customerAuth } = await import('../../../src/domains/auth/services/customerAuth.service.js')
   const { boundedAuthHandler } = await import('../../../src/app/middleware/auth/boundedAuthHandler.js')
@@ -133,6 +137,25 @@ describe('customer-only verified signup', () => {
     expect(unavailable.status).toBe(503)
     expect(fixture.db.user.some(user => user.email === 'uncreated@example.test')).toBe(false)
   })
+
+  it('keeps checkout signup and resend on the approved alternate storefront', async () => {
+    const address = 'branded-checkout@example.test'
+    const draft = '8a'.repeat(32)
+    const callbackURL = '/checkout#draft=' + draft
+    fixture.send.mockClear()
+    expect((await request('sign-up/email', { ...signup(address), callbackURL }, undefined, alternate)).status).toBe(200)
+    expect((await request('send-verification-email', { email: address, callbackURL }, undefined, alternate)).status).toBe(202)
+    await vi.waitFor(() => expect(fixture.send).toHaveBeenCalledTimes(2))
+    for (const [mail] of fixture.send.mock.calls) {
+      const link = new URL(mail.actionUrl)
+      expect(link.origin).toBe(alternate)
+      expect(link.pathname + link.search).toBe('/account/verify-email?next=checkout')
+      expect(new URLSearchParams(link.hash.slice(1)).get('draft')).toBe(draft)
+    }
+    expect((await request('send-verification-email', { email: address }, undefined, unrelatedTrusted)).status).toBe(202)
+    await vi.waitFor(() => expect(fixture.send).toHaveBeenCalledTimes(3))
+    expect(new URL(fixture.send.mock.calls[2][0].actionUrl).origin).toBe(base)
+  })
 })
 
 describe('customer-only password recovery', () => {
@@ -160,11 +183,16 @@ describe('customer-only password recovery', () => {
     const user = fixture.db.user.find(candidate => candidate.email === address)
     user.emailVerified = true
     fixture.send.mockClear()
-    expect((await request('request-password-reset', { email: address, redirectTo: base + '/account/reset-password' })).status).toBe(200)
+    expect((await request('request-password-reset', {
+      email: address, redirectTo: alternate + '/account/reset-password?redirect=%2Fcheckout',
+    }, undefined, alternate)).status).toBe(200)
     expect(fixture.send).toHaveBeenCalledOnce()
     const mail = fixture.send.mock.calls[0][0]
     expect(mail.event).toBe('PASSWORD_RESET')
-    const token = new URL(mail.actionUrl).pathname.split('/').at(-1)
+    const link = new URL(mail.actionUrl)
+    expect(link.origin + link.pathname + link.search).toBe(alternate + '/account/reset-password?redirect=%2Fcheckout')
+    const token = new URLSearchParams(link.hash.slice(1)).get('token')
+    expect(token).toBeTruthy()
     const newPassword = 'fixture-replacement-passphrase'
     user.role = 'ADMIN'
     const staffReset = await request('reset-password', { token, newPassword })

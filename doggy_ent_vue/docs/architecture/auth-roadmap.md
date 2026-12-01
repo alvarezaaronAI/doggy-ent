@@ -1,5 +1,17 @@
 # Auth Architecture And Roadmap
 
+## Storefront Domain Transition (2026-12-01)
+
+`FRONTEND_URL` remains the canonical storefront. An optional
+`CUSTOMER_STOREFRONT_ALT_URL` adds one exact storefront origin for a
+hostname transition. Customer security links select only one of those two
+origins; the broader auth allowlist does not determine email destinations.
+Keep checkout signup and its verification link on the same origin to preserve
+the bag and draft. New password reset links pass the proof in the storefront
+fragment while still using Better Auth for redemption. Previously issued
+query-form links continue to work on the old origin during the transition.
+See the [cutover checkpoint](../work-checkpoints/2026-12-01-branded-storefront-domain.md).
+
 ## First-Party Customer Sessions (2026-11-01, Deployed)
 
 Hosted storefront customer-auth, owned account/private photo and session-aware
