@@ -26,6 +26,7 @@
 }
 .account-auth-card h1 { color: var(--storefront-brand-4); font-size: 28px; line-height: 1.25; }
 .account-auth-card header { margin-bottom: 26px; }
+.account-entry-dialog { padding: 32px 36px; }
 .auth-eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; color: var(--storefront-brand-1); font-size: 11px; font-weight: 700; }
 .auth-brand-mark { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border: 1px solid var(--storefront-brand-3); border-radius: 50%; color: var(--storefront-brand-4); background: var(--storefront-brand-2); }
 .auth-progress { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 0 0 26px; padding: 0 0 20px; border-bottom: 1px solid #e8e9e3; color: #737970; font-size: 12px; }
@@ -55,17 +56,17 @@
 .auth-hint { color: #687168; font-size: 13px; line-height: 1.6; }
 .auth-alert { border-left: 3px solid #b23e36; background: #fff3f1; padding: 12px 14px; color: #8b3029; font-size: 14px; }
 .auth-error-summary { border: 0; padding: 0; background: transparent; }
-.account-auth-card .auth-error-summary h2 { font-size: 15px; color: #8b3029; }
+:is(.account-auth-card, .account-entry-dialog) .auth-error-summary h2 { font-size: 15px; color: #8b3029; }
 .auth-error-summary:focus { outline: 2px solid #b23e36; outline-offset: 3px; }
 .auth-error-summary a { display: inline-block; padding-block: 4px; }
 .auth-password-guidance { display: flex; flex-wrap: wrap; gap: 8px 20px; color: #687168; font-size: 12px; }
 .auth-password-guidance li { display: flex; align-items: center; gap: 7px; }
 .auth-password-guidance .is-met { color: #17664e; }
 .auth-success { border-left: 3px solid #17664e; background: #edf6f0; padding: 16px; }
-.account-auth-card :focus-visible { outline-color: var(--storefront-brand-1); }
+:is(.account-auth-card, .account-entry-dialog) :focus-visible { outline-color: var(--storefront-brand-1); }
 @media (max-width: 540px) {
   .account-auth-stage { min-height: 0; padding: 20px 16px 36px; }
-  .account-auth-card { padding: 24px 20px; }
+  .account-auth-card, .account-entry-dialog { padding: 24px 20px; }
   .account-auth-card h1 { font-size: 26px; }
 }
 @media (prefers-reduced-motion: reduce) { .auth-input { transition: none; } }

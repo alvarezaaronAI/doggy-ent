@@ -1,5 +1,13 @@
 # Doggy Ent Project Handoff
 
+## Shared Customer Account Entry (2026-12-01, Local)
+
+The storefront account pages and checkout popup now mount the same Vue
+sign-in and signup forms. Checkout only supplies the dialog, optional
+prefill and return handoff. No new auth backend, provider, data or payment
+behavior was introduced. See the [shared account entry checkpoint](docs/work-checkpoints/2026-12-01-shared-account-entry.md)
+for evidence and the release gate.
+
 ## Branded Storefront Cutover (2026-12-01)
 
 `chaseandevie.com` is attached to the existing production shop, with
@@ -9,19 +17,20 @@ the branded address. See the [cutover checkpoint](docs/work-checkpoints/2026-12-
 
 ## Customer Email Activation (2026-11-30)
 
-Local owner verification and password-reset delivery passed. Production
-activation remains off. The activation candidate restricts recovery to
+Owner verification and password-reset delivery passed locally and on the
+existing production storefront after activation. The branded-address
+recheck is separate and still pending. The activation release restricts recovery to
 active customers, shares the email budget across reset and verification,
 and describes the checkout verification draft in Cookies & Storage. See the
 [activation checkpoint](docs/work-checkpoints/2026-11-30-customer-email-activation.md)
 for the exact release and activation gates.
 
-## Verified Signup Release, Activation Off (2026-11-29)
+## Verified Signup Code Release (2026-11-29)
 
 PRs #84/#85 deployed the reviewed signup and checkout-return code to the
 existing storefront, protected admin and Railway API, all at main `3d0e406`.
-The signup form is live; customer email and verification enforcement remain
-off. Stripe remains in sandbox. The separate dev environment is planned, not
+Customer email and verification enforcement were initially off at that
+release; see the later activation above. Stripe remains in sandbox. The separate dev environment is planned, not
 provisioned. See the [release checkpoint](docs/work-checkpoints/2026-11-29-verified-signup-release.md).
 
 ## Checkout Return After Verification (2026-11-29, Local)
