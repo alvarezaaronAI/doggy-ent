@@ -7,12 +7,16 @@ vi.mock('../../../src/domains/account/composables/useAccountAuth.js', () => ({ u
 import { useAccountEntry, accountEntryError } from '../../../src/domains/account/composables/useAccountEntry.js'
 import { accountRedirectQuery, safeAccountReturn } from '../../../src/domains/account/utils/accountNavigation.js'
 import { validateAccountEntryFields, validateCreateAccountForm, validateSignInForm } from '../../../src/domains/account/validators/account.validators.js'
-import { useCheckoutAuth } from '../../../src/domains/checkout/composables/useCheckoutAuth.js'
 function setup(options = {}) {
   const scope = effectScope(), onSuccess = vi.fn()
   const state = scope.run(() => useAccountEntry({ onSuccess, ...options }))
   Object.assign(state.form, { firstName: 'Fixture', lastName: 'Person', email: ' Fixture@Example.test ', confirmEmail: 'fixture@example.test', password: 'fixture-password-123', confirmPassword: 'fixture-password-123' })
   return { state, scope, onSuccess }
+}
+function setupCheckout(creating, prefill, prepareVerification) {
+  const scope = effectScope(), authenticated = vi.fn()
+  const checkout = scope.run(() => useAccountEntry({ creating, prefill, redirect: '/checkout', onSuccess: authenticated, prepareVerification }))
+  return { checkout, scope, authenticated }
 }
 beforeEach(() => vi.resetAllMocks())
 describe('safe account destinations', () => {
@@ -69,7 +73,7 @@ describe('reviewed, session-confirmed account entry', () => {
     auth.signUp.mockResolvedValue({ id: 'customer-fixture' })
     await state.submit()
     expect(auth.signUp).toHaveBeenCalledWith({ name: 'Fixture Q. Person', email: 'fixture@example.test', password: 'fixture-password-123', callbackURL: '/checkout' })
-    expect(onSuccess).toHaveBeenCalledWith('/checkout')
+    expect(onSuccess).toHaveBeenCalledWith('/checkout', { firstName: 'Fixture', lastName: 'Person', email: 'fixture@example.test' })
     expect(state.form.password).toBe(''); expect(state.message.value).toBe(''); expect(state.errors.value).toEqual({}); expect(state.fieldStates.value).toEqual({}); scope.stop()
   })
   it('blocks an email typo and keeps a pending signup off protected account routes', async () => {
@@ -97,8 +101,7 @@ describe('reviewed, session-confirmed account entry', () => {
     scope.stop()
   })
   it('keeps checkout signed out and available for a pending signup', async () => {
-    const authenticated = vi.fn()
-    const checkout = useCheckoutAuth('create', { firstName: 'Fixture', lastName: 'Customer' }, authenticated)
+    const { checkout, authenticated, scope } = setupCheckout(true, { firstName: 'Fixture', lastName: 'Customer' })
     Object.assign(checkout.form, { middleName: 'QA', email: 'fixture@example.test', confirmEmail: 'wrong@example.test', password: 'fixture-password-123', confirmPassword: 'fixture-password-123' })
     await checkout.submit()
     expect(checkout.message.value).toContain('Email addresses do not match')
@@ -112,64 +115,98 @@ describe('reviewed, session-confirmed account entry', () => {
     expect(auth.signUp).toHaveBeenCalledWith({ name: 'Fixture QA Customer', email: 'fixture@example.test', password: 'fixture-password-123', callbackURL: '/checkout' })
     expect(auth.signIn).not.toHaveBeenCalled()
     expect(authenticated).not.toHaveBeenCalled()
+    scope.stop()
   })
   it('keeps the checkout modal open on sign-in when email verification is required', async () => {
-    const authenticated = vi.fn()
-    const checkout = useCheckoutAuth('sign-in', { email: 'fixture@example.test' }, authenticated)
+    const { checkout, authenticated, scope } = setupCheckout(false, { email: 'fixture@example.test', password: 'not copied' })
+    expect(checkout.form.password).toBe('')
     checkout.form.password = 'fixture-password-123'
     auth.signIn.mockRejectedValue({ code: 'EMAIL_NOT_VERIFIED' })
     await checkout.submit()
     expect(checkout.needsEmailVerification.value).toBe(true)
     expect(checkout.form.email).toBe('fixture@example.test')
     expect(authenticated).not.toHaveBeenCalled()
-    checkout.switchMode('create')
+    checkout.form.password = 'edited-fixture-password'
+    expect(checkout.needsEmailVerification.value).toBe(true)
+    checkout.form.email = 'different@example.test'
     expect(checkout.needsEmailVerification.value).toBe(false)
+    checkout.switchMode(true)
+    expect(checkout.needsEmailVerification.value).toBe(false)
+    expect(checkout.form.password).toBe('')
+    scope.stop()
   })
   it('allows checkout to create a different account after another signup goes pending', async () => {
-    const checkout = useCheckoutAuth('create', { firstName: 'Fixture', lastName: 'Customer' }, vi.fn())
+    const { checkout, scope } = setupCheckout(true, { firstName: 'Fixture', lastName: 'Customer' })
     const enter = email => Object.assign(checkout.form, { email, confirmEmail: email, password: 'fixture-password-123', confirmPassword: 'fixture-password-123' })
     auth.signUp.mockResolvedValue({ verificationPending: true })
     enter('first@example.test')
     await checkout.submit(); await checkout.submit()
-    checkout.switchMode('sign-in'); checkout.switchMode('create')
+    checkout.switchMode(false); checkout.switchMode(true)
+    enter('first@example.test')
+    await checkout.submit(); await checkout.submit()
+    expect(auth.signUp).toHaveBeenCalledOnce()
+    checkout.switchMode(false); checkout.switchMode(true)
     enter('second@example.test')
     await checkout.submit(); await checkout.submit()
     expect(auth.signUp.mock.calls.map(([fields]) => fields.email)).toEqual(['first@example.test', 'second@example.test'])
     expect(auth.signIn).not.toHaveBeenCalled()
     expect(checkout.verificationPending.value).toBe(true)
+    scope.stop()
   })
   it('captures checkout details before signup, blocks double-submit and keeps the callback for resend', async () => {
     const key = 'ab'.repeat(32)
     let prepared
     const prepare = vi.fn(() => new Promise(resolve => { prepared = resolve }))
-    const checkout = useCheckoutAuth('create', { firstName: 'Fixture', email: 'fixture@example.test' }, vi.fn(), prepare)
+    const { checkout, scope } = setupCheckout(true, { firstName: 'Fixture', email: 'fixture@example.test' }, prepare)
     Object.assign(checkout.form, { confirmEmail: 'fixture@example.test', password: 'fixture-password-123', confirmPassword: 'fixture-password-123' })
     auth.signUp.mockResolvedValue({ verificationPending: true })
     await checkout.submit()
     const pending = checkout.submit()
     await checkout.submit()
+    checkout.switchMode(false)
+    expect(checkout.creating.value).toBe(true)
     expect(prepare).toHaveBeenCalledExactlyOnceWith('fixture@example.test')
     expect(auth.signUp).not.toHaveBeenCalled()
     const save = vi.fn()
-    prepared({ key, save })
+    prepared({ callbackURL: '/checkout#draft=' + key, save })
     await pending
     expect(auth.signUp).toHaveBeenCalledOnce()
     expect(save).toHaveBeenCalledOnce()
-    expect(checkout.callbackUrl.value).toBe('/checkout#draft=' + key)
+    expect(auth.signUp).toHaveBeenCalledWith(expect.objectContaining({ callbackURL: '/checkout#draft=' + key }))
+    checkout.switchMode(false)
+    expect(checkout.verificationCallback.value).toBe('/checkout#draft=' + key)
     checkout.form.email = 'another@example.test'
-    expect(checkout.callbackUrl.value).toBe('/checkout')
+    expect(checkout.verificationCallback.value).toBe('/checkout')
+    scope.stop()
   })
   it('does not save a checkout draft when signup does not require verification', async () => {
     const save = vi.fn()
-    const prepare = vi.fn(async () => ({ key: 'ab'.repeat(32), save }))
-    const checkout = useCheckoutAuth('create', { firstName: 'Fixture', email: 'fixture@example.test' }, vi.fn(), prepare)
+    const prepare = vi.fn(async () => ({ callbackURL: '/checkout#draft=' + 'ab'.repeat(32), save }))
+    const { checkout, authenticated, scope } = setupCheckout(true, { firstName: 'Fixture', email: 'fixture@example.test' }, prepare)
     Object.assign(checkout.form, { confirmEmail: 'fixture@example.test', password: 'fixture-password-123', confirmPassword: 'fixture-password-123' })
     auth.signUp.mockResolvedValue({ id: 'existing-signup-behavior' })
     await checkout.submit()
     await checkout.submit()
     expect(prepare).toHaveBeenCalledOnce()
     expect(save).not.toHaveBeenCalled()
-    expect(checkout.callbackUrl.value).toBe('/checkout')
+    expect(checkout.verificationCallback.value).toBe('/checkout')
+    expect(authenticated).toHaveBeenCalledExactlyOnceWith('/checkout', { firstName: 'Fixture', lastName: '', email: 'fixture@example.test' })
+    scope.stop()
+  })
+  it('requires explicit sign-in after signup when a session was not retained', async () => {
+    const { state, onSuccess, scope } = setup({ creating: true, redirect: '/checkout' })
+    auth.signUp.mockResolvedValue(null)
+    await state.submit(); await state.submit()
+    expect(auth.signUp).toHaveBeenCalledOnce()
+    expect(auth.signIn).not.toHaveBeenCalled()
+    expect(state.form.password).toBe('')
+    state.switchMode(false)
+    state.form.password = 'fixture-password-123'
+    auth.signIn.mockResolvedValue({ id: 'fixture' })
+    await state.submit()
+    expect(auth.signIn).toHaveBeenCalledOnce()
+    expect(onSuccess).toHaveBeenCalledOnce()
+    scope.stop()
   })
   it('validates confirmation and allows correcting review details before any write', async () => {
     const { state, scope } = setup({ creating: true })

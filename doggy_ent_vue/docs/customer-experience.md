@@ -1,5 +1,13 @@
 # Customer Experience Requirements
 
+## Shared Sign-In and Signup
+
+Use the same customer account form in the centered Account page and the checkout
+dialog: labels, field hints, validation, password controls, signup review and
+pending verification. The checkout host can prefill blank account-entry fields
+from contact details, close back to guest checkout, and prepare the existing
+verification return. It must not duplicate form markup or account submission logic.
+
 ## Checkout Return After Email Verification
 
 Checkout-origin signup and resend return to checkout after verification and
@@ -326,7 +334,7 @@ Future support may include refunds, replacements, store credit, apology promo co
 
 ## Checkout
 
-The approved 2026-10-10 presentation is Receipt First: the open bag precedes the form on narrow screens, with bordered/shadowed contact/shipping/delivery/payment cards and a mobile-visible secure submit. Sign in/Create account opens in place. Signup requires password confirmation and a review of name/email before account creation, confirms a Better Auth session, then returns to the retained cart/form. It never places an order or saves a shipping address merely by signing in. Safe account prefilling only fills blank fields.
+The approved 2026-10-10 presentation is Receipt First: the open bag precedes the form on narrow screens, with bordered/shadowed contact/shipping/delivery/payment cards and a mobile-visible secure submit. Sign in/Create account opens the shared Account form in place. Signup requires email/password confirmation and a review of name/email before the signup request. When verification is required, signup waits at Check your email; only a confirmed Better Auth sign-in returns to the retained cart/form as a member. It never places an order or saves a shipping address merely by signing in. Safe account prefilling only fills blank fields.
 
 Cart, checkout, account orders and Soft Essentials confirmation share one `CommerceItemCard`, with actual size/quantity/unit/line price, campaign emerald and an applied-order-promo marker. Published campaign badges open the same public campaign page renderer in a dialog. Private campaigns may contribute without exposing a page.
 
