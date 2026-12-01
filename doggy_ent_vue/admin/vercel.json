@@ -7,6 +7,7 @@
   "git": {
     "deploymentEnabled": {
       "feat/verified-customer-signup": false,
+      "feat/branded-storefront-domain": false,
       "fix/customer-email-activation": false,
       "dev-main": false
     }

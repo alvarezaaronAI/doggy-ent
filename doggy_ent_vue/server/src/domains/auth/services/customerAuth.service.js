@@ -39,6 +39,7 @@ import { sessionCookieOptions } from '../utils/sessionCookies.js'
 import { customerAuthLocation, CUSTOMER_AUTH_RATE_IP_HEADER } from '../utils/customerAuthLocation.js'
 import { deliverCustomerPasswordReset, isCustomerResetVerification, isEligibleCustomerRecovery, requireEligibleCustomerReset } from './customerRecovery.service.js'
 import { customerVerificationLink, customerVerificationStart, requiresCustomerEmailVerification } from '../utils/customerVerification.js'
+import { customerPasswordResetLink } from '../utils/customerPasswordReset.js'
 
 const dashboardKey = process.env.BETTER_AUTH_API_KEY
 
@@ -93,12 +94,13 @@ export const customerAuth = betterAuth({
     sendResetPassword: async ({
       user,
       url,
-    }) => {
+      token,
+    }, request) => {
       if (!isEligibleCustomerRecovery(user)) return
       await deliverCustomerPasswordReset(
         buildPasswordResetEmail({
           user,
-          url,
+          url: customerPasswordResetLink(token, url, request?.headers.get('origin')),
         }),
       )
     },
@@ -116,12 +118,12 @@ export const customerAuth = betterAuth({
       user,
       token,
       url,
-    }) => {
+    }, request) => {
       if (!customerVerificationStart || !hasCustomerVerificationSender()
         || user.role !== AUTH_ROLES.CUSTOMER || user.status !== ACCOUNT_STATUS.ACTIVE) return
       try {
         const result = await queueEmail(buildAccountVerificationEmail({
-          user, url: customerVerificationLink(token, url), event: EMAIL_EVENTS.ACCOUNT_VERIFICATION,
+          user, url: customerVerificationLink(token, url, request?.headers.get('origin')), event: EMAIL_EVENTS.ACCOUNT_VERIFICATION,
         }))
         if (result.status !== 'SENT' && !(result.status === 'DUPLICATE' && result.delivery?.status === 'SENT')) {
           logOperationalFailure('CUSTOMER_VERIFICATION_NOT_SENT', { code: 'DELIVERY_NOT_CONFIRMED' })

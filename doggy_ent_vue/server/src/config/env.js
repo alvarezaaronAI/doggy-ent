@@ -42,7 +42,20 @@ export function getTrustedAuthOrigins() {
   const configured = [process.env.FRONTEND_URL, process.env.CLIENT_URL]
     .flatMap(value => String(value || '').split(','))
     .map(value => value.trim().replace(/\/$/, '')).filter(Boolean)
-  return [...new Set([...(process.env.NODE_ENV === 'production' ? [] : ['http://localhost:5173']), ...configured])]
+  const alternate = getAlternateStorefrontOrigin()
+  return [...new Set([...(process.env.NODE_ENV === 'production' ? [] : ['http://localhost:5173']), ...configured, ...(alternate ? [alternate] : [])])]
+}
+
+function getAlternateStorefrontOrigin() {
+  const value = process.env.CUSTOMER_STOREFRONT_ALT_URL
+  if (value === undefined || value === '') return null
+  let url
+  try { url = new URL(value) } catch { /* Report the same configuration error without echoing the input. */ }
+  if (url && (value === url.origin || value === `${url.origin}/`)
+    && /^(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*|\[[\da-f:]+\])$/i.test(url.hostname)
+    && (url.protocol === 'https:' || (url.protocol === 'http:' && process.env.NODE_ENV !== 'production'
+      && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)))) return url.origin
+  throw new Error('CUSTOMER_STOREFRONT_ALT_URL must be one exact HTTPS storefront origin (or HTTP loopback outside production).')
 }
 
 export function getFrontendOrigin() {
@@ -54,6 +67,12 @@ export function getFrontendOrigin() {
   if (url.username || url.password || url.pathname !== '/' || url.search || url.hash || !['http:', 'https:'].includes(url.protocol)
     || process.env.NODE_ENV === 'production' && url.protocol !== 'https:') throw new Error('Account email links require a valid frontend origin; production requires HTTPS.')
   return url.origin
+}
+
+export function chooseCustomerStorefrontOrigin(requestOrigin) {
+  const canonical = getFrontendOrigin()
+  const alternate = getAlternateStorefrontOrigin()
+  return alternate && requestOrigin === alternate ? alternate : canonical
 }
 
 function normalizeDataTarget(value) {
@@ -118,6 +137,7 @@ export function loadServerEnv({
   }
 
   getAdminGatewayConfig()
+  getAlternateStorefrontOrigin()
 
   process.env.ADMIN_DATA_TARGET = process.env.NODE_ENV === 'production' ? 'DEPLOYED' : normalizeDataTarget(
     process.env.DOGGY_SERVER_ENV_TARGET || process.env.ADMIN_DATA_TARGET,
