@@ -24,6 +24,19 @@ inventory, settings and deploys were not changed.
 - All task-owned app/database processes were stopped after the test. The
   sandbox payment remains visible in Stripe. No hosted order was created.
 
-This verifies the straightforward card checkout and replay path, not
-signed webhook delivery, recovery after closing the browser during payment,
-declines, refunds, wallets, or readiness for real-money payments.
+## Full Refund On The Same Charge
+
+- Stripe confirmed exactly one successful USD 13.99 refund and the original
+  sandbox charge showed fully refunded. No second payment or refund was made.
+- A fresh read of the same order in local Admin still showed Paid after Stripe
+  confirmed. The current Admin status editor does not issue or verify a Stripe
+  refund, and the current payment webhook does not reconcile refund events.
+- After verifying the full refund in Stripe, staff used the normal Admin
+  status editor to record Refunded. A new authenticated browser session and
+  reload showed Refunded and one Paid-to-Refunded staff history entry.
+  The linked payment, one order and stock count were unchanged. No emails
+  or shipments were created, and all task-owned services were stopped.
+- No production environment, data, keys, or deployment changed. Automatic
+  synchronization and verified refunded/net amounts in app reporting remain
+  unimplemented. Partial refunds, signed refund event delivery, payment
+  interruption, declines, wallets and real-money readiness were not tested.

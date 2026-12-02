@@ -5,9 +5,11 @@
 One real Stripe sandbox confirmation passed through the existing browser
 checkout using an isolated local database. Stripe reported the same USD
 amount as the server quote and the one paid order; local staff access,
-receipt reload and replay of finalization passed. This supersedes the
-pending local matched-key acceptance below, not the pending hosted
-webhook, recovery, wallet or live-payment gates. See the
+receipt reload and replay of finalization passed. On the same isolated order,
+one full Stripe refund succeeded, but Admin required a separate recorded status
+change. This supersedes the pending local matched-key acceptance below, not
+the pending refund reconciliation, hosted webhook, recovery, wallet, or live
+payment gates. See the
 [sandbox payment checkpoint](../work-checkpoints/2026-12-02-stripe-sandbox-order-qa.md).
 
 ## Recovery Follow-Up (2026-10-31, Deployed Inactive)
