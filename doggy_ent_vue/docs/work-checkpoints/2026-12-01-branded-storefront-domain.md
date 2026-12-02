@@ -56,3 +56,17 @@ storefront and staff builds passed. No provider sends or payments in QA.
    registration, keys, Stripe or Resend DNS records to roll back. Keep the
    old host reachable for links already in inboxes; then test path and query
    continuity before enabling a redirect.
+
+## Hosted Acceptance (2026-12-02)
+
+The shared account form is live. One signup verification and one password reset
+arrived at the approved test inbox, with branded links and DKIM/DMARC pass.
+Better Auth denied unverified sign-in, then confirmed verification and accepted
+the new password after reset. Signed-in checkout reached its confirmed total
+and Stripe Sandbox payment with no order or charge. See the [release and QA evidence](2026-12-01-shared-account-entry.md#production-release-and-hosted-qa),
+including the separate local shipping-draft restore test.
+
+`doggy-ent.vercel.app` still serves its own routes without a redirect. No DNS
+records, provider keys, payment settings, or protection settings were changed.
+Before a later redirect, verify legacy link/path/query handling and explicitly
+account for old-origin sessions and bags, which do not cross hostnames.

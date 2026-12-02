@@ -1,25 +1,28 @@
 # Doggy Ent Project Handoff
 
-## Shared Customer Account Entry (2026-12-01, Local)
+## Shared Customer Account Entry (2026-12-01, Live)
 
 The storefront account pages and checkout popup now mount the same Vue
 sign-in and signup forms. Checkout only supplies the dialog, optional
 prefill and return handoff. No new auth backend, provider, data or payment
-behavior was introduced. See the [shared account entry checkpoint](docs/work-checkpoints/2026-12-01-shared-account-entry.md)
-for evidence and the release gate.
+behavior was introduced. Release PR #92 shipped main `86b4fed`. Branded
+signup verification, password reset and signed-in checkout to payment
+were checked on 2026-12-02 without placing an order. See the [shared account entry checkpoint](docs/work-checkpoints/2026-12-01-shared-account-entry.md)
+for test coverage and limits.
 
 ## Branded Storefront Cutover (2026-12-01)
 
 `chaseandevie.com` is attached to the existing production shop, with
-DMARC published in non-enforcing mode. Keep the old production address
-active until real signup verification, password reset and checkout pass on
-the branded address. See the [cutover checkpoint](docs/work-checkpoints/2026-12-01-branded-storefront-domain.md).
+DMARC published in non-enforcing mode. The branded security messages
+and checkout smoke passed; the old production address is still active
+and unredirected. See the [cutover checkpoint](docs/work-checkpoints/2026-12-01-branded-storefront-domain.md)
+for remaining cutover checks.
 
 ## Customer Email Activation (2026-11-30)
 
 Owner verification and password-reset delivery passed locally and on the
-existing production storefront after activation. The branded-address
-recheck is separate and still pending. The activation release restricts recovery to
+existing production storefront after activation, and later on the branded
+address. The activation release restricts recovery to
 active customers, shares the email budget across reset and verification,
 and describes the checkout verification draft in Cookies & Storage. See the
 [activation checkpoint](docs/work-checkpoints/2026-11-30-customer-email-activation.md)
