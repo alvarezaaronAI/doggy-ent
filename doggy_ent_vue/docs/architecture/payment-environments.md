@@ -1,5 +1,19 @@
 # Payment Environments And Launch Controls
 
+## Stripe Order Refund Sync (2026-12-02, Sandbox Only)
+
+The protected per-order sync uses the expected Stripe Sandbox account and the
+order's stored PaymentIntent; it makes Stripe reads, never refunds or cancels a
+payment. A separate signed notification endpoint rechecks that same evidence
+on Stripe refund and payment changes. A versioned local snapshot separates paid,
+refund pending, partial, full, canceled, and needs-review payment states from
+fulfillment. Duplicate or old events cannot apply older financial state.
+
+The additive migration, default-off `STRIPE_ORDER_SYNC_ENABLED` and separate
+`STRIPE_ORDER_WEBHOOK_SECRET` stay local until a private Sandbox target is
+approved. See the [implementation and rollout gates](../work-checkpoints/2026-12-02-stripe-order-refund-sync.md).
+Nothing here unlocks live payments or enables live refund sync.
+
 ## Sandbox Card Accepted (2026-12-02)
 
 One real Stripe sandbox confirmation passed through the existing browser

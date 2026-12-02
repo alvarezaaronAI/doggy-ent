@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 import {
   mapAdminOrderRecord,
   ORDER_RECORD_FIELDS,
+  ORDER_RECORD_EXCLUDED_FIELDS,
 } from '../../../src/domains/orders/mappers/adminOrderRecord.mapper.js'
 import {
   mapAdminCustomerRecord,
@@ -32,7 +33,7 @@ const scalarFields = (model) =>
 
 describe('admin record inspection safety', () => {
   it('accounts for every Order and User scalar column in the current Prisma schema', () => {
-    expect([...ORDER_RECORD_FIELDS].sort()).toEqual(scalarFields('Order'))
+    expect([...ORDER_RECORD_FIELDS, ...ORDER_RECORD_EXCLUDED_FIELDS].sort()).toEqual(scalarFields('Order'))
     expect([...CUSTOMER_RECORD_FIELDS].sort()).toEqual(scalarFields('User'))
   })
   it('includes operational order fields, timestamps, foreign IDs and safe relations only', () => {
@@ -42,6 +43,8 @@ describe('admin record inspection safety', () => {
       currency: 'usd',
       total: 40,
       stripePaymentIntentId: 'pi_fixture123',
+      stripeFinancialSnapshot: { rawProviderData: canary },
+      stripeFinancialRevision: 1,
       futureSecret: canary,
       items: [{ id: 'item-1', orderId: 'order-1', createdAt: '2026-10-09' }],
       shipments: [

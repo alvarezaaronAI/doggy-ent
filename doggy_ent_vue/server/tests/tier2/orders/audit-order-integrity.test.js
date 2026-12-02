@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-const db = vi.hoisted(() => ({ $transaction: vi.fn(), order: { findFirst: vi.fn(), findMany: vi.fn() }, promoUsage: { findFirst: vi.fn() }, user: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn() } }))
-const tx = vi.hoisted(() => ({ order: { findUnique: vi.fn(), update: vi.fn() }, orderStatusHistory: { create: vi.fn() } }))
+const db = vi.hoisted(() => ({ $transaction: vi.fn(), order: { findFirst: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() }, promoUsage: { findFirst: vi.fn() }, user: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn() } }))
+const tx = vi.hoisted(() => ({ order: { findUnique: vi.fn(), update: vi.fn() }, orderStatusHistory: { create: vi.fn() }, orderShipment: { upsert: vi.fn() } }))
 vi.mock('../../../src/db/prisma.js', () => ({ prisma: db }))
 const authApi = vi.hoisted(() => ({ sendVerificationEmail: vi.fn(), requestPasswordReset: vi.fn() }))
 vi.mock('../../../src/domains/auth/services/customerAuth.service.js', () => ({ customerAuth: { api: authApi } }))
 const { updateOrderStatusById } = await import('../../../src/domains/orders/repositories/orders.repository.js')
+const { saveTrackingWithOrderStatus } = await import('../../../src/domains/shipping/repositories/shipping.repository.js')
+const { saveStripeOrderFinancial } = await import('../../../src/domains/payments/repositories/stripeOrderFinancial.repository.js')
 const { findCustomerOrderForAccount, findCustomerOrdersForAccount } = await import('../../../src/domains/account/repositories/account.repository.js')
 const { findAdminCustomerById, updateCustomerAccountStatus } = await import('../../../src/domains/customers/repositories/adminCustomers.repository.js')
 const { queueAdminCustomerVerification, queueAdminCustomerPasswordReset } = await import('../../../src/domains/customers/services/adminCustomers.service.js')
@@ -48,5 +50,21 @@ describe('order ownership and concurrent status protection', () => {
       await updateOrderStatusById('order', 'SHIPPED', { allowedFromStatuses: ['PAID', 'PROCESSING'] })
     }
     expect(tx.order.update).not.toHaveBeenCalled(); expect(tx.orderStatusHistory.create).not.toHaveBeenCalled()
+  })
+  it('does not save tracking that would advance a Stripe-refunded order', async () => {
+    tx.order.findUnique.mockResolvedValue({ id: 'order', status: 'PAID', stripePaymentIntentId: 'pi_fixture', stripeFinancialSnapshot: { status: 'REFUNDED' } })
+    await expect(saveTrackingWithOrderStatus({ orderId: 'order', trackingNumber: 'fixture' }, { status: 'SHIPPED', allowedFromStatuses: ['PAID'] }))
+      .rejects.toMatchObject({ statusCode: 409 })
+    expect(tx.orderShipment.upsert).not.toHaveBeenCalled()
+    expect(tx.orderStatusHistory.create).not.toHaveBeenCalled()
+  })
+  it('version-checks Stripe observations without resetting the order email dedupe timestamp', async () => {
+    const date = new Date('2026-12-02T00:00:00Z'), snapshot = { status: 'PAID' }
+    db.order.updateMany.mockResolvedValue({ count: 1 })
+    expect(await saveStripeOrderFinancial({ id: 'order', stripePaymentIntentId: 'pi_fixture', stripeFinancialRevision: 2, updatedAt: date }, snapshot)).toBe(true)
+    expect(db.order.updateMany).toHaveBeenCalledExactlyOnceWith({
+      where: { id: 'order', stripePaymentIntentId: 'pi_fixture', stripeFinancialRevision: 2, updatedAt: date },
+      data: { stripeFinancialSnapshot: snapshot, stripeFinancialRevision: { increment: 1 }, updatedAt: date },
+    })
   })
 })

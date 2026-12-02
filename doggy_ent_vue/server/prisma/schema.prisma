@@ -122,6 +122,8 @@ model Order {
   attributionSnapshot   Json?
   currency              String      @default("usd")
   stripePaymentIntentId String?     @unique
+  stripeFinancialSnapshot Json?
+  stripeFinancialRevision Int      @default(0)
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
 

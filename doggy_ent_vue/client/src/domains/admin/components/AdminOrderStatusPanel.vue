@@ -2,15 +2,22 @@
 import { computed, ref, watch } from 'vue'
 import { ORDER_STATUSES } from '../constants/adminOrders.constants'
 import { formatAdminOrderDate } from '../utils/adminOrders.utils'
+import { canManuallySetRefunded } from '../utils/adminStripeFinancial'
 const props = defineProps({
   order: { type: Object, required: true },
   statusClass: { type: Function, required: true },
   saving: Boolean,
 })
 const emit = defineEmits(['save'])
-const selectedStatus = ref(props.order.status)
+const availableStatuses = computed(() => Object.values(ORDER_STATUSES).filter(
+  status => status !== ORDER_STATUSES.REFUNDED || canManuallySetRefunded(props.order),
+))
+const initialStatus = computed(() => availableStatuses.value.includes(props.order.status) ? props.order.status : '')
+const selectedStatus = ref(initialStatus.value)
 const statusNote = ref('')
-const hasChanges = computed(() => selectedStatus.value !== props.order.status)
+const hasChanges = computed(() =>
+  selectedStatus.value !== props.order.status && availableStatuses.value.includes(selectedStatus.value),
+)
 const history = computed(() =>
   Array.isArray(props.order.statusHistory) ? props.order.statusHistory : [],
 )
@@ -18,10 +25,13 @@ const lastChange = computed(
   () => props.order.lastStatusChange || history.value[0],
 )
 function cancel() {
-  selectedStatus.value = props.order.status
+  selectedStatus.value = initialStatus.value
   statusNote.value = ''
 }
 watch(() => props.order.status, cancel)
+watch(availableStatuses, (statuses) => {
+  if (!statuses.includes(selectedStatus.value)) selectedStatus.value = initialStatus.value
+})
 function save() {
   if (hasChanges.value && !props.saving)
     emit('save', {
@@ -32,10 +42,10 @@ function save() {
 </script>
 <template>
   <section class="admin-form-section">
-    <h2>Status &amp; history</h2>
+    <h2>Fulfillment status &amp; history</h2>
     <div class="admin-form-grid mt-5">
       <div>
-        <p class="admin-muted">Current status</p>
+        <p class="admin-muted">Recorded order status</p>
         <span class="admin-badge mt-2" :class="statusClass(order.status)">{{
           order.status
         }}</span>
@@ -54,8 +64,9 @@ function save() {
             v-model="selectedStatus"
             :disabled="saving"
           >
+            <option v-if="!initialStatus" value="" disabled>Select a status</option>
             <option
-              v-for="status in Object.values(ORDER_STATUSES)"
+              v-for="status in availableStatuses"
               :key="status"
               :value="status"
             >
@@ -77,6 +88,7 @@ function save() {
             :disabled="saving || !hasChanges"
             @click="save"
           >
+        <p class="admin-muted mt-2">Cancelling fulfillment does not refund the payment.</p>
             {{ saving ? 'Saving...' : 'Save status' }}</button
           ><button
             class="admin-button"

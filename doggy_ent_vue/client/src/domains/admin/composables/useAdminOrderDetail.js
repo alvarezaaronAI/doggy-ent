@@ -5,20 +5,39 @@ import {
   updateAdminOrderTracking,
   updateAdminOrderStatus,
 } from '../api/adminOrders.api'
+import { syncAdminOrderStripeFinancial } from '../api/adminPayments.api'
 import { ORDER_STATUSES } from '../constants/adminOrders.constants'
+import { canManuallySetRefunded } from '../utils/adminStripeFinancial'
 
 export function useAdminOrderDetail(orderId) {
   const order = ref(null)
   const loading = ref(false)
   const trackingSaving = ref(false)
   const statusSaving = ref(false)
+  const stripeSyncing = ref(false)
+  const stripeSyncError = ref('')
+  const stripeSyncMessage = ref('')
   const error = ref('')
   const statusMessage = ref('')
+  let stripeSyncRevision = 0
+
+  async function readOrder() {
+    const revision = stripeSyncRevision
+    const loadedOrder = await fetchAdminOrderById(orderId)
+    // An overlapping fulfillment or email refresh can return a pre-sync snapshot.
+    if (revision !== stripeSyncRevision && loadedOrder && order.value?.id === loadedOrder.id &&
+      !(Date.parse(loadedOrder.stripeFinancial?.checkedAt) >= Date.parse(order.value.stripeFinancial?.checkedAt))) {
+      order.value = { ...loadedOrder, stripeFinancial: order.value.stripeFinancial }
+    } else {
+      order.value = loadedOrder
+    }
+  }
 
   async function applyOrderUpdate(savedOrder, message) {
-    order.value = { ...savedOrder, internalRecord: null }
+    const { stripeFinancial, stripeSyncAvailable } = order.value
+    order.value = { ...savedOrder, stripeFinancial, stripeSyncAvailable, internalRecord: null }
     try {
-      order.value = await fetchAdminOrderById(orderId)
+      await readOrder()
       statusMessage.value = message
     } catch {
       statusMessage.value = `${message} Internal details could not be refreshed; reload this page to retry.`
@@ -86,6 +105,7 @@ export function useAdminOrderDetail(orderId) {
 
   async function updateStatus({ status, note }) {
     if (!order.value?.id || statusSaving.value) return
+    if (status === ORDER_STATUSES.REFUNDED && !canManuallySetRefunded(order.value)) return
 
     statusSaving.value = true
     statusMessage.value = 'Updating order...'
@@ -141,9 +161,11 @@ export function useAdminOrderDetail(orderId) {
     loading.value = true
     error.value = ''
     statusMessage.value = ''
+    stripeSyncError.value = ''
+    stripeSyncMessage.value = ''
 
     try {
-      order.value = await fetchAdminOrderById(orderId)
+      await readOrder()
     } catch (loadError) {
       error.value = loadError.message || 'Unable to load order.'
       order.value = null
@@ -154,8 +176,33 @@ export function useAdminOrderDetail(orderId) {
 
   async function refreshEmailActivity(message) {
     statusMessage.value = message
-    try { order.value = await fetchAdminOrderById(orderId) }
+    try { await readOrder() }
     catch { statusMessage.value = message + ' Email activity could not be refreshed; reload to check it.' }
+  }
+
+  async function syncStripeFinancial() {
+    const id = order.value?.id
+    if (!id || order.value.stripeSyncAvailable !== true || stripeSyncing.value) return
+
+    stripeSyncing.value = true
+    stripeSyncError.value = ''
+    stripeSyncMessage.value = ''
+    try {
+      const snapshot = await syncAdminOrderStripeFinancial(id)
+      if (order.value?.id === id) {
+        if (!(Date.parse(order.value.stripeFinancial?.checkedAt) > Date.parse(snapshot.checkedAt))) {
+          order.value = { ...order.value, stripeFinancial: snapshot }
+          stripeSyncRevision++
+        }
+        stripeSyncMessage.value = 'Stripe payment details synced.'
+      }
+    } catch (syncError) {
+      if (order.value?.id === id) {
+        stripeSyncError.value = syncError.message || 'Unable to sync payment from Stripe.'
+      }
+    } finally {
+      stripeSyncing.value = false
+    }
   }
 
   return {
@@ -163,6 +210,9 @@ export function useAdminOrderDetail(orderId) {
     loading,
     trackingSaving,
     statusSaving,
+    stripeSyncing,
+    stripeSyncError,
+    stripeSyncMessage,
     statusMessage,
     error,
     orderReference,
@@ -177,5 +227,6 @@ export function useAdminOrderDetail(orderId) {
     refreshTracking,
     loadOrder,
     refreshEmailActivity,
+    syncStripeFinancial,
   }
 }

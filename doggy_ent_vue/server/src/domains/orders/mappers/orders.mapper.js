@@ -1,4 +1,5 @@
 import { mapPublicTaxDetails } from '../../../shared/utils/taxSnapshot.js'
+import { isStripePaymentIntentId, mapStripeOrderFinancial, stripeOrderSyncEnabled } from '../../payments/utils/stripeOrderFinancial.js'
 
 export function mapOrderItem(orderItem) {
   return {
@@ -218,8 +219,13 @@ export function mapOrder(order) {
   }
 
   const snapshot = frozenAttribution(order)
+  const { stripeFinancialSnapshot, stripeFinancialRevision, ...publicOrderFields } = order
   return {
-    ...order,
+    ...publicOrderFields,
+    ...(isStripePaymentIntentId(order.stripePaymentIntentId) ? {
+      stripeFinancial: mapStripeOrderFinancial(order) || order.stripeFinancial || null,
+      stripeSyncAvailable: stripeOrderSyncEnabled(),
+    } : {}),
     total: Number(order.total || 0),
     subtotal: Number(order.subtotal || 0),
     shippingAmount: Number(order.shippingAmount || 0),
@@ -286,7 +292,9 @@ export function mapCustomerOrder(order) {
     zip: mappedOrder.zip,
     country: mappedOrder.country,
     status: mappedOrder.status,
-    paymentStatus: mappedOrder.status === 'REFUNDED' ? 'REFUNDED' : order.stripePaymentIntentId ? 'PAID' : 'PENDING',
+    paymentStatus: mappedOrder.stripeFinancial
+      ? mappedOrder.stripeFinancial.status === 'REFUNDED' ? 'REFUNDED' : mappedOrder.stripeFinancial.amountCapturedCents > 0 ? 'PAID' : 'PENDING'
+      : mappedOrder.status === 'REFUNDED' ? 'REFUNDED' : order.stripePaymentIntentId ? 'PAID' : 'PENDING',
     receiptEmailStatus: getReceiptEmailStatus(order.emailDeliveries),
     total: mappedOrder.total,
     subtotal: mappedOrder.subtotal,

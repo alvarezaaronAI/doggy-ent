@@ -4,14 +4,13 @@ import {
 } from '../../orders/constants/orders.constants.js'
 import {
   findOrderById,
-  updateOrderStatusById,
 } from '../../orders/repositories/orders.repository.js'
 import {
   fetchShippoTrackingStatus,
   isShippoConfigured,
 } from './shippo.service.js'
 import {
-  upsertShipmentForOrder,
+  saveTrackingWithOrderStatus,
   findAdminShipments,
 } from '../repositories/shipping.repository.js'
 import {
@@ -77,29 +76,16 @@ export async function addOrUpdateOrderTracking(
     logOperationalFailure('SHIPPO_TRACKING_FAILED', error)
   }
 
-  const shipment = await upsertShipmentForOrder(shipmentInput)
   const nextOrderStatus =
-    statusFromShipmentStatus(shipment.shipmentStatus)
+    statusFromShipmentStatus(shipmentInput.shipmentStatus)
     || (payload.markShipped ? ORDER_STATUS.SHIPPED : null)
-
-  let updatedOrder = await findOrderById(orderId)
-
-  if (
-    nextOrderStatus
-    && updatedOrder.status !== nextOrderStatus
-  ) {
-    updatedOrder = await updateOrderStatusById(
-      orderId,
-      nextOrderStatus,
-      {
-        note: `Tracking ${shipment.trackingNumber} marked ${nextOrderStatus}.`,
-        changedByType: actor?.id ? 'ADMIN' : 'SYSTEM',
-        changedBy: actor?.id || null,
-        allowedFromStatuses: nextOrderStatus === ORDER_STATUS.DELIVERED ? ['PAID', 'PROCESSING', 'SHIPPED'] : ['PAID', 'PROCESSING'],
-      },
-    )
-  }
-
+  const shipment = await saveTrackingWithOrderStatus(shipmentInput, nextOrderStatus ? {
+    status: nextOrderStatus,
+    note: `Tracking ${shipmentInput.trackingNumber} marked ${nextOrderStatus}.`,
+    changedByType: actor?.id ? 'ADMIN' : 'SYSTEM',
+    changedBy: actor?.id || null,
+    allowedFromStatuses: nextOrderStatus === ORDER_STATUS.DELIVERED ? ['PAID', 'PROCESSING', 'SHIPPED'] : ['PAID', 'PROCESSING'],
+  } : null)
 
   return {
     order: await findOrderById(orderId),

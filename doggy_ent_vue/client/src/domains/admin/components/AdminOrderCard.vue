@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   formatAdminOrderDate,
@@ -9,8 +10,9 @@ import {
   getPriorityLabels,
 } from '../utils/adminOrders.utils'
 import AdminOrderTimeline from './AdminOrderTimeline.vue'
+import { getOrderStripeBadge } from '../utils/adminStripeFinancial'
 
-defineProps({
+const props = defineProps({
   isFirstTimeCustomer: {
     type: Boolean,
     required: true,
@@ -20,6 +22,7 @@ defineProps({
     required: true,
   },
 })
+const stripeBadge = computed(() => getOrderStripeBadge(props.order))
 </script>
 
 <template>
@@ -49,6 +52,10 @@ defineProps({
             :class="label.className"
           >
             {{ label.text }}
+          </span>
+
+          <span v-if="stripeBadge" class="admin-badge" :class="stripeBadge.className">
+            Stripe: {{ stripeBadge.label }}
           </span>
 
           <span
