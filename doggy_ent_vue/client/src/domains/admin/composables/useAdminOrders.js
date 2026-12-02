@@ -6,6 +6,9 @@ import {
   ORDER_GROUP_CONFIG,
   ORDER_STATUSES,
 } from '../constants/adminOrders.constants'
+import { needsStripeFinancialAttention, readStripeFinancial } from '../utils/adminStripeFinancial'
+
+const activeFulfillmentStatuses = [ORDER_STATUSES.PAID, ORDER_STATUSES.PROCESSING, ORDER_STATUSES.SHIPPED]
 
 export function useAdminOrders() {
   const orders = ref([])
@@ -14,6 +17,7 @@ export function useAdminOrders() {
   const statsError = ref('')
   const orderSearchQuery = ref('')
   const orderStatusFilter = ref(ORDER_FILTER_ALL)
+  const paymentStatusFilter = ref(ORDER_FILTER_ALL)
   const stats = ref({ ...DEFAULT_ORDER_STATS })
 
   const filteredOrders = computed(() => {
@@ -40,7 +44,12 @@ export function useAdminOrders() {
         orderStatusFilter.value === ORDER_FILTER_ALL ||
         order.status === orderStatusFilter.value
 
-      return matchesQuery && matchesStatus
+      const payment = readStripeFinancial(order.stripeFinancial)
+      const matchesPayment = paymentStatusFilter.value === ORDER_FILTER_ALL
+        || (paymentStatusFilter.value === 'unverified'
+          ? order.stripeSyncAvailable === true && !payment
+          : payment?.status === paymentStatusFilter.value)
+      return matchesQuery && matchesStatus && matchesPayment
     })
   })
 
@@ -58,17 +67,15 @@ export function useAdminOrders() {
 
   const readyToFulfillOrders = computed(() =>
     filteredOrders.value.filter((order) =>
-      [
-        ORDER_STATUSES.PAID,
-        ORDER_STATUSES.PROCESSING,
-        ORDER_STATUSES.SHIPPED,
-      ].includes(order.status),
+      activeFulfillmentStatuses.includes(order.status) && !needsStripeFinancialAttention(order),
     ),
   )
 
   const needsAttentionOrders = computed(() =>
     filteredOrders.value.filter((order) =>
-      [ORDER_STATUSES.PENDING].includes(order.status),
+      order.status === ORDER_STATUSES.PENDING ||
+      order.status === ORDER_STATUSES.REFUNDED ||
+      (activeFulfillmentStatuses.includes(order.status) && needsStripeFinancialAttention(order)),
     ),
   )
 
@@ -94,6 +101,7 @@ export function useAdminOrders() {
   function clearOrderFilters() {
     orderSearchQuery.value = ''
     orderStatusFilter.value = ORDER_FILTER_ALL
+    paymentStatusFilter.value = ORDER_FILTER_ALL
   }
 
   async function loadOrders() {
@@ -157,6 +165,7 @@ export function useAdminOrders() {
     loading,
     needsAttentionOrders,
     orderGroups,
+    paymentStatusFilter,
     orderSearchQuery,
     orderStatusFilter,
     orders,

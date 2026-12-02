@@ -12,12 +12,14 @@ import {
   getOrderValueTier,
 } from '../utils/adminOrders.utils'
 import { useAdminOrders } from '../composables/useAdminOrders'
+import { getStripeFinancialStatus, readStripeFinancial, stripeFinancialFilterOptions } from '../utils/adminStripeFinancial'
 const {
   filteredOrders,
   loadPageData,
   loading,
   orderSearchQuery,
   orderStatusFilter,
+  paymentStatusFilter,
   orders,
   stats,
   error,
@@ -25,6 +27,9 @@ const {
   clearOrderFilters,
   isFirstTimeCustomer,
 } = useAdminOrders()
+function paymentBadge(order) {
+  return getStripeFinancialStatus(readStripeFinancial(order.stripeFinancial)?.status)
+}
 onMounted(loadPageData)
 </script>
 <template>
@@ -73,7 +78,7 @@ onMounted(loadPageData)
           placeholder="Reference, Stripe PaymentIntent ID, customer, email, phone or city"
       /></label>
       <label class="admin-field"
-        >Status<select aria-label="Status" v-model="orderStatusFilter">
+        >Fulfillment<select aria-label="Fulfillment status" v-model="orderStatusFilter">
           <option value="all">All statuses</option>
           <option
             v-for="status in Object.values(ORDER_STATUSES)"
@@ -84,6 +89,13 @@ onMounted(loadPageData)
           </option>
         </select></label
       >
+      <label class="admin-field">
+        Payment<select v-model="paymentStatusFilter" aria-label="Payment status">
+          <option value="all">All payment states</option>
+          <option value="unverified">Not verified</option>
+          <option v-for="{ value, label } in stripeFinancialFilterOptions" :key="value" :value="value">{{ label }}</option>
+        </select>
+      </label>
       <button class="admin-link" @click="clearOrderFilters">Clear</button>
     </div>
     <p class="admin-muted my-4">
@@ -103,7 +115,8 @@ onMounted(loadPageData)
           <tr>
             <th>Order</th>
             <th>Customer</th>
-            <th>Status</th>
+            <th>Fulfillment</th>
+            <th>Payment</th>
             <th>Total</th>
             <th>Placed</th>
           </tr>
@@ -131,7 +144,7 @@ onMounted(loadPageData)
                 First order on file
               </p>
             </td>
-            <td data-label="Status">
+            <td data-label="Fulfillment">
               <span
                 class="admin-badge"
                 :class="{
@@ -143,6 +156,11 @@ onMounted(loadPageData)
                 }"
                 >{{ order.status }}</span
               >
+            </td>
+            <td data-label="Payment">
+              <span v-if="paymentBadge(order)" class="admin-badge" :class="paymentBadge(order).className">{{ paymentBadge(order).label }}</span>
+              <span v-else-if="order.stripeSyncAvailable" class="admin-muted text-xs">Not verified</span>
+              <span v-else class="admin-muted text-xs">Unavailable</span>
             </td>
             <td data-label="Total">
               <p

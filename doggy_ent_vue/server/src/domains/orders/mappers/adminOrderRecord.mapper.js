@@ -40,6 +40,9 @@ export const ORDER_RECORD_FIELDS = [
   'updatedAt',
 ]
 
+// Reconciliation internals are shown only through the verified Stripe payment projection.
+export const ORDER_RECORD_EXCLUDED_FIELDS = ['stripeFinancialSnapshot', 'stripeFinancialRevision']
+
 export function mapAdminOrderRecord(order) {
   if (!order) return null
   return {

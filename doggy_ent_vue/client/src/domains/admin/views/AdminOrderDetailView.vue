@@ -9,6 +9,7 @@ import AdminIcon from '../components/AdminIcon.vue'
 import AdminOrderInternalPanel from '../components/AdminOrderInternalPanel.vue'
 import AdminOrderValueBadge from '../components/AdminOrderValueBadge.vue'
 import AdminOrderStatusPanel from '../components/AdminOrderStatusPanel.vue'
+import AdminOrderStripePanel from '../components/AdminOrderStripePanel.vue'
 import AdminOrderNotificationsPanel from '../components/AdminOrderNotificationsPanel.vue'
 import AdminOrderTrackingPanel from '../components/AdminOrderTrackingPanel.vue'
 import AdminOrderEmailComposer from '../components/AdminOrderEmailComposer.vue'
@@ -18,6 +19,9 @@ const {
   loading,
   trackingSaving,
   statusSaving,
+  stripeSyncing,
+  stripeSyncError,
+  stripeSyncMessage,
   statusMessage,
   error,
   orderReference,
@@ -32,6 +36,7 @@ const {
   refreshTracking,
   loadOrder,
   refreshEmailActivity,
+  syncStripeFinancial,
 } = useAdminOrderDetail(useRoute().params.orderId)
 const taxRate = computed(() => order.value?.taxDetails?.status === 'calculated' ? mapTaxDetails(order.value.taxDetails)?.rate : null)
 onMounted(loadOrder)
@@ -94,6 +99,13 @@ onMounted(loadOrder)
               }}</span>
             </div>
           </section>
+          <AdminOrderStripePanel
+            :order="order"
+            :syncing="stripeSyncing"
+            :sync-error="stripeSyncError"
+            :sync-message="stripeSyncMessage"
+            @sync="syncStripeFinancial"
+          />
           <AdminOrderStatusPanel
             :order="order"
             :status-class="statusClass"

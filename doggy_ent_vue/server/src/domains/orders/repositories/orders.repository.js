@@ -1,4 +1,5 @@
 import { prisma } from '../../../db/prisma.js'
+import { isStripePaymentIntentId, stripeOrderSyncEnabled } from '../../payments/utils/stripeOrderFinancial.js'
 import { mapAdminOrderRecord } from '../mappers/adminOrderRecord.mapper.js'
 import {
   getOrderDonationAmount,
@@ -352,6 +353,21 @@ export async function createOrder(orderInput) {
   return mapOrder(createdOrder)
 }
 
+export function assertStripeFulfillmentChange(order, nextStatus, syncEnabled = stripeOrderSyncEnabled()) {
+  if (order.status === nextStatus || !isStripePaymentIntentId(order.stripePaymentIntentId)) return
+  const finance = order.stripeFinancialSnapshot
+  if (nextStatus === ORDER_STATUS.REFUNDED && (syncEnabled || finance)) {
+    throw Object.assign(new Error('Issue refunds in Stripe and sync the payment instead of editing fulfillment status.'), { statusCode: 409 })
+  }
+  if (!finance && syncEnabled && [ORDER_STATUS.PROCESSING, ORDER_STATUS.SHIPPED, ORDER_STATUS.DELIVERED].includes(nextStatus)) {
+    throw Object.assign(new Error('Sync the Stripe payment before advancing fulfillment.'), { statusCode: 409 })
+  }
+  if (['REFUNDED', 'REFUND_PENDING', 'CANCELED', 'REVIEW'].includes(finance?.status)
+    && [ORDER_STATUS.PAID, ORDER_STATUS.PROCESSING, ORDER_STATUS.SHIPPED, ORDER_STATUS.DELIVERED].includes(nextStatus)) {
+    throw Object.assign(new Error('Resolve the Stripe payment before advancing fulfillment.'), { statusCode: 409 })
+  }
+}
+
 export async function updateOrderStatusById(
   orderId,
   status,
@@ -361,8 +377,9 @@ export async function updateOrderStatusById(
     changedBy = null,
     allowedFromStatuses = null,
   } = {},
+  transaction = null,
 ) {
-  const updatedOrder = await prisma.$transaction(async (tx) => {
+  const update = async (tx) => {
     const existingOrder = await tx.order.findUnique({
       where: {
         id: orderId,
@@ -376,6 +393,7 @@ export async function updateOrderStatusById(
     }
 
     if (allowedFromStatuses && !allowedFromStatuses.includes(existingOrder.status)) return existingOrder
+    assertStripeFulfillmentChange(existingOrder, status)
 
     if (existingOrder.status !== status) {
       await tx.orderStatusHistory.create({
@@ -394,6 +412,7 @@ export async function updateOrderStatusById(
       where: {
         id: orderId,
         status: existingOrder.status,
+        ...(existingOrder.stripeFinancialRevision !== undefined ? { stripeFinancialRevision: existingOrder.stripeFinancialRevision } : {}),
       },
       data: {
         status,
@@ -417,7 +436,7 @@ export async function updateOrderStatusById(
       if (error.code === 'P2025') throw Object.assign(new Error('This order changed during the update. Reload it before saving again.'), { statusCode: 409 })
       throw error
     })
-  })
-
+  }
+  const updatedOrder = transaction ? await update(transaction) : await prisma.$transaction(update)
   return mapOrder(updatedOrder)
 }

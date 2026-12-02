@@ -1,8 +1,22 @@
 import { fetchApi, parseJsonResponse } from '@shared/api/http.js'
+import { readStripeFinancial } from '../utils/adminStripeFinancial'
 
 const MODES = ['sandbox', 'live', 'unconfigured']
 const VERIFICATIONS = ['verified', 'failed', 'unverified']
 const UNAVAILABLE = 'Payment environment unavailable. Refresh to check again.'
+
+export async function syncAdminOrderStripeFinancial(orderId) {
+  const fallback = 'Unable to sync payment from Stripe.'
+  const data = await parseJsonResponse(
+    await fetchApi(`/api/admin/payments/orders/${encodeURIComponent(orderId)}/sync`, {
+      method: 'POST',
+    }),
+    fallback,
+  )
+  const snapshot = data?.success === true && readStripeFinancial(data.result)
+  if (!snapshot) throw new Error(data?.success === false && data.message || fallback)
+  return snapshot
+}
 
 function isAccountId(value) {
   return value === null || (typeof value === 'string' && /^acct_[a-zA-Z0-9]{1,128}$/.test(value))

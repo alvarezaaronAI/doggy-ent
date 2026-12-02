@@ -1,5 +1,18 @@
 # Admin Experience Requirements
 
+## Stripe Payment On An Order (2026-12-02, Sandbox QA)
+
+Show verified payment status, captured, settled refunded, pending refund, and
+remaining amounts separately from fulfillment. Provide a Stripe payment link
+only once the account and payment are verified, and a protected Sync from
+Stripe recovery action that preserves the last good view on failure. The Orders
+table has its own payment column and filter. Changing
+fulfillment to Cancelled does not cancel or refund a Stripe payment. In the
+sandbox sync mode, use Stripe to issue refunds rather than setting a manual
+Refunded fulfillment status. A verified full refund, pending refund, or
+payment review can prevent advancement of fulfillment; do not erase a
+shipping history already recorded.
+
 ## Payment Recovery Review (2026-10-31, Deployed Inactive)
 
 Keep recovery cases within Orders, not another sidebar destination. The new

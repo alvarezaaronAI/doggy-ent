@@ -1,5 +1,27 @@
 # Doggy Ent Project Handoff
 
+## Stripe Order Refund Sync (2026-12-02, Sandbox QA)
+
+Admin now has separate Stripe payment and fulfillment status, with settled and
+pending refund totals, a protected sync action, and a link to the exact Stripe
+payment. Sandbox refund notifications re-read Stripe before changing the app.
+Cancellation still affects fulfillment only. The migration and handler were
+tested locally against real sandbox refunds and signed local replay; no hosted
+endpoint, database, or payment settings were changed. See the
+[refund sync checkpoint](docs/work-checkpoints/2026-12-02-stripe-order-refund-sync.md).
+
+## Stripe Sandbox Card, Order And Refund QA (2026-12-02)
+
+An actual test Visa succeeded in Chase and Evie Sandbox using the
+production-equivalent checkout code and a disposable local order database.
+The live storefront and Railway orders were not used. One paid order matched
+the Stripe amount, and retrying finalization returned the same order with one
+stock decrement. See the [sandbox payment checkpoint](docs/work-checkpoints/2026-12-02-stripe-sandbox-order-qa.md)
+for the evidence and untested payment paths. Stripe also confirmed one full
+refund on that same test charge. Local Admin stayed Paid until staff recorded
+Refunded, which persisted after reload with an audit entry. Stripe refunds
+did not automatically update the app in that baseline; see the later Sandbox QA above.
+
 ## Shared Customer Account Entry (2026-12-01, Live)
 
 The storefront account pages and checkout popup now mount the same Vue

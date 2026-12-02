@@ -3,11 +3,13 @@ import { requireAdminAuth } from '../../../app/middleware/auth/requireAdminAuth.
 import { getAdminPaymentEnvironment, getAdminTaxReadiness } from '../controllers/paymentEnvironment.controller.js'
 import { recoveryEnabled } from '../../checkout/utils/checkoutAttempt.js'
 import { listRecoveryCases } from '../../checkout/repositories/checkoutAttempt.repository.js'
+import { syncAdminStripeOrder } from '../controllers/stripeOrderFinancial.controller.js'
 
 const router = Router()
 router.use(requireAdminAuth)
 router.get('/environment', getAdminPaymentEnvironment)
 router.get('/tax', getAdminTaxReadiness)
+router.post('/orders/:orderId/sync', syncAdminStripeOrder)
 router.get('/recovery', async (_req, res) => {
   res.set('Cache-Control', 'no-store')
   try {

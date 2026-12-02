@@ -1,4 +1,5 @@
 import { prisma } from '../../../db/prisma.js'
+import { updateOrderStatusById } from '../../orders/repositories/orders.repository.js'
 import {
   mapShipment,
 } from '../mappers/shipping.mapper.js'
@@ -49,8 +50,8 @@ export async function upsertShipmentForOrder({
   source = 'ADMIN',
   rawStatus = null,
   events = [],
-}) {
-  const shipment = await prisma.orderShipment.upsert({
+}, db = prisma) {
+  const shipment = await db.orderShipment.upsert({
     where: {
       orderId_trackingNumber: {
         orderId,
@@ -85,7 +86,7 @@ export async function upsertShipmentForOrder({
   })
 
   if (events.length) {
-    await prisma.orderShipmentEvent.createMany({
+    await db.orderShipmentEvent.createMany({
       data: events.map((event) => ({
         shipmentId: shipment.id,
         status: event.status,
@@ -99,13 +100,20 @@ export async function upsertShipmentForOrder({
   }
 
   return mapShipment(
-    await prisma.orderShipment.findUnique({
+    await db.orderShipment.findUnique({
       where: {
         id: shipment.id,
       },
       include: SHIPMENT_INCLUDE,
     }),
   )
+}
+
+export function saveTrackingWithOrderStatus(input, transition) {
+  return prisma.$transaction(async db => {
+    if (transition) await updateOrderStatusById(input.orderId, transition.status, transition, db)
+    return upsertShipmentForOrder(input, db)
+  })
 }
 
 export async function findAdminShipments({

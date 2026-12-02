@@ -1,6 +1,7 @@
 import {
   ORDER_STATUSES,
 } from '../constants/adminOrders.constants'
+import { readStripeFinancial } from './adminStripeFinancial'
 
 export function formatAdminOrderPrice(value) {
   const normalized = Number(value || 0)
@@ -89,6 +90,7 @@ export function getOrderCardClass(order) {
 
 export function getPriorityLabels(order) {
   const labels = []
+  const stripeFinancial = readStripeFinancial(order.stripeFinancial)
 
   if (order.status === ORDER_STATUSES.CANCELLED) {
     labels.push({
@@ -98,14 +100,21 @@ export function getPriorityLabels(order) {
     return labels
   }
 
-  if (order.status === ORDER_STATUSES.PENDING) {
+  if (order.status === ORDER_STATUSES.REFUNDED) {
+    labels.push({
+      text: 'Refund recorded on order',
+      className: 'bg-stone-200 text-stone-700',
+    })
+  }
+
+  if (order.status === ORDER_STATUSES.PENDING && !stripeFinancial) {
     labels.push({
       text: 'Payment pending',
       className: 'bg-red-100 text-red-700',
     })
   }
 
-  if ([
+  if ((!stripeFinancial || stripeFinancial.status === 'PAID') && [
     ORDER_STATUSES.PAID,
     ORDER_STATUSES.PROCESSING,
   ].includes(order.status)) {
