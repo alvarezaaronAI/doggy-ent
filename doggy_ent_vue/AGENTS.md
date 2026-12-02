@@ -24,6 +24,7 @@ For tiny one-line fixes, read only the files needed to avoid risk. For interrupt
 
 Before editing:
 
+- On each new or resumed request, make the [branch and publication decision](docs/engineering/git-workflow.md#decide-on-every-request) before any edits. Call out the task branch and the intended commit, push, or release boundary, or say why no Git change is needed.
 - Inspect the current repository state instead of trusting old summaries.
 - Run `git status`, `git diff --stat`, and `git diff --name-status` when continuing existing edits, verifying interrupted work, or starting a major phase.
 - Treat local edits as user or prior-agent work. Do not revert unrelated changes.

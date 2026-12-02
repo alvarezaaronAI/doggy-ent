@@ -39,6 +39,21 @@ The owner removed the codex/ prefix on 2026-10-20. `project-workflow.json` uses 
 
 Normal path: task branch -> PR -> dev-main -> reviewed release PR -> main. Use meaningful merge commits for integration/release PRs to preserve the visible branch graph the owner prefers. Squash is an alternative for noisy task history only when deliberately agreed; never manufacture empty branches/commits. Avoid long-lived release branches until needed. An approved hotfix can start from production, then must be reconciled into integration. Do not force-push shared branches.
 
+## Decide On Every Request
+
+Classify every new or resumed request before editing. Check the actual checkout; when resuming a task, check whether its PR is still open or already merged. Share the branch decision up front for implementation work.
+
+| Request | Branch and publication decision |
+| --- | --- |
+| Question, status, review, plan, or read-only verification | No new branch, commit, or push unless the owner asks for a tracked change. |
+| Same purpose, unmerged task | Reuse the task branch. Commit each coherent, verified change and push when it is ready and publication is in scope. Do not make an empty commit just to mark a prompt. |
+| Different purpose, or new edits after the prior PR merged | Create a new named task branch from the freshly verified `origin/dev-main` before editing. Never add unrelated work to the old branch or resume a merged branch for new edits. |
+| Dirty or unrelated checkout | Preserve it. Use a separate clean worktree for the new branch; do not silently mix, stash, or switch away from the existing edits. Name both locations in the handoff if they can be confused. |
+
+Before the first push, check Git-triggered hosting for the branch. Block task-branch previews that would use the production API, even for docs-only work. Verify the guard on both storefront and Admin projects.
+
+At close-out, report the task branch, commit SHA, whether it was pushed, PR/check status, merge target, and whether anything was deployed. For long work or ready changes held back by a gate, record the same information and the next action in the checkpoint. Keep each PR independently reviewable: an integration rollback normally starts with a reviewed revert of its merge commit. A Git revert is not a hosted rollback or a restoration of database or provider changes.
+
 ## Before Editing
 
 From the application directory:

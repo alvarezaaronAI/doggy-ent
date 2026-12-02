@@ -1,5 +1,14 @@
 # Doggy Ent Project Handoff
 
+## Git Task Boundaries (2026-12-02)
+
+Decide on every request whether there is a Git change, an unmerged task to
+continue, or a new task branch to create. Report commit, push, PR, and deployment
+separately. See the [branch decision table](docs/engineering/git-workflow.md#decide-on-every-request).
+The original checkout still has uncommitted `feat/branded-account-email` work.
+It was preserved; the Stripe implementation and this workflow change use the
+separate clean task worktree.
+
 ## Stripe Order Refund Sync (2026-12-02, Sandbox QA)
 
 Admin now has separate Stripe payment and fulfillment status, with settled and
@@ -9,6 +18,10 @@ Cancellation still affects fulfillment only. The migration and handler were
 tested locally against real sandbox refunds and signed local replay; no hosted
 endpoint, database, or payment settings were changed. See the
 [refund sync checkpoint](docs/work-checkpoints/2026-12-02-stripe-order-refund-sync.md).
+Feature branch `feat/stripe-order-refund-sync` at `a3619cb` passed GitHub Quality
+and [PR #94](https://github.com/alvarezaaronAI/doggy-ent/pull/94) merged only to
+`dev-main` at `f67ec96`. Production source stayed at `86b4fed`. Direct delivery
+from Stripe to an isolated hosted development endpoint is still unverified.
 
 ## Stripe Sandbox Card, Order And Refund QA (2026-12-02)
 
