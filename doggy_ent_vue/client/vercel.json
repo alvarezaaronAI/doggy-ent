@@ -9,6 +9,7 @@
       "fix/customer-email-activation": false,
       "refactor/shared-account-entry": false,
       "feat/stripe-order-refund-sync": false,
+      "docs/git-task-boundaries": false,
       "dev-main": false
     }
   },
