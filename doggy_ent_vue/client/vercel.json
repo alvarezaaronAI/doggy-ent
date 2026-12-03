@@ -11,6 +11,7 @@
       "feat/stripe-order-refund-sync": false,
       "docs/git-task-boundaries": false,
       "test/stripe-webhook-delivery": false,
+      "docs/stripe-direct-delivery-evidence": false,
       "dev-main": false
     }
   },
