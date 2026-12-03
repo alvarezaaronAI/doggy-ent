@@ -17,6 +17,7 @@ For major phases, read in this order:
 9. `docs/implementation-roadmap.md`
 10. Relevant files under `docs/architecture/`
 11. `docs/verification-and-qa.md` before verification, launch-readiness, provider, migration, or repair passes
+12. `docs/qa/AGENTS.md` for a website-wide, launch, or recurring QA team run; every such run must leave a report for the next task
 
 For tiny one-line fixes, read only the files needed to avoid risk. For interrupted work, launch-readiness, checkout, auth, provider, migration, admin, or customer-account changes, read the full relevant set above.
 

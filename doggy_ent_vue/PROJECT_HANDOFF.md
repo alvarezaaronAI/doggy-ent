@@ -1,5 +1,12 @@
 # Doggy Ent Project Handoff
 
+## Website QA Team (2026-12-02)
+
+The [QA agents playbook](docs/qa/AGENTS.md) assigns lanes and requires a
+committed report, severity-ranked findings and retests after each run.
+Start repair work from the [Run 001 report](docs/qa/runs/2026-12-02-001-baseline.md);
+the QA branch does not authorize a production deployment.
+
 ## Direct Stripe Sandbox Delivery QA (2026-12-02, Temporary Tunnel Passed)
 
 Stripe delivered to a webhook-only temporary HTTPS tunnel and automatically
