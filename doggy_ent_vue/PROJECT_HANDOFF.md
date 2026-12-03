@@ -18,6 +18,14 @@ The original checkout still has uncommitted `feat/branded-account-email` work.
 It was preserved; the Stripe implementation and this workflow change use the
 separate clean task worktree.
 
+Use the [GitHub sync close-out](docs/engineering/git-workflow.md#github-sync-close-out)
+after publication. At the 2026-12-02 audit, the clean checkout matched its own
+`origin/dev-main`; the Changes menu's +1,320/-71 matched the comparison
+against production `main`, not unpublished work. The older
+`feat/branded-account-email` checkout had 31 local paths and no upstream.
+Keep that checkout intact: the published signup/recovery implementation
+supersedes its draft, and any still-useful email behavior needs separate review.
+
 ## Stripe Order Refund Sync (2026-12-02, Sandbox QA)
 
 Admin now has separate Stripe payment and fulfillment status, with settled and

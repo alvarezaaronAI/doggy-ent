@@ -54,6 +54,16 @@ Before the first push, check Git-triggered hosting for the branch. Block task-br
 
 At close-out, report the task branch, commit SHA, whether it was pushed, PR/check status, merge target, and whether anything was deployed. For long work or ready changes held back by a gate, record the same information and the next action in the checkpoint. Keep each PR independently reviewable: an integration rollback normally starts with a reviewed revert of its merge commit. A Git revert is not a hosted rollback or a restoration of database or provider changes.
 
+## GitHub Sync Close-Out
+
+Fetch at the start of implementation and again after publication. For a completed task, verify the pushed task commit matched its GitHub branch and, after the merge, leave the active clean checkout on `dev-main` at `origin/dev-main`. Fast-forward clean primary branches only when safe, each against its own upstream, then run:
+
+```bash
+node scripts/git-preflight.mjs --sync-check
+```
+
+This fetches and exits nonzero on a dirty tree, missing/wrong upstream, branch behind/ahead, or a primary branch that does not match its own GitHub ref. It does not commit, push, discard edits, or release. Check the other visible Codex checkouts separately; one passing worktree does not make an old dirty checkout synchronized. Report exact branch/commit and what remains local. A change count against production `main` can represent work already pushed to `dev-main`; compare the checkout with its upstream before pushing or interpreting the count. Do not push stale or unverified edits to make that view empty, or merge to `main` to make the two branches match.
+
 ## Before Editing
 
 From the application directory:
