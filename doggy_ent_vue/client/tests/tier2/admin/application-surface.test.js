@@ -39,6 +39,10 @@ describe('build artifact isolation, not authorization', () => {
     expect(() => inspectSurfaceModules('admin', [adminModule, publicModule])).toThrow('customer route catalogue')
     expect(inspectSurfaceModules('admin', [adminModule, '/repo/client/src/domains/storefront/Home/HomePageContent.vue'])).toMatchObject({ adminUiModuleCount: 1, publicRouteCatalogueIncluded: false })
   })
+  it.each(['combined', 'storefront', 'admin'])('rejects private Blueprint assets in the %s artifact', surface => {
+    expect(() => inspectSurfaceModules(surface, ['/repo/client/src/domains/admin/blueprint/data/storefront-to-order.json'])).toThrow('private development Blueprint')
+    expect(() => inspectSurfaceModules(surface, ['/repo/client/src/app/router/admin.private.dev.js'])).toThrow('private development Blueprint')
+  })
   it('emits truthful non-secret artifact identity and gives only standalone admin a robots tag', () => {
     for (const surface of ['combined', 'storefront', 'admin']) {
       const plugin = applicationSurfacePlugin(surface)

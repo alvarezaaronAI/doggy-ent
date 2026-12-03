@@ -16,6 +16,7 @@ export default defineConfig(({ mode, command }) => {
   resolve: {
     alias: {
       '@application-router': fileURLToPath(new URL(`./src/app/router/${routerFile}.js`, import.meta.url)),
+      '@admin-private-routes': fileURLToPath(new URL(`./src/app/router/admin.private.${command === 'serve' ? 'dev' : 'empty'}.js`, import.meta.url)),
       '@storefront-content': fileURLToPath(new URL('./src/domains/storefront/content', import.meta.url)),
       '@': fileURLToPath(new URL('./src', import.meta.url)),
       '@app': fileURLToPath(new URL('./src/app', import.meta.url)),

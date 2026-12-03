@@ -1,5 +1,11 @@
 # Doggy Ent Project Handoff
 
+## Admin System Blueprint (2026-12-02)
+
+Private-dev implementation tracks the storefront-to-order map and selected
+operational failures. See the [checkpoint](docs/work-checkpoints/2026-12-02-admin-system-blueprint.md)
+and [QA run](docs/qa/runs/2026-12-02-002-system-blueprint.md) for verified scope.
+
 ## Website QA Team (2026-12-02)
 
 The [QA agents playbook](docs/qa/AGENTS.md) assigns lanes and requires a

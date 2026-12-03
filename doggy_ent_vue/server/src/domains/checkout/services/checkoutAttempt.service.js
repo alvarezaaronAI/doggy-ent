@@ -8,6 +8,8 @@ import { finalizeCheckoutAttempt } from '../repositories/checkoutFinalization.re
 import * as repository from '../repositories/checkoutAttempt.repository.js'
 import { signCapability } from '../../../shared/utils/signedCapability.js'
 import { findOrderById } from '../../orders/repositories/orders.repository.js'
+import { reportBlueprintFailure } from '../../support/services/blueprintDiagnostics.service.js'
+import { apiError } from '../../../shared/utils/apiError.js'
 import {
   assertAttemptPayment, attemptError, CREATE_RETRY_TTL_MS, digest, isAttemptId,
   isRecoveryToken, normalizeAttemptInput, proofMatches, QUOTE_TTL_MS,
@@ -166,7 +168,12 @@ export function createCheckoutAttemptService({ repo = repository, context = getV
       }
       if (intent.status === 'succeeded') {
         await saveClaim(id, lease, { status: 'PAID_PENDING_ORDER', paidAt: attempt.paidAt || new Date(now()) })
-        await finalize(id, { paymentIntentId: intent.id, leaseToken: lease })
+        try {
+          await finalize(id, { paymentIntentId: intent.id, leaseToken: lease })
+        } catch (error) {
+          void reportBlueprintFailure('finalize-order', apiError(error).statusCode, attempt.userId)
+          throw error
+        }
       } else {
         const status = intent.status === 'canceled' ? 'CANCELED'
           : ['requires_payment_method', 'requires_confirmation', 'requires_action'].includes(intent.status) ? 'OPEN' : 'PROCESSING'

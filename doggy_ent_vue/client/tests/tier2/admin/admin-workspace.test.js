@@ -30,10 +30,12 @@ const { useAdminProducts } =
 
 beforeEach(() => vi.clearAllMocks())
 describe('calm admin workspace', () => {
-  it('retains all eleven navigation tabs and highlights only the correct route family', () => {
+  it('retains the base navigation and shows Blueprint only in development', () => {
     const items = ADMIN_NAVIGATION.flatMap((group) => group.items)
-    expect(items).toHaveLength(13)
-    expect(new Set(items.map((item) => item.to)).size).toBe(13)
+    const blueprint = items.filter(item => item.to === '/admin/system-blueprint')
+    expect(items).toHaveLength(13 + Number(import.meta.env.DEV))
+    expect(new Set(items.map((item) => item.to)).size).toBe(items.length)
+    expect(blueprint).toHaveLength(Number(import.meta.env.DEV))
     expect(items.find((item) => item.to === '/admin/email-templates')).toBeTruthy()
     expect(items.find((item) => item.to === '/admin/website')).toBeTruthy()
     expect(
