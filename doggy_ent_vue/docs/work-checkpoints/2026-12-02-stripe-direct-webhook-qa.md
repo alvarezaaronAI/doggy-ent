@@ -40,8 +40,9 @@ customer email, automatic receipts, tax and shipping-provider calls for this run
    Sandbox for the events in the [refund sync checkpoint](2026-12-02-stripe-order-refund-sync.md).
    Keep its signing secret only on the dev API, separate from the checkout
    recovery secret and all production settings.
-2. Create one isolated dummy order with a Sandbox card. Take a Paid baseline
-   in protected Admin. To observe a real retry, withhold only the new destination
+2. Create one isolated dummy order with a Sandbox card. Establish a Paid
+   baseline in protected Admin using one Sync from Stripe before any refund
+   if needed. To observe a real retry, withhold only the new destination
    secret from the isolated receiver initially; send one partial refund and
    verify the same event gets an initial 503 in Stripe Workbench. Set the
    secret securely in dev and wait for Stripe's scheduled retry to get 2xx.
