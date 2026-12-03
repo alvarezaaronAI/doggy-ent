@@ -435,6 +435,7 @@ export async function recordInternalIssue({
   route = '',
   customerId = null,
   orderId = null,
+  occurrenceContext,
 } = {}) {
   const normalizedSummary =
     normalizeText(summary, { max: 180 })
@@ -472,5 +473,6 @@ export async function recordInternalIssue({
     route: normalizedRoute || null,
     customerId,
     orderId,
+    occurrenceContext,
   })
 }

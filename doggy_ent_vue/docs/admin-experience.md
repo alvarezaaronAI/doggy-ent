@@ -432,3 +432,11 @@ The target badge initially checks the backend and reports TARGET UNVERIFIED on f
 New order/tracking/customer lifecycle/support history records use the real authenticated admin ID; historical ADMIN_ENV remains. Customer lifecycle tools cannot target ADMIN records. Status updates compare the current row and return 409 on concurrent change; tracking cannot regress cancelled/refunded/delivered orders. REFUNDED still does not execute a Stripe refund. Protected writes emit safe structured actor/route/status logs without bodies or credentials. MFA and finer permissions remain future work.
 
 The audit provisioned only the confirmed local DB. Railway provisioning/deployment and browser login acceptance were not performed. See [audit report](audits/2026-10-11-production-audit.md).
+
+## System Blueprint (Private Development)
+
+Operations includes an orbitable map, a grouped simulation library and a
+separate observed-history view. Staff can inspect exact source files and
+resolve a recorded local incident without erasing its occurrence history.
+See the [System Blueprint contract](architecture/system-blueprint.md) for
+coverage and hosted rollout gates.

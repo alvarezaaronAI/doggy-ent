@@ -16,6 +16,7 @@ import {
 } from '../../auth/services/customerAuth.service.js'
 import { signCapability, readCapability } from '../../../shared/utils/signedCapability.js'
 import { mapCustomerOrder } from '../../orders/mappers/orders.mapper.js'
+import { reportBlueprintFailure } from '../../support/services/blueprintDiagnostics.service.js'
 
 function handleCheckoutError(res, error, fallbackMessage) {
   if (error?.code === 'TAX_UNAVAILABLE') {
@@ -37,6 +38,7 @@ export async function previewCheckoutController(req, res) {
       result,
     })
   } catch (error) {
+    void reportBlueprintFailure('quote', error?.code === 'TAX_UNAVAILABLE' ? 503 : apiError(error).statusCode)
     return handleCheckoutError(
       res,
       error,

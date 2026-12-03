@@ -1,6 +1,7 @@
 import { checkoutAttempts } from '../services/checkoutAttempt.service.js'
 import { getCustomerUserFromRequest } from '../../auth/services/customerAuth.service.js'
 import { apiError } from '../../../shared/utils/apiError.js'
+import { reportBlueprintFailure } from '../../support/services/blueprintDiagnostics.service.js'
 
 export function recoveryFailure(res, error) {
   const failure = apiError(error, 'Your payment could not be checked. Try again; do not start another payment.')
@@ -9,12 +10,17 @@ export function recoveryFailure(res, error) {
   return res.status(failure.statusCode).json({ success: false, message: failure.message, ...(allowed.has(error.code) ? { code: error.code } : {}) })
 }
 export async function prepareCheckoutAttempt(req, res) {
+  let customerId = null
   try {
     res.set('Cache-Control', 'no-store')
     const customer = await getCustomerUserFromRequest(req)
-    const payload = await checkoutAttempts.prepare(req.body, { userId: customer?.id || null })
+    customerId = customer?.id || null
+    const payload = await checkoutAttempts.prepare(req.body, { userId: customerId })
     return res.json({ success: true, ...payload })
-  } catch (error) { return recoveryFailure(res, error) }
+  } catch (error) {
+    void reportBlueprintFailure('prepare-payment', apiError(error).statusCode, customerId)
+    return recoveryFailure(res, error)
+  }
 }
 export async function getCheckoutAttempt(req, res) {
   try {

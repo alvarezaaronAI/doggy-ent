@@ -311,11 +311,13 @@ export async function listInternalIssues({
     orderBy: {
       lastSeenAt: 'desc',
     },
+    ...(category === 'SYSTEM_BLUEPRINT' ? { take: 50 } : {}),
     include: {
       events: {
         orderBy: {
           createdAt: 'desc',
         },
+        ...(category === 'SYSTEM_BLUEPRINT' ? { take: 10 } : {}),
       },
     },
   })
@@ -332,8 +334,9 @@ export async function upsertInternalIssue({
   route,
   customerId,
   orderId,
+  occurrenceContext,
 }) {
-  return prisma.internalIssue.upsert({
+  const mutation = {
     where: {
       fingerprint,
     },
@@ -355,6 +358,7 @@ export async function upsertInternalIssue({
           metadata: {
             source,
             route,
+            ...(occurrenceContext || {}),
           },
         },
       },
@@ -371,6 +375,7 @@ export async function upsertInternalIssue({
           metadata: {
             source,
             route,
+            ...(occurrenceContext || {}),
           },
         },
       },
@@ -380,8 +385,17 @@ export async function upsertInternalIssue({
         orderBy: {
           createdAt: 'desc',
         },
+        ...(occurrenceContext ? { take: 1 } : {}),
       },
     },
+  }
+  if (!occurrenceContext) return prisma.internalIssue.upsert(mutation)
+  return prisma.$transaction(async (tx) => {
+    await tx.internalIssue.updateMany({
+      where: { fingerprint, status: { in: ['RESOLVED', 'CLOSED'] } },
+      data: { status: 'NEW', resolvedAt: null },
+    })
+    return tx.internalIssue.upsert(mutation)
   })
 }
 
