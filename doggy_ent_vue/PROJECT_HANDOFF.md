@@ -1,13 +1,13 @@
 # Doggy Ent Project Handoff
 
-## Direct Stripe Sandbox Delivery QA (2026-12-02, Hosted Blocked)
+## Direct Stripe Sandbox Delivery QA (2026-12-02, Temporary Tunnel Passed)
 
-Read-only inventory found no isolated hosted dev API, database, or Admin
-deployment in the connected workspace, and no Stripe Sandbox destination.
-The old previews are not safe test targets. The offline suite now includes
-Admin refund rendering and a signed retry-to-reconciliation regression.
-See the [direct delivery checkpoint](docs/work-checkpoints/2026-12-02-stripe-direct-webhook-qa.md)
-for the isolation requirements, next authorization and hosted acceptance steps.
+Stripe delivered to a webhook-only temporary HTTPS tunnel and automatically
+retried the same signed event after an initial 503. Protected local Admin
+showed partial and full refund totals without Sync from Stripe. The test-only
+destination and tunnel were removed; production and paid hosting were not
+used. Persistent staging and live payment/refund acceptance are separate.
+See the [direct delivery checkpoint](docs/work-checkpoints/2026-12-02-stripe-direct-webhook-qa.md).
 
 ## Git Task Boundaries (2026-12-02)
 

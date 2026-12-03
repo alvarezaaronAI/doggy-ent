@@ -5,7 +5,41 @@ Prior [refund sync](2026-12-02-stripe-order-refund-sync.md) is already merged
 into `dev-main`. Keep production `main`, the public shop, existing Admin,
 Railway production data and live Stripe untouched.
 
-## Inventory And Test Evidence
+## Temporary Tunnel Acceptance (2026-12-02, Passed)
+
+Evidence branch: `docs/stripe-direct-delivery-evidence`. App source tested:
+`dev-main` at `8e80e9e`. No source behavior or schema was changed.
+
+- A fresh localhost-only PostgreSQL database had all 30 migrations and no
+  orders or users at preflight. Customer email, receipts, shipping-provider
+  calls, tax and checkout recovery were off. The Chrome Admin used only the
+  local staff gateway and a disposable staff session.
+- The free ngrok HTTPS relay (inspection off) allowed only the exact refund
+  webhook POST. It validated Stripe's signature, Sandbox mode, the event type and the one
+  test payment before forwarding unchanged bytes. External probes denied
+  Admin, health, checkout and the unsigned webhook. No other routes, data,
+  or credentials were exposed.
+- One USD 13.99 Stripe Sandbox payment was matched to a local dummy order,
+  not a new end-to-end storefront checkout run.
+  The destination subscribed to `refund.created` only, so a sibling event
+  could not reconcile the refund first. A USD 3.00 partial refund sent a
+  Stripe-signed event and the app returned the planned 503 with no saved
+  verification. The isolated receiver was then made ready for Stripe's
+  scheduled retry. Stripe retried the identical event 17 seconds later
+  and received HTTP 200 with acknowledgment. This was the observed delay,
+  not a contractual retry interval. No provider resend or Admin Sync was invoked.
+- A fresh Chrome Admin read showed Partially refunded with USD 3.00 refunded
+  and USD 10.99 remaining. The second refund (USD 10.99) arrived directly
+  and Admin showed Refunded, USD 13.99 captured and refunded, USD 0.00
+  remaining and no pending refund. The original fulfillment status and
+  timestamp stayed unchanged. There was still one order and the same inventory;
+  no shipments or emails were created.
+  Admin sync POSTs were blocked and counted: zero attempted.
+- The temporary Stripe Sandbox destination was deleted and the tunnel, private
+  API, Chrome and Postgres were stopped. No paid plans, domain names, hosted
+  deployments, real-money actions or production writes were introduced.
+
+## Earlier Inventory And Offline Evidence
 
 - Read-only hosting inventory found no isolated non-production API or
   Postgres service in the connected Railway workspace and no verified protected
@@ -24,7 +58,7 @@ Railway production data and live Stripe untouched.
 - `npm run payments:test` passed 512 server and 402 client tests.
   `npm run test:payment-safety` passed all nine runner safety tests.
 
-## Next Approved Operation
+## Permanent Dev Setup (Still Separate)
 
 Identify an existing approved isolated dev stack, or get approval for its
 provisioning and any cost before creating one. Use fresh development Postgres,
