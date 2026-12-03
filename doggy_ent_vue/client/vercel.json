@@ -12,6 +12,7 @@
       "docs/git-task-boundaries": false,
       "test/stripe-webhook-delivery": false,
       "docs/stripe-direct-delivery-evidence": false,
+      "chore/github-sync-closeout": false,
       "dev-main": false
     }
   },
