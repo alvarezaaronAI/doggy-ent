@@ -10,6 +10,7 @@
       "refactor/shared-account-entry": false,
       "feat/stripe-order-refund-sync": false,
       "docs/git-task-boundaries": false,
+      "test/stripe-webhook-delivery": false,
       "dev-main": false
     }
   },

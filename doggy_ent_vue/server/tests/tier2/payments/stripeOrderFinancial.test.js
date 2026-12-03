@@ -154,6 +154,38 @@ describe('signed Stripe notification and staff-controller boundaries', () => {
     expect(canceled.statusCode).toBe(200)
   })
 
+  it('reconciles from Stripe on a retry and keeps a redelivery from changing the result', async () => {
+    const provider = stripeContext([refund])
+    provider.stripe.refunds.list.mockRejectedValueOnce(new Error('temporary Stripe read failure'))
+    let stored = { ...order }
+    const sync = createStripeOrderFinancialSync({
+      enabled: () => true, find: async () => stored, context: async () => provider, now: () => checkedAt,
+      save: async (current, snapshot) => {
+        expect(current.stripeFinancialRevision).toBe(stored.stripeFinancialRevision)
+        stored = { ...stored, stripeFinancialSnapshot: snapshot, stripeFinancialRevision: current.stripeFinancialRevision + 1 }
+        return true
+      },
+    })
+    const handler = createStripeOrderWebhook({ enabled: () => true, readSecret: () => secret, sync })
+
+    const first = response()
+    await handler(request(event), first)
+    expect(first.statusCode).toBe(503)
+    expect(stored).toEqual(order)
+
+    const retry = response()
+    await handler(request(event), retry)
+    expect(retry.statusCode).toBe(200)
+    const firstFinancialView = mapOrder(stored).stripeFinancial
+    expect(firstFinancialView).toMatchObject({ status: 'PARTIALLY_REFUNDED', amountRefundedCents: 300 })
+
+    const redelivery = response()
+    await handler(request(event), redelivery)
+    expect(redelivery.statusCode).toBe(200)
+    expect(mapOrder(stored)).toMatchObject({ status: 'SHIPPED', stripeFinancial: firstFinancialView })
+    expect(provider.stripe.refunds.list).toHaveBeenCalledTimes(3)
+  })
+
   it('fails closed with no secret, and transient failures get retry responses without provider internals', async () => {
     const sync = vi.fn().mockRejectedValue(new Error('provider private details'))
     const req = request(event)

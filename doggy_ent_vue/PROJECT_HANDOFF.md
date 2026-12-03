@@ -1,5 +1,14 @@
 # Doggy Ent Project Handoff
 
+## Direct Stripe Sandbox Delivery QA (2026-12-02, Hosted Blocked)
+
+Read-only inventory found no isolated hosted dev API, database, or Admin
+deployment in the connected workspace, and no Stripe Sandbox destination.
+The old previews are not safe test targets. The offline suite now includes
+Admin refund rendering and a signed retry-to-reconciliation regression.
+See the [direct delivery checkpoint](docs/work-checkpoints/2026-12-02-stripe-direct-webhook-qa.md)
+for the isolation requirements, next authorization and hosted acceptance steps.
+
 ## Git Task Boundaries (2026-12-02)
 
 Decide on every request whether there is a Git change, an unmerged task to
