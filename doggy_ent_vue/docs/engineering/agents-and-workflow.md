@@ -62,6 +62,8 @@ verification, not an AI agent.
 
 ## Installed Supporting Pieces
 
+- [Website QA team playbook](../qa/AGENTS.md): reusable lane ownership, isolation rules, and a run report required for follow-up chats.
+
 - [Git workflow](git-workflow.md): branch, Conventional Commit/PR and version conventions, educational command examples.
 - Application `scripts/git-preflight.mjs`: read-only inspection plus optional fetch; tested against isolated Git fixtures.
 - [Security response runbook](../security/incident-response.md): issuer/consumer mapping, scoped rotation, verification/revocation, recovery and interruption receipts. `npm run security:preflight -- --check` inventories local env names/presence and source references without values, network calls or writes; `npm run test:security-preflight` exercises synthetic redaction/safety fixtures. A clean result does not certify deployed secrets or complete a rotation.

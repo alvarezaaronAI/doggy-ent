@@ -15,6 +15,7 @@
       "test/stripe-webhook-delivery": false,
       "docs/stripe-direct-delivery-evidence": false,
       "chore/github-sync-closeout": false,
+      "test/website-qa-team": false,
       "dev-main": false
     }
   },
