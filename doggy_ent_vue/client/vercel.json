@@ -15,6 +15,7 @@
       "chore/github-sync-closeout": false,
       "test/website-qa-team": false,
       "feat/admin-system-blueprint": false,
+      "feat/blueprint-coverage-email": false,
       "dev-main": false
     }
   },

@@ -4,53 +4,45 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import { describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
 import map from '../../../src/domains/admin/blueprint/data/storefront-to-order.json'
+import account from '../../../src/domains/admin/blueprint/data/account-verification.json'
 import schema from '../../../src/domains/admin/blueprint/data/blueprint.schema.json'
 import { getBlueprintLayout, pointOnBlueprintPath, projectBlueprintPoint, viewAngles } from '../../../src/domains/admin/blueprint/blueprintGeometry.js'
 import { useBlueprintIncidents } from '../../../src/domains/admin/blueprint/useBlueprintIncidents.js'
 
-describe('versioned system blueprint', () => {
-  it('validates node and scenario fields against JSON Schema 2020-12', () => {
+describe.each([map, account])('versioned blueprint: $id', blueprint => {
+  it('validates nodes and scenario fields against JSON Schema 2020-12', () => {
     const validate = new Ajv2020({ allErrors: true }).compile(schema)
-    expect(validate(map), JSON.stringify(validate.errors)).toBe(true)
-    const invalid = structuredClone(map)
-    invalid.nodes.action.file = 'client/src/action.js'
+    expect(validate(blueprint), JSON.stringify(validate.errors)).toBe(true)
+    const invalid = structuredClone(blueprint)
+    Object.values(invalid.nodes).find(node => node.kind === 'vue').file = 'client/src/action.js'
     expect(validate(invalid)).toBe(false)
   })
 
   it('ties named Vue files and service boundaries to real files and valid graph references', () => {
-    const nodes = Object.entries(map.nodes)
-    expect(new Set(map.scenarios.map(scenario => scenario.id)).size).toBe(map.scenarios.length)
+    const nodes = Object.entries(blueprint.nodes)
+    expect(new Set(blueprint.scenarios.map(scenario => scenario.id)).size).toBe(blueprint.scenarios.length)
     for (const [, node] of nodes) {
       for (const file of [node.file, ...node.related]) expect(existsSync(resolve(process.cwd(), '..', file)), file).toBe(true)
     }
     for (const mode of ['desktop', 'compact']) {
       expect(new Set(nodes.map(([, node]) => node[mode].join(','))).size).toBe(nodes.length)
     }
-    for (const edge of Object.values(map.edges)) {
-      expect(Object.hasOwn(map.nodes, edge.from)).toBe(true)
-      expect(Object.hasOwn(map.nodes, edge.to)).toBe(true)
+    for (const edge of Object.values(blueprint.edges)) {
+      expect(Object.hasOwn(blueprint.nodes, edge.from)).toBe(true)
+      expect(Object.hasOwn(blueprint.nodes, edge.to)).toBe(true)
       expect(edge.from).not.toBe(edge.to)
     }
-    for (const scenario of map.scenarios) {
-      for (const step of scenario.steps) for (const id of step.edges) expect(Object.hasOwn(map.edges, id)).toBe(true)
+    for (const scenario of blueprint.scenarios) {
+      for (const step of scenario.steps) for (const id of step.edges) expect(Object.hasOwn(blueprint.edges, id)).toBe(true)
       if (scenario.failure) {
         expect(scenario.steps.at(-1).edges.some(id =>
-          [map.edges[id].from, map.edges[id].to].includes(scenario.failure))).toBe(true)
+          [blueprint.edges[id].from, blueprint.edges[id].to].includes(scenario.failure))).toBe(true)
       }
     }
   })
 
-  it('separates Add to bag from API traffic and assigns failure to the correct stop', () => {
-    const bag = map.scenarios.find(item => item.id === 'bag').steps.flatMap(s => s.edges)
-    expect(bag.some(id => ['server', 'provider'].includes(map.nodes[map.edges[id].to].kind))).toBe(false)
-    const purchase = map.scenarios.find(item => item.id === 'purchase').steps.flatMap(s => s.edges)
-    expect(purchase.indexOf('verified')).toBeLessThan(purchase.indexOf('finalize'))
-    expect(purchase.at(-1)).toBe('receipt-data')
-    expect(map.scenarios.find(item => item.id === 'order-pending').steps.at(-1).edges).toEqual(['finalize'])
-  })
-
   it.each([280, 360, 679, 900, 1380])('keeps nodes in bounds when orbited at width %s', width => {
-    const layout = getBlueprintLayout(map, width)
+    const layout = getBlueprintLayout(blueprint, width)
     const angles = viewAngles(layout, { yaw: .32, pitch: .27 })
     for (const p of Object.values(layout.positions)) {
       const [x, y] = projectBlueprintPoint(p, layout, angles)
@@ -63,6 +55,36 @@ describe('versioned system blueprint', () => {
       expect(pointOnBlueprintPath(path, 0)).toEqual(path[0])
       expect(pointOnBlueprintPath(path, 1)).toEqual(path.at(-1))
     }
+  })
+})
+
+describe('scenario semantics', () => {
+  const steps = (blueprint, id) => blueprint.scenarios.find(item => item.id === id).steps.flatMap(step => step.edges)
+
+  it('separates Add to bag from API traffic and assigns failure to the correct stop', () => {
+    const bag = steps(map, 'bag')
+    expect(bag.some(id => ['server', 'provider'].includes(map.nodes[map.edges[id].to].kind))).toBe(false)
+    const purchase = steps(map, 'purchase')
+    expect(purchase.indexOf('verified')).toBeLessThan(purchase.indexOf('finalize'))
+    expect(purchase.at(-1)).toBe('receipt-data')
+    expect(steps(map, 'order-pending').at(-1)).toBe('finalize')
+  })
+
+  it('keeps provider acceptance, inbox arrival, explicit verification and sign-in distinct', () => {
+    const signup = steps(account, 'signup')
+    expect(signup.indexOf('accepted')).toBeLessThan(signup.indexOf('delivered'))
+    expect(signup.indexOf('open')).toBeLessThan(signup.indexOf('confirm'))
+    expect(signup).not.toContain('session')
+    expect(steps(account, 'checkout-return')).toEqual(['choose-signin', 'session', 'checkout'])
+  })
+
+  it('does not create an account after a readiness failure, verify an expired link, or promise a resend', () => {
+    expect(steps(account, 'sender-unavailable')).not.toContain('allow')
+    expect(steps(account, 'delivery-unconfirmed').at(-1)).toBe('pending')
+    expect(steps(account, 'delivery-unconfirmed')).not.toContain('accepted')
+    expect(steps(account, 'expired-link')).not.toContain('verified')
+    expect(steps(account, 'request-new-link').at(-1)).toBe('resend-accepted')
+    expect(steps(account, 'request-new-link')).not.toContain('delivered')
   })
 })
 

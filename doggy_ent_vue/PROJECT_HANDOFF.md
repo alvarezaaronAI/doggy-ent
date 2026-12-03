@@ -1,5 +1,11 @@
 # Doggy Ent Project Handoff
 
+## Blueprint Coverage And Account Email (2026-12-03)
+
+See the [checkpoint](docs/work-checkpoints/2026-12-03-blueprint-coverage-email.md)
+and [QA run](docs/qa/runs/2026-12-03-003-blueprint-coverage-email.md) for the
+current private development work.
+
 ## Admin System Blueprint (2026-12-02)
 
 Private-dev implementation tracks the storefront-to-order map and selected

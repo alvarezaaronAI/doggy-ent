@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, ref } from 'vue'
+import { computed, onScopeDispose, ref, toValue } from 'vue'
 import { fetchDevelopmentContext } from '@shared/api/development.api.js'
 import { fetchAdminInternalIssues, updateAdminInternalIssue } from '../api/adminSupport.api.js'
 
@@ -16,7 +16,7 @@ export function useBlueprintIncidents(map, {
   let disposed = false
   let generation = 0
 
-  const byNode = computed(() => Object.fromEntries(Object.entries(map.nodes).map(([id, node]) => [
+  const byNode = computed(() => Object.fromEntries(Object.entries(toValue(map).nodes).map(([id, node]) => [
     id, node.diagnostic ? issues.value.filter(issue => issue.source === 'blueprint:' + node.diagnostic) : [],
   ])))
   const status = computed(() => Object.fromEntries(Object.entries(byNode.value).map(([id, records]) => {
