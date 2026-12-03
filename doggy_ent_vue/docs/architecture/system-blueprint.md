@@ -16,12 +16,38 @@ only local state: no API request, provider call, order, or error record is
 created by a replay. The payment walkthrough does not describe the legacy
 signed-proof path or certify a provider or hosted environment.
 
+The second blueprint covers [signup and verification email](../../client/src/domains/admin/blueprint/data/account-verification.json).
+It distinguishes sender readiness, pending signup, provider acceptance, inbox
+arrival, explicit ownership confirmation, separate sign-in, and the optional
+same-browser checkout return. Six replays include sender unavailability,
+unconfirmed delivery, an expired link, and a generic resend response.
+They do not send emails, create customers, or record incidents. Password
+reset and Better Auth dashboard telemetry are listed but not mapped by it.
+
+## Coverage Inventory
+
+**Coverage** lists each named storefront, account and Admin route from the
+actual route tables, including the private Blueprint route. Service files
+are inventoried from client/server `services/` directories; the Integrations
+category names the current external providers and hosting/data boundaries.
+Click a map name next to a covered entry to open its replay library.
+**Not mapped** means no current map documents the entry, not that it is down.
+
+For added, renamed, or removed service files, run
+`node client/scripts/sync-blueprint-services.mjs --write` from the application
+root and review the diff. The test compares the committed file list to source
+and route inventory to Vue Router. Integration entries are maintained
+deliberately; a map explicitly names which integrations it documents.
+Being referenced by the same source file does not make a separate
+integration mapped.
+
 ## Versioned Contract
 
 - Source: [storefront-to-order.json](../../client/src/domains/admin/blueprint/data/storefront-to-order.json).
 - Contract: [blueprint.schema.json](../../client/src/domains/admin/blueprint/data/blueprint.schema.json),
   [JSON Schema Draft 2020-12](https://json-schema.org/draft/2020-12).
-- Each map has a version, stable ID, route templates, source-file nodes, typed
+- Each map has a version, stable ID, route templates, optional integration
+  IDs, source-file nodes, typed
   directed edges and named scenarios. A node can list related files and a
   stable diagnostic key. Layout slots are presentation data for each width.
 - Distinguish imports/dependencies from actual runtime transfers, responses,
@@ -60,10 +86,10 @@ data only until a retention/deletion and access policy is implemented.
 
 ## Roadmap
 
-1. Before 1.0, add a route/service inventory and update map coverage on every
-   PR. Expand to account/Better Auth/Resend, catalog and marketing, shipping/
-   Shippo, Admin refunds and operations, then policy and error pages. Treat
-   remaining routes as unmapped; do not fabricate edges.
+1. Before 1.0, update the existing route/service inventory and coverage on
+   every PR. Expand beyond signup verification to recovery, catalog and
+   marketing, shipping/Shippo, Admin refunds and operations, and policy/error
+   pages. Treat remaining routes as unmapped; do not fabricate edges.
 2. Add bounded traces at transaction, browser/API, worker and provider
    boundaries. Propagate opaque request/correlation IDs and link authorized
    order or customer records only when support needs them. Centralize capture

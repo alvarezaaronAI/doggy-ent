@@ -134,7 +134,7 @@ function contextRestored() {
         <circle v-if="wire.pulse" :cx="wire.pulse[0]" :cy="wire.pulse[1]" r="5" :fill="wireStyles[wire.id].color" />
       </g>
     </svg>
-    <div aria-hidden="true" class="pointer-events-none absolute left-4 top-3 font-mono text-xs text-emerald-100/70">STOREFRONT / CHECKOUT / ORDER</div>
+    <div aria-hidden="true" class="pointer-events-none absolute left-4 top-3 font-mono text-xs text-emerald-100/70 uppercase">{{ map.title }}</div>
     <div v-if="width" role="group" aria-label="Blueprint components">
       <div
         v-for="(node, id) in map.nodes" :key="id" class="blueprint-anchor absolute"

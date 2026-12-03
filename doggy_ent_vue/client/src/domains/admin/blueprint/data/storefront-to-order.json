@@ -3,6 +3,7 @@
   "id": "storefront-to-order",
   "title": "Storefront to order",
   "pages": ["/", "/checkout", "/order-success/:orderId"],
+  "integrations": ["stripe", "postgres"],
   "nodes": {
     "action": {"name":"Add to bag button","kind":"vue","file":"client/src/domains/products/ProductCard/ProductCardActions.vue","description":"Emits an add-to-cart event with the selected product.","desktop":[0,0],"compact":[0,0],"related":[]},
     "card": {"name":"Product card","kind":"vue","file":"client/src/domains/products/ProductCard/ProductCard.vue","description":"Forwards the action from the button to the collection.","desktop":[1,0],"compact":[1,0],"related":[]},
