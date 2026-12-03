@@ -4,13 +4,12 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, watch }
 import AdminPageHeader from '../components/AdminPageHeader.vue'
 import BlueprintCanvas from './BlueprintCanvas.vue'
 import BlueprintInspector from './BlueprintInspector.vue'
-import storefrontToOrder from './data/storefront-to-order.json'
-import accountVerification from './data/account-verification.json'
+import { maps } from './blueprintMaps.js'
 import { useBlueprintIncidents } from './useBlueprintIncidents'
 import { useBlueprintPlayback } from './useBlueprintPlayback'
 
 const BlueprintCoverage = defineAsyncComponent(() => import('./BlueprintCoverage.vue'))
-const maps = [storefrontToOrder, accountVerification]
+const props = defineProps({ simulationOnly: Boolean })
 const mode = ref('simulation'), mapId = ref(maps[0].id)
 const coverageOpened = ref(false)
 const map = computed(() => maps.find(item => item.id === mapId.value))
@@ -85,20 +84,20 @@ onBeforeUnmount(() => clearInterval(refreshTimer))
           <span class="text-xs text-emerald-100/75">Blueprint / Schema v{{ map.schemaVersion }}</span>
           <h2>{{ map.title }}</h2>
         </div>
-        <span class="rounded border border-emerald-100/25 px-2 py-1 text-xs">Private development</span>
+        <span class="rounded border border-emerald-100/25 px-2 py-1 text-xs">{{ props.simulationOnly ? 'Simulation only' : 'Private development' }}</span>
       </header>
       <div class="flex flex-wrap gap-1.5 px-3 pb-3 sm:px-5" role="group" aria-label="Blueprint mode">
         <button type="button" class="blueprint-command" :aria-pressed="mode === 'simulation'" @click="mode = 'simulation'">
           <FlaskConical :size="16" aria-hidden="true" /> Simulations
         </button>
-        <button type="button" class="blueprint-command" :aria-pressed="monitoring" @click="mode = 'observed'">
+        <button v-if="!props.simulationOnly" type="button" class="blueprint-command" :aria-pressed="monitoring" @click="mode = 'observed'">
           <Activity :size="16" aria-hidden="true" /> Observed issues
         </button>
         <button type="button" class="blueprint-command" :aria-pressed="mode === 'coverage'" @click="mode = 'coverage'">
           <ListChecks :size="16" aria-hidden="true" /> Coverage
         </button>
       </div>
-      <BlueprintCoverage v-if="coverageOpened" v-show="mode === 'coverage'" :maps="maps" @open-map="openMap" />
+      <BlueprintCoverage v-if="coverageOpened" v-show="mode === 'coverage'" @open-map="openMap" />
       <template v-if="mode !== 'coverage'">
       <div class="grid gap-1 border-t border-emerald-100/15 px-3 pt-3 text-xs sm:px-5">
         <label for="blueprint-map" class="font-semibold">Blueprint map</label>

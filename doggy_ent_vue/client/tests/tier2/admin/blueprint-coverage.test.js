@@ -5,13 +5,11 @@ import { describe, expect, it } from 'vitest'
 import { collectBlueprintServices } from '../../../scripts/sync-blueprint-services.mjs'
 import { adminRoutes } from '../../../src/app/router/admin.routes.js'
 import { publicRoutes } from '../../../src/app/router/public.routes.js'
-import { createBlueprintCoverage } from '../../../src/domains/admin/blueprint/blueprintCoverage'
+import { blueprintCatalogue as coverage } from '../../../src/domains/admin/blueprint/blueprintCatalogue.js'
+import { maps } from '../../../src/domains/admin/blueprint/blueprintMaps.js'
 import account from '../../../src/domains/admin/blueprint/data/account-verification.json'
 import services from '../../../src/domains/admin/blueprint/data/service-inventory.json'
 import storefront from '../../../src/domains/admin/blueprint/data/storefront-to-order.json'
-
-const maps = [storefront, account]
-const coverage = createBlueprintCoverage({ publicRoutes, adminRoutes, services, maps })
 
 describe('private Blueprint coverage', () => {
   it('includes every named storefront, account and Admin route with its real path', () => {
@@ -35,6 +33,8 @@ describe('private Blueprint coverage', () => {
     const pages = new Map(coverage.pages.map(page => [page.id, page.maps.map(map => map.id)]))
     expect(pages.get('account-verify-email')).toEqual([account.id])
     expect(pages.get('checkout')).toEqual([storefront.id, account.id])
+    expect(pages.get('home')).toEqual(['storefront-startup', storefront.id])
+    expect(pages.get('campaign-detail')).toEqual(['giving-campaign'])
     expect(pages.get('account-reset-password')).toEqual([])
     for (const map of maps) for (const path of map.pages) {
       expect(coverage.pages.some(page => page.path === path), path).toBe(true)

@@ -50,7 +50,9 @@ export function createBlueprintCoverage({ publicRoutes, adminRoutes, services, m
     files: new Set(Object.values(nodes).flatMap(node => [node.file, ...node.related])),
   }))
   const pages = [...listBlueprintPages(publicRoutes, 'Storefront'), ...listBlueprintPages(adminRoutes, 'Admin')]
-  const pagesWithMaps = pages.map(page => ({ ...page, maps: maps.filter(map => map.pages.includes(page.path)) }))
+  const pagesWithMaps = pages.map(page => ({
+    ...page, maps: maps.filter(map => map.pages.includes(page.path)).map(({ id, title }) => ({ id, title })),
+  }))
   function markCoverage(row, files) {
     return { ...row, maps: mapFiles.filter(map => files.some(file => map.files.has(file))) }
   }

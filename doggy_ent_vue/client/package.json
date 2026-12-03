@@ -13,6 +13,7 @@
     "build": "node scripts/sync-storefront-content.js && vite build",
     "build:admin": "node scripts/sync-storefront-content.js && vite build --mode admin --outDir dist-admin",
     "build:storefront": "node scripts/sync-storefront-content.js && vite build --mode storefront --outDir dist-storefront",
+    "build:blueprint-preview": "node scripts/build-blueprint-preview.mjs",
     "preview": "vite preview",
     "preview:admin": "vite preview --mode admin --outDir dist-admin",
     "preview:storefront": "vite preview --mode storefront --outDir dist-storefront",

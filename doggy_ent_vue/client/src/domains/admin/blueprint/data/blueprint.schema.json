@@ -44,7 +44,7 @@
         "from": { "$ref": "#/$defs/id" },
         "to": { "$ref": "#/$defs/id" },
         "kind": { "enum": ["flow", "return", "storage", "navigation", "provider", "dependency"] },
-        "bend": { "enum": [null, "low", "high", "between", "parallel"] }
+        "bend": { "enum": [null, "low", "high", "between", "parallel", "gutter"] }
       }
     },
     "scenario": {

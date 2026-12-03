@@ -1,5 +1,11 @@
 # Doggy Ent Project Handoff
 
+## Blueprint Storefront Startup (2026-12-03)
+
+See the [active checkpoint](docs/work-checkpoints/2026-12-03-blueprint-storefront-startup.md)
+and [QA run 004](docs/qa/runs/2026-12-03-004-blueprint-storefront-startup.md)
+for the Home and Giving maps and the simulation-only Admin Preview.
+
 ## Blueprint Coverage And Account Email (2026-12-03)
 
 See the [checkpoint](docs/work-checkpoints/2026-12-03-blueprint-coverage-email.md)

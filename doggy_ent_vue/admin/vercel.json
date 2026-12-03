@@ -18,6 +18,7 @@
       "test/website-qa-team": false,
       "feat/admin-system-blueprint": false,
       "feat/blueprint-coverage-email": false,
+      "feat/blueprint-storefront-startup": false,
       "dev-main": false
     }
   },

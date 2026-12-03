@@ -5,11 +5,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
 import map from '../../../src/domains/admin/blueprint/data/storefront-to-order.json'
 import account from '../../../src/domains/admin/blueprint/data/account-verification.json'
+import startup from '../../../src/domains/admin/blueprint/data/storefront-startup.json'
+import giving from '../../../src/domains/admin/blueprint/data/giving-campaign.json'
 import schema from '../../../src/domains/admin/blueprint/data/blueprint.schema.json'
 import { getBlueprintLayout, pointOnBlueprintPath, projectBlueprintPoint, viewAngles } from '../../../src/domains/admin/blueprint/blueprintGeometry.js'
 import { useBlueprintIncidents } from '../../../src/domains/admin/blueprint/useBlueprintIncidents.js'
 
-describe.each([map, account])('versioned blueprint: $id', blueprint => {
+describe.each([map, account, startup, giving])('versioned blueprint: $id', blueprint => {
   it('validates nodes and scenario fields against JSON Schema 2020-12', () => {
     const validate = new Ajv2020({ allErrors: true }).compile(schema)
     expect(validate(blueprint), JSON.stringify(validate.errors)).toBe(true)
@@ -60,6 +62,47 @@ describe.each([map, account])('versioned blueprint: $id', blueprint => {
 
 describe('scenario semantics', () => {
   const steps = (blueprint, id) => blueprint.scenarios.find(item => item.id === id).steps.flatMap(step => step.edges)
+
+  it('keeps bag restore and independent content ahead of catalog settlement, with Giving after it', () => {
+    const first = steps(startup, 'first-visit')
+    expect(first.indexOf('restore')).toBeLessThan(first.indexOf('get'))
+    expect(first.indexOf('publish')).toBeLessThan(first.indexOf('json'))
+    expect(first.indexOf('json')).toBeLessThan(first.indexOf('campaign'))
+    expect(steps(startup, 'catalog-retry')).not.toContain('campaign')
+    expect(steps(startup, 'catalog-failure').at(-1)).toBe('error')
+    const continuation = steps(startup, 'giving-after-catalog-failure')
+    expect(continuation.indexOf('error')).toBeLessThan(continuation.indexOf('campaign'))
+    expect(steps(startup, 'giving-failure').at(-1)).toBe('giving-error')
+    expect(steps(startup, 'giving-retry')).toEqual(['reload-giving', 'giving-result'])
+    expect(steps(startup, 'empty-catalog')).not.toContain('error')
+  })
+
+  it.each([360, 900])('keeps critical startup wires distinct and out from under unrelated nodes at %s px', width => {
+    const layout = getBlueprintLayout(startup, width)
+    const angles = viewAngles(layout, { yaw: -.065, pitch: .1 })
+    const project = p => projectBlueprintPoint(p, layout, angles)
+    const compact = layout.compact
+    const edgeIds = ['error', 'retry', 'campaign', 'giving-error', 'reload-giving']
+    for (const id of edgeIds) {
+      const { from, to } = startup.edges[id]
+      for (const [node, point] of Object.entries(layout.positions)) {
+        if (node === from || node === to) continue
+        const [nx, ny] = project(point)
+        for (let i = 0; i < 60; ++i) {
+          const [x, y] = project(pointOnBlueprintPath(layout.paths[id], i / 60))
+          expect(Math.abs(x - nx) > layout.nodeWidth / 2 - (compact ? 7 : 3) || Math.abs(y - ny) > 29, `${id} / ${node}`).toBe(true)
+        }
+      }
+    }
+    const center = id => project(pointOnBlueprintPath(layout.paths[id], .5))
+    expect(Math.hypot(...center('error').map((n, i) => n - center('retry')[i]))).toBeGreaterThan(10)
+  })
+
+  it('separates a missing campaign from a temporarily unavailable one', () => {
+    expect(steps(giving, 'campaign-missing')).not.toContain('render')
+    expect(steps(giving, 'campaign-retry')).toContain('retry')
+    expect(steps(giving, 'campaign-retry').at(-1)).toBe('render')
+  })
 
   it('separates Add to bag from API traffic and assigns failure to the correct stop', () => {
     const bag = steps(map, 'bag')
