@@ -24,6 +24,18 @@ unconfirmed delivery, an expired link, and a generic resend response.
 They do not send emails, create customers, or record incidents. Password
 reset and Better Auth dashboard telemetry are listed but not mapped by it.
 
+The [first-visit and product loading map](../../client/src/domains/admin/blueprint/data/storefront-startup.json)
+starts at the Home route, restores the browser bag, and follows published
+content and the product catalog to the API and PostgreSQL. Giving starts
+after the initial product request settles. Eight replays distinguish success,
+an empty catalog, product failure and retry, fallback presentation, and
+Giving failure, continuity and independent retry.
+
+The [Giving campaign detail map](../../client/src/domains/admin/blueprint/data/giving-campaign.json)
+follows a story link to a public slug lookup. Three replays cover the
+published page, a missing or unpublished campaign, and temporary failure
+with retry. The normal storefront behavior is unchanged.
+
 ## Coverage Inventory
 
 **Coverage** lists each named storefront, account and Admin route from the
@@ -40,6 +52,22 @@ and route inventory to Vue Router. Integration entries are maintained
 deliberately; a map explicitly names which integrations it documents.
 Being referenced by the same source file does not make a separate
 integration mapped.
+
+## Simulation Preview
+
+Run `npm --prefix client run build:blueprint-preview` to create a static
+Build Output API v3 package in a new temporary directory. It reuses the
+same Vue maps, 3D scene, and route-derived coverage, but excludes the Admin
+shell, authentication, Observed issues, and live transports. The package
+has no functions, API rewrites, or environment file access and sets
+`connect-src 'none'`. Normal storefront and Admin builds still reject
+Blueprint modules. The Preview is separate from the normal Admin CMS.
+
+Before hosted upload, verify the exact existing Admin project allows this
+business use, Vercel Authentication protects all deployments, and Preview
+has no production aliases or provider access. Do not change plan, protection,
+aliases, or production. On 2026-12-03 the existing team was on Hobby, so
+only a local simulation preview was served.
 
 ## Versioned Contract
 
@@ -87,8 +115,8 @@ data only until a retention/deletion and access policy is implemented.
 ## Roadmap
 
 1. Before 1.0, update the existing route/service inventory and coverage on
-   every PR. Expand beyond signup verification to recovery, catalog and
-   marketing, shipping/Shippo, Admin refunds and operations, and policy/error
+   every PR. Expand to password recovery, account management, catalog
+   management, promos, shipping/Shippo, Admin refunds and operations, and policy/error
    pages. Treat remaining routes as unmapped; do not fabricate edges.
 2. Add bounded traces at transaction, browser/API, worker and provider
    boundaries. Propagate opaque request/correlation IDs and link authorized

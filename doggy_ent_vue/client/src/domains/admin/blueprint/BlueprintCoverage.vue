@@ -1,21 +1,17 @@
 <script setup>
 import { ArrowUpRight, Search } from '@lucide/vue'
 import { computed, ref } from 'vue'
-import { adminRoutes } from '@app/router/admin.routes.js'
-import { publicRoutes } from '@app/router/public.routes.js'
-import { createBlueprintCoverage } from './blueprintCoverage'
-import services from './data/service-inventory.json'
+import { blueprintCatalogue as catalogue } from './blueprintCatalogue.js'
 
-const props = defineProps({ maps: { type: Array, required: true } })
 const emit = defineEmits(['open-map'])
 const categories = { pages: 'Pages', services: 'Services', integrations: 'Integrations' }
 const category = ref('pages')
 const filter = ref('all')
 const query = ref('')
-const catalogue = computed(() => createBlueprintCoverage({ publicRoutes, adminRoutes, services, maps: props.maps }))
+const mappedCount = computed(() => catalogue[category.value].filter(entry => entry.maps.length).length)
 const filtered = computed(() => {
   const search = query.value.toLowerCase().trim()
-  return catalogue.value[category.value].filter(entry =>
+  return catalogue[category.value].filter(entry =>
     (filter.value === 'all' || (filter.value === 'covered') === !!entry.maps.length)
     && (!search || [entry.name, entry.path, entry.group].some(value => value.toLowerCase().includes(search))))
 })
@@ -52,7 +48,10 @@ const filtered = computed(() => {
         </select>
       </div>
     </div>
-    <p role="status" class="mb-2 text-xs text-emerald-100/75">{{ filtered.length }} of {{ catalogue[category].length }} {{ categories[category].toLowerCase() }}</p>
+    <p role="status" class="mb-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-emerald-100/75">
+      <span>{{ filtered.length }} of {{ catalogue[category].length }} {{ categories[category].toLowerCase() }} shown</span>
+      <span>{{ mappedCount }} mapped / {{ catalogue[category].length - mappedCount }} not mapped</span>
+    </p>
     <ul v-if="filtered.length" class="divide-y divide-emerald-100/15 border-y border-emerald-100/15">
       <li v-for="entry in filtered" :key="entry.id" class="grid gap-2 py-3 sm:grid-cols-2 sm:items-start">
         <div class="min-w-0">

@@ -38,8 +38,9 @@ function getEdgePath(edge, a, b, width, compact) {
     const offset = bend === 'parallel' ? 19 : 0
     return [point(a.x + offset, a.y + sy * hh, a.z), point(b.x + offset, b.y - sy * hh, b.z)]
   }
-  if (compact && bend === 'between' && Math.abs(dy) > 150 && edge.kind === 'return') {
-    const rail = (a.x + b.x) / 2
+  if (bend === 'gutter' || bend === 'parallel'
+    || (compact && bend === 'between' && Math.abs(dy) > 150 && edge.kind === 'return')) {
+    const rail = (a.x + b.x) / 2 + (bend === 'parallel' ? sx * 14 : 0)
     return [point(a.x + sx * hw, a.y, a.z), point(rail, a.y), point(rail, b.y), point(b.x - sx * hw, b.y, b.z)]
   }
   const elbow = Math.abs(dy) > 150 && bend === 'between'
