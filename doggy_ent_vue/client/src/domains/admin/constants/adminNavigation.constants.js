@@ -1,5 +1,4 @@
-export const SYSTEM_BLUEPRINT_PREVIEW_URL =
-  'https://doggy-ent-admin-98keaqm3k-alvarezaaronais-projects.vercel.app/admin/system-blueprint'
+import { SYSTEM_BLUEPRINT_AVAILABLE } from './adminFeatures.constants.js'
 
 export const ADMIN_NAVIGATION = Object.freeze([
   {
@@ -36,7 +35,9 @@ export const ADMIN_NAVIGATION = Object.freeze([
         icon: 'notifications',
       },
       { label: 'Reports', to: '/admin/reports', icon: 'reports' },
-      { label: 'System Blueprint', href: SYSTEM_BLUEPRINT_PREVIEW_URL, icon: 'blueprint' },
+      ...(SYSTEM_BLUEPRINT_AVAILABLE ? [
+        { label: 'System Blueprint', to: '/admin/system-blueprint', icon: 'blueprint' },
+      ] : []),
       {
         label: 'Internal issues',
         to: '/admin/internal-issues',
@@ -47,7 +48,6 @@ export const ADMIN_NAVIGATION = Object.freeze([
 ])
 
 export function isAdminNavActive(path, item) {
-  if (!item.to) return false
   return item.exact
     ? path === item.to
     : path === item.to || path.startsWith(`${item.to}/`)

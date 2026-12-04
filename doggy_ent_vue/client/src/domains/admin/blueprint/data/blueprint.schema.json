@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chase-and-evie:system-blueprint:1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "title", "pages", "nodes", "edges", "scenarios"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "$ref": "#/$defs/id" },
+    "title": { "$ref": "#/$defs/text" },
+    "pages": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^/[^?#]*$" } },
+    "integrations": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+    "nodes": { "type": "object", "minProperties": 2, "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/node" } },
+    "edges": { "type": "object", "minProperties": 1, "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/edge" } },
+    "scenarios": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/scenario" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "text": { "type": "string", "minLength": 1, "maxLength": 240 },
+    "file": { "type": "string", "pattern": "^(client/src|client/runtime|server/src|server/prisma)/([A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+[.](vue|js|prisma)$" },
+    "position": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "prefixItems": [{ "type": "integer", "minimum": 0 }, { "type": "integer", "minimum": 0 }]
+    },
+    "node": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "kind", "file", "description", "desktop", "compact", "related"],
+      "properties": {
+        "name": { "$ref": "#/$defs/text" },
+        "kind": { "enum": ["vue", "state", "server", "provider", "database"] },
+        "file": { "$ref": "#/$defs/file" },
+        "description": { "$ref": "#/$defs/text" },
+        "desktop": { "$ref": "#/$defs/position" },
+        "compact": { "$ref": "#/$defs/position" },
+        "related": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/file" } },
+        "diagnostic": { "$ref": "#/$defs/id" }
+      },
+      "if": { "properties": { "kind": { "const": "vue" } } },
+      "then": { "properties": { "file": { "type": "string", "pattern": "[.]vue$" } } }
+    },
+    "edge": {
+      "type": "object", "additionalProperties": false, "required": ["from", "to", "kind", "bend"],
+      "properties": {
+        "from": { "$ref": "#/$defs/id" },
+        "to": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["flow", "return", "storage", "navigation", "provider", "dependency"] },
+        "bend": { "enum": [null, "low", "high", "between", "parallel", "gutter"] }
+      }
+    },
+    "scenario": {
+      "type": "object", "additionalProperties": false, "required": ["id", "group", "title", "outcome", "steps"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "group": { "$ref": "#/$defs/text" },
+        "title": { "$ref": "#/$defs/text" },
+        "outcome": { "$ref": "#/$defs/text" },
+        "failure": { "$ref": "#/$defs/id" },
+        "steps": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["text", "edges"],
+            "properties": {
+              "text": { "$ref": "#/$defs/text" },
+              "edges": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

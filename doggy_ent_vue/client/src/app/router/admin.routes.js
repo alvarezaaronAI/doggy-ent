@@ -1,3 +1,5 @@
+import { privateAdminRoutes } from '@admin-private-routes'
+
 export const adminRoutes = [
   { path: '/admin/login', name: 'admin-login', component: () => import('../../domains/admin/views/AdminLoginView.vue') },
   {
@@ -19,6 +21,7 @@ export const adminRoutes = [
       { path: 'shipments', name: 'admin-shipments', component: () => import('../../domains/admin/views/AdminShipmentsView.vue') },
       { path: 'order-issues', name: 'admin-order-issues', component: () => import('../../domains/admin/views/AdminOrderIssuesView.vue') },
       { path: 'internal-issues', name: 'admin-internal-issues', component: () => import('../../domains/admin/views/AdminInternalIssuesView.vue') },
+      ...privateAdminRoutes,
       { path: 'reports', name: 'admin-reports', component: () => import('../../domains/admin/views/AdminReportsView.vue') },
     ],
   },

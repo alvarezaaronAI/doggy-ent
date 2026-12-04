@@ -9,6 +9,7 @@
       "fix/customer-email-activation": false,
       "refactor/shared-account-entry": false,
       "release/admin-blueprint-link": false,
+      "release/admin-native-blueprint": false,
       "dev-main": false
     }
   },
