@@ -2,9 +2,9 @@
 
 ## System Blueprint
 
-Operations > System Blueprint opens the protected simulation-only preview in a
-new tab in deployed Admin. Local development retains its in-app Blueprint
-route. No customer events are collected by the hosted simulator.
+Operations > System Blueprint opens the simulator inside Admin, in the same
+tab. The page inherits the normal staff sign-in. The hosted page is
+simulation-only and does not collect customer events or show live incidents.
 
 ## Stripe Payment On An Order (2026-12-02, Sandbox QA)
 

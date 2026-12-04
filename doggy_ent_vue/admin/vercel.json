@@ -21,6 +21,7 @@
       "feat/blueprint-storefront-startup": false,
       "docs/blueprint-preview-deployment": false,
       "feat/admin-blueprint-link": false,
+      "fix/admin-native-blueprint": false,
       "dev-main": false
     }
   },
