@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "id": "admin-customer-care",
+  "title": "Admin customers and order issues",
+  "pages": ["/admin/customers", "/admin/customers/:customerId", "/admin/order-issues"],
+  "integrations": ["postgres", "better-auth"],
+  "nodes": {
+    "customers": {"name":"Customers directory","kind":"vue","file":"client/src/domains/admin/views/AdminCustomersView.vue","description":"Loads a protected list and filters it in the browser by name, email, ID, role or status. A row links to the specific customer.","desktop":[0,0],"compact":[0,0],"related":["client/src/domains/admin/components/AdminCustomersTable.vue"]},
+    "detail": {"name":"Customer detail and actions","kind":"vue","file":"client/src/domains/admin/views/AdminCustomerDetailView.vue","description":"Shows linked orders, verified-email guest matches, delivery history and an allowlisted read-only inspector. Account status and security requests ask for confirmation.","desktop":[0,1],"compact":[0,1],"related":["client/src/domains/admin/components/AdminCustomerInternalPanel.vue","client/src/domains/admin/components/AdminCustomerOrdersPanel.vue"]},
+    "customer-state": {"name":"Protected customer requests","kind":"state","file":"client/src/domains/admin/composables/useAdminCustomers.js","description":"Loads the directory or detail, refreshes the record after account actions and reports errors without implying success.","desktop":[1,0],"compact":[1,0],"related":["client/src/domains/admin/api/adminCustomers.api.js"]},
+    "sessions": {"name":"Active customer sessions","kind":"vue","file":"client/src/domains/admin/components/AdminCustomerSessionsPanel.vue","description":"Shows safe session summaries. Confirmed sign-out reloads the list; an unconfirmed result requires refresh before another attempt.","desktop":[1,1],"compact":[1,1],"related":["client/src/domains/admin/api/adminCustomers.api.js"]},
+    "customer-api": {"name":"Admin customer API","kind":"server","file":"server/src/domains/customers/services/adminCustomers.service.js","description":"Requires staff auth at the route. Guest matches are read only for a verified email. Customer status and session changes are separate actions.","desktop":[2,0],"compact":[1,2],"related":["server/src/domains/customers/routes/adminCustomers.routes.js","server/src/domains/customers/controllers/adminCustomers.controller.js","server/src/domains/customers/repositories/adminCustomers.repository.js","server/src/domains/customers/mappers/adminCustomers.mapper.js"]},
+    "security-request": {"name":"Better Auth security requests","kind":"server","file":"server/src/domains/auth/services/customerAuth.service.js","description":"The customer auth engine handles explicit verification or reset requests subject to eligibility and sending configuration. A processed request does not prove delivery.","desktop":[3,0],"compact":[0,2],"related":[]},
+    "records": {"name":"Customer and support records","kind":"database","file":"server/prisma/schema.prisma","description":"Stores customer account facts and sessions, order links, case messages and audit events. Case message visibility is persisted separately from the email follow-up flag.","desktop":[3,1],"compact":[1,3],"related":[]},
+    "issues": {"name":"Order Issues workspace","kind":"vue","file":"client/src/domains/admin/views/AdminOrderIssuesView.vue","description":"Filter stored order cases, stage a status/priority/resolution edit, and choose an internal note or customer-visible reply.","desktop":[0,2],"compact":[0,4],"related":[]},
+    "issue-state": {"name":"Case edits and message drafts","kind":"state","file":"client/src/domains/admin/composables/useAdminOrderIssues.js","description":"Loads filtered cases, submits updates explicitly and keeps edits on failure. Marking email follow-up does not send mail.","desktop":[1,2],"compact":[1,4],"related":["client/src/domains/admin/composables/useAdminIssueWorkspace.js","client/src/domains/admin/api/adminSupport.api.js"]},
+    "support-api": {"name":"Support case API","kind":"server","file":"server/src/domains/support/services/support.service.js","description":"Protected admin operations validate updates and write with staff attribution. The separate customer read checks ownership and excludes internal-only messages and events.","desktop":[2,2],"compact":[1,5],"related":["server/src/domains/support/routes/support.routes.js","server/src/domains/support/controllers/support.controller.js","server/src/domains/support/repositories/support.repository.js","server/src/domains/support/mappers/support.mapper.js"]},
+    "account-case": {"name":"Customer case history","kind":"vue","file":"client/src/domains/account/views/AccountHelpView.vue","description":"A signed-in customer can open their own case and see account replies without receiving an email. The general message center is not connected.","desktop":[3,2],"compact":[0,5],"related":["client/src/domains/account/components/AccountCaseDetail.vue","client/src/domains/account/composables/useAccountHelp.js","client/src/domains/account/api/account.api.js"]}
+  },
+  "edges": {
+    "load-directory":{"from":"customers","to":"customer-state","kind":"flow","bend":null},
+    "show-directory":{"from":"customer-state","to":"customers","kind":"return","bend":"parallel"},
+    "open-customer":{"from":"customers","to":"detail","kind":"navigation","bend":null},
+    "customer-action":{"from":"detail","to":"customer-state","kind":"flow","bend":null},
+    "show-customer":{"from":"customer-state","to":"detail","kind":"return","bend":"parallel"},
+    "customer-request":{"from":"customer-state","to":"customer-api","kind":"flow","bend":null},
+    "customer-response":{"from":"customer-api","to":"customer-state","kind":"return","bend":"parallel"},
+    "customer-db":{"from":"customer-api","to":"records","kind":"storage","bend":null},
+    "customer-result":{"from":"records","to":"customer-api","kind":"return","bend":"parallel"},
+    "security-action":{"from":"customer-api","to":"security-request","kind":"flow","bend":null},
+    "security-result":{"from":"security-request","to":"customer-api","kind":"return","bend":"parallel"},
+    "open-sessions":{"from":"detail","to":"sessions","kind":"flow","bend":null},
+    "session-request":{"from":"sessions","to":"customer-api","kind":"flow","bend":null},
+    "session-response":{"from":"customer-api","to":"sessions","kind":"return","bend":"parallel"},
+    "case-action":{"from":"issues","to":"issue-state","kind":"flow","bend":null},
+    "case-request":{"from":"issue-state","to":"support-api","kind":"flow","bend":null},
+    "case-db":{"from":"support-api","to":"records","kind":"storage","bend":null},
+    "case-result":{"from":"records","to":"support-api","kind":"return","bend":"parallel"},
+    "case-response":{"from":"support-api","to":"issue-state","kind":"return","bend":"parallel"},
+    "show-case":{"from":"issue-state","to":"issues","kind":"return","bend":"parallel"},
+    "read-own-case":{"from":"account-case","to":"support-api","kind":"flow","bend":null},
+    "public-case-response":{"from":"support-api","to":"account-case","kind":"return","bend":"parallel"}
+  },
+  "scenarios": [
+    {"id":"find-customer","group":"Customers","title":"Find the right customer and inspect order links","outcome":"Staff can distinguish similar names by ID and inspect the selected account. Guest order matches are read-only and require a verified account email.","steps":[
+      {"text":"Load Customers using the protected directory API. Filter the returned rows by customer ID in the browser.","edges":["load-directory","customer-request","customer-db","customer-result","customer-response","show-directory"]},
+      {"text":"Open the matching row. Detail requests this customer and the server reads linked orders plus guest matches if the account email is verified.","edges":["open-customer","customer-action","customer-request","customer-db","customer-result","customer-response","show-customer"]}
+    ]},
+    {"id":"customer-inspector-read-only","group":"Customers","title":"Inspect stored records without editing them","outcome":"The inspector is read-only. Internal notes and the placeholder workspace sections do not offer new writing or management actions.","steps":[
+      {"text":"Open a customer detail and read the protected, allowlisted record. Existing support, review or loyalty records may be inspected when stored.","edges":["open-customer","customer-action","customer-request","customer-db","customer-result","customer-response","show-customer"]}
+    ]},
+    {"id":"customer-status","group":"Customers","title":"Confirm an account status change","outcome":"The returned record shows the new status with an account event. This action neither sends mail nor invokes the separate sign-out-all action.","steps":[
+      {"text":"Use the account action on an active customer and confirm deactivation. The API updates the CUSTOMER record and records the staff actor.","edges":["customer-action","customer-request","customer-db","customer-result","customer-response","show-customer"]},
+      {"text":"If the account needs access restored, use the separate confirmed Reactivate action. The server saves ACTIVE and records the change.","edges":["customer-action","customer-request","customer-db","customer-result","customer-response","show-customer"]}
+    ]},
+    {"id":"customer-session-recovery","group":"Customers","title":"Refresh before retrying an unconfirmed sign-out","outcome":"The refreshed session list, not the lost response, determines whether there is anything left to revoke. No mail was sent and account status was not changed.","steps":[
+      {"text":"Open active sessions. The API returns unexpired session summaries without tokens, session IDs, IP addresses or raw user agents.","edges":["open-sessions","session-request","customer-db","customer-result","session-response"]},
+      {"text":"Confirm Sign out all sessions. In this replay the server deletes sessions and records the actor atomically, but the response is lost and the panel cannot confirm success.","edges":["session-request","customer-db","customer-result","session-response"]},
+      {"text":"Refresh sessions before attempting another sign-out. The list now shows no active sessions; an active customer can still sign in again.","edges":["session-request","customer-db","customer-result","session-response"]}
+    ]},
+    {"id":"customer-security-request","group":"Customers","title":"Request verification and check delivery history","outcome":"Staff can see that the request was processed, not assume an email was sent, arrived or verified the account. Provider delivery is outside this replay.","steps":[
+      {"text":"For an unverified customer, confirm Resend verification. The protected endpoint looks up the customer and delegates to the customer auth engine, which applies configured sender and eligibility checks.","edges":["customer-action","customer-request","customer-db","customer-result","security-action","security-result","customer-response"]},
+      {"text":"The detail reloads and directs staff to delivery history for recorded status. Password reset is another separately confirmed account security request, not a support-case send.","edges":["customer-request","customer-db","customer-result","customer-response","show-customer"]}
+    ]},
+    {"id":"issue-resolve","group":"Order Issues","title":"Filter a queue and save a resolution","outcome":"The updated case and event history appear in the workspace. Changing case status does not send email.","steps":[
+      {"text":"Apply a status or category filter and choose a case. The workspace keeps its selection if still present, otherwise it selects the first result.","edges":["case-action","case-request","case-db","case-result","case-response","show-case"]},
+      {"text":"Set Resolved, choose a priority and enter a resolution summary. Save validates the edit and records the staff update with the case change.","edges":["case-action","case-request","case-db","case-result","case-response","show-case"]}
+    ]},
+    {"id":"issue-message-recovery","group":"Order Issues","title":"Correct an invalid internal note","outcome":"The failed draft stays available for editing. The corrected note is recorded for staff only and no email is sent.","steps":[
+      {"text":"Save a one-character internal note. The server rejects the too-short body and the composer retains it.","edges":["case-action","case-request","case-response","show-case"]},
+      {"text":"Replace it with a useful note and save. The server persists the INTERNAL message and its history event.","edges":["case-action","case-request","case-db","case-result","case-response","show-case"]}
+    ]},
+    {"id":"issue-account-reply","group":"Order Issues","title":"Save an account reply without sending mail","outcome":"The owner can read the reply in their account. A separate manual support-case email preview/send is not implemented here.","steps":[
+      {"text":"Choose customer-visible reply and optionally mark email follow-up requested. Save writes a CUSTOMER message and the flag, not an email delivery.","edges":["case-action","case-request","case-db","case-result","case-response","show-case"]},
+      {"text":"The signed-in case owner opens it in account Help. The ownership-scoped read shows the reply but excludes staff-only notes and internal history.","edges":["read-own-case","case-db","case-result","public-case-response"]}
+    ]}
+  ]
+}

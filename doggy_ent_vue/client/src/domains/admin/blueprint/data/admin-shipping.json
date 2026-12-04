@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "admin-shipping",
+  "title": "Admin shipping and carrier tracking",
+  "pages": ["/admin/shipments"],
+  "integrations": ["shippo", "postgres", "railway", "vercel-admin"],
+  "nodes": {
+    "list": {"name":"Shipments view","kind":"vue","file":"client/src/domains/admin/views/AdminShipmentsView.vue","description":"Displays filtered shipment records and carrier events. No result and failed loading are different states.","desktop":[0,0],"compact":[0,0],"related":["client/src/domains/admin/api/adminShipments.api.js","client/src/domains/admin/composables/useAdminActivity.js"]},
+    "summary": {"name":"Shipment summary API","kind":"server","file":"server/src/domains/shipping/controllers/shipping.controller.js","description":"The signed-in Admin requests a shipment summary from stored tracking data. This read does not fetch live carrier status for every order.","desktop":[1,0],"compact":[1,0],"related":["server/src/domains/shipping/routes/shipping.routes.js","server/src/domains/shipping/mappers/shipping.mapper.js"]},
+    "store": {"name":"Shipment and order records","kind":"database","file":"server/src/domains/shipping/repositories/shipping.repository.js","description":"Stores tracking details and carrier events, and records allowed order status updates when applicable.","desktop":[2,0],"compact":[1,1],"related":["server/prisma/schema.prisma","server/src/domains/orders/repositories/orders.repository.js"]},
+    "detail": {"name":"Order tracking editor","kind":"vue","file":"client/src/domains/admin/views/AdminOrderDetailView.vue","description":"Staff can add an existing tracking number or refresh saved tracking. These actions do not buy a label or send an automatic customer email.","desktop":[0,1],"compact":[0,2],"related":["client/src/domains/admin/composables/useAdminOrderDetail.js","client/src/domains/admin/api/adminOrders.api.js"]},
+    "lookup": {"name":"Validate or refresh tracking","kind":"server","file":"server/src/domains/shipping/services/shipping.service.js","description":"Checks the order and tracking input, optionally enriches it from Shippo, then saves tracking. Provider errors do not manufacture a carrier status.","desktop":[1,1],"compact":[1,2],"related":["server/src/domains/shipping/validators/shipping.validator.js"]},
+    "shippo": {"name":"Shippo tracking lookup","kind":"provider","file":"server/src/domains/shipping/services/shippo.service.js","description":"When configured, queries the submitted carrier and tracking number. Manual tracking can still be recorded when carrier data is unavailable.","desktop":[2,1],"compact":[1,3],"related":[]}
+  },
+  "edges": {
+    "fetch": {"from":"list","to":"summary","kind":"flow","bend":null},
+    "read": {"from":"summary","to":"store","kind":"flow","bend":null},
+    "records": {"from":"store","to":"summary","kind":"return","bend":"parallel"},
+    "render": {"from":"summary","to":"list","kind":"return","bend":"parallel"},
+    "open-order": {"from":"list","to":"detail","kind":"navigation","bend":null},
+    "save": {"from":"detail","to":"lookup","kind":"flow","bend":null},
+    "provider": {"from":"lookup","to":"shippo","kind":"provider","bend":null},
+    "carrier-data": {"from":"shippo","to":"lookup","kind":"return","bend":"parallel"},
+    "persist": {"from":"lookup","to":"store","kind":"storage","bend":"gutter"},
+    "result": {"from":"lookup","to":"detail","kind":"return","bend":"parallel"}
+  },
+  "scenarios": [
+    {"id":"browse-shipments","group":"Shipments","title":"Filter shipments and open the related order","outcome":"Staff see stored tracking and open the order. No carrier request or purchase was made.","steps":[
+      {"text":"The filter requests a protected shipment summary from stored records.","edges":["fetch","read"]},
+      {"text":"The summary returns counts and recent tracking rows for the selection.","edges":["records","render"]},
+      {"text":"Staff follow a record's order link to its tracking editor.","edges":["open-order"]}
+    ]},
+    {"id":"refresh-tracking","group":"Shipping updates","title":"Refresh tracking when Shippo is configured","outcome":"New tracking details can update an eligible order. No label was purchased and no email was sent.","steps":[
+      {"text":"Staff refresh the tracking number saved on an existing order.","edges":["save"]},
+      {"text":"When configured, the service asks Shippo for its latest carrier data.","edges":["provider","carrier-data"]},
+      {"text":"Tracking is saved; an eligible status transition is recorded and shown in the detail.","edges":["persist","result"]}
+    ]},
+    {"id":"manual-tracking","group":"Shipping updates","title":"Save a tracking number without carrier data","outcome":"The staff-provided tracking details are saved without claiming a carrier result.","steps":[
+      {"text":"Staff enter an existing tracking number. The service validates and uses manual details without carrier enrichment.","edges":["save"]},
+      {"text":"The staff-entered tracking record is committed and displayed on the order.","edges":["persist","result"]}
+    ]},
+    {"id":"shipment-history-error","group":"Shipments","title":"Shipment history is temporarily unavailable","outcome":"The page shows an unavailable state and lets staff apply filters to retry.","failure":"list","steps":[
+      {"text":"Staff request recent shipment history.","edges":["fetch"]},
+      {"text":"The list does not receive a usable history response and shows an error rather than claiming zero shipments.","edges":["render"]}
+    ]}
+  ]
+}

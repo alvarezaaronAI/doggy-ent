@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "id": "storefront-guide",
+  "title": "Shop information, brand story and missing pages",
+  "pages": ["/privacy", "/terms", "/cookies", "/shipping-returns", "/contact", "/accessibility", "/meet-chase-evie", "/:pathMatch(.*)*"],
+  "pageIds": ["policy-privacy", "policy-terms", "policy-cookies", "policy-shipping", "policy-contact", "policy-accessibility", "meet-brand", "not-found"],
+  "nodes": {
+    "footer": {"name":"Storefront footer","kind":"vue","file":"client/src/app/layouts/SiteFooter.vue","description":"The footer links to all six information pages. Its configurable shop links can also lead to the brand story.","desktop":[0,0],"compact":[0,0],"related":["client/src/domains/storefront/components/ContentLink.vue"]},
+    "router": {"name":"Storefront routes","kind":"state","file":"client/src/app/router/public.routes.js","description":"Vue Router passes the policy key to the shared view, matches the brand route and handles otherwise unmatched storefront locations.","desktop":[1,0],"compact":[1,0],"related":["client/src/app/router/createApplicationRouter.js"]},
+    "policy": {"name":"Policy view","kind":"vue","file":"client/src/domains/policies/views/PolicyView.vue","description":"Selects the bundled entry by route key. The shared shell keeps the storefront header, footer and bag; the page sets draft title and noindex metadata while mounted.","desktop":[2,0],"compact":[1,1],"related":["client/src/domains/policies/components/PolicyShell.vue","client/src/domains/policies/composables/usePolicyMetadata.js"]},
+    "copy": {"name":"Bundled draft copy","kind":"state","file":"client/src/domains/policies/content/policyPages.js","description":"Provides the six draft articles and the contact address. The articles are bundled with the app, not fetched from a policy or support API.","desktop":[3,0],"compact":[1,2],"related":[]},
+    "article": {"name":"Read shop information","kind":"vue","file":"client/src/domains/policies/components/PolicyContent.vue","description":"Displays the draft warning and selected article, marks the current link in the policy navigation and adds a read-only storage summary on Cookies.","desktop":[2,1],"compact":[1,3],"related":["client/src/domains/policies/content/policyPages.js"]},
+    "contact-link": {"name":"Email link","kind":"vue","file":"client/src/domains/policies/components/PolicyContent.vue","description":"The mailto link hands off to the shopper's configured mail handler. The shop does not submit a form, send a message or create a case from this page.","desktop":[3,1],"compact":[1,4],"related":["client/src/domains/policies/content/policyPages.js"]},
+    "brand": {"name":"Brand story","kind":"vue","file":"client/src/domains/storefront/components/BrandPageContent.vue","description":"Renders the brand presentation from shared storefront content, with bundled defaults. Sample story prompts and illustrative photography are identified as such.","desktop":[1,1],"compact":[0,1],"related":["client/src/domains/storefront/views/BrandView.vue","client/src/domains/storefront/constants/brandContent.js"]},
+    "portrait": {"name":"Choose a portrait","kind":"vue","file":"client/src/domains/storefront/components/BrandPortraitPanel.vue","description":"Meet the pair jumps to the portraits. The shopper's selection updates the image and text locally; where no custom image is configured, the panel uses a labelled template.","desktop":[1,2],"compact":[0,2],"related":["client/src/domains/storefront/constants/brandContent.js"]},
+    "photo": {"name":"Portrait photo","kind":"vue","file":"client/src/domains/storefront/components/StorefrontPhoto.vue","description":"A missing or broken image shows Photo unavailable without removing the portrait text. Picking a different image clears the previous image error.","desktop":[2,2],"compact":[0,3],"related":["client/src/shared/utils/mediaImage.js"]},
+    "missing": {"name":"Unmatched storefront page","kind":"vue","file":"client/src/app/views/NotFoundView.vue","description":"Renders a client-side not-found view in the storefront shell and adds noindex metadata. The visible 404 is not proof of an HTTP 404 from the host.","desktop":[0,1],"compact":[0,4],"related":["client/src/domains/policies/components/PolicyShell.vue","client/src/shared/composables/useRecoveryMetadata.js"]},
+    "recover": {"name":"Choose a way back","kind":"vue","file":"client/src/shared/components/PageRecovery.vue","description":"Focuses the not-found heading and offers Back to treats, Go home or Contact us. Retrying the missing path is not an action in this state.","desktop":[0,2],"compact":[0,5],"related":["client/src/shared/content/pageRecovery.js"]},
+    "home": {"name":"Return to the shop","kind":"vue","file":"client/src/domains/storefront/Home/HomeView.vue","description":"The shop link goes to Home at #shop. Leaving a policy or missing page removes its temporary metadata.","desktop":[1,3],"compact":[1,5],"related":["client/src/app/router/createApplicationRouter.js"]}
+  },
+  "edges": {
+    "footer-link": {"from":"footer","to":"router","kind":"navigation","bend":null},
+    "policy-route": {"from":"router","to":"policy","kind":"navigation","bend":null},
+    "select-copy": {"from":"policy","to":"copy","kind":"dependency","bend":null},
+    "render-article": {"from":"copy","to":"article","kind":"flow","bend":null},
+    "switch-article": {"from":"article","to":"router","kind":"navigation","bend":"between"},
+    "email-handoff": {"from":"article","to":"contact-link","kind":"navigation","bend":null},
+    "brand-route": {"from":"router","to":"brand","kind":"navigation","bend":null},
+    "meet-pair": {"from":"brand","to":"portrait","kind":"navigation","bend":null},
+    "show-photo": {"from":"portrait","to":"photo","kind":"flow","bend":null},
+    "show-fallback": {"from":"photo","to":"portrait","kind":"return","bend":"parallel"},
+    "explore-treats": {"from":"brand","to":"home","kind":"navigation","bend":"gutter"},
+    "missing-route": {"from":"router","to":"missing","kind":"navigation","bend":null},
+    "show-recovery": {"from":"missing","to":"recover","kind":"flow","bend":null},
+    "back-to-treats": {"from":"recover","to":"home","kind":"navigation","bend":null},
+    "contact-from-missing": {"from":"recover","to":"router","kind":"navigation","bend":"gutter"}
+  },
+  "scenarios": [
+    {"id":"read-privacy","group":"Shop information","title":"Read the privacy draft","outcome":"The shopper can read what the shop uses and how to ask about their information. This page does not export or delete account data.","steps":[
+      {"text":"Choose Privacy in the footer. The router selects /privacy.","edges":["footer-link","policy-route"]},
+      {"text":"The bundled draft explains data use and what still needs approval, including verified request handling and retention.","edges":["select-copy","render-article"]}
+    ]},
+    {"id":"read-terms","group":"Shop information","title":"Check the shopping terms","outcome":"The terms are displayed for review, not accepted as a contract by visiting the page.","steps":[
+      {"text":"Choose Terms in the footer to open /terms.","edges":["footer-link","policy-route"]},
+      {"text":"Read about guest checkout, products marked testing and terms that still need approval. No agreement is recorded.","edges":["select-copy","render-article"]}
+    ]},
+    {"id":"inspect-storage","group":"Shop information","title":"Read storage settings without changing them","outcome":"The summary is informational. No optional tracking choice is collected; saving checkout details is a separate option in checkout.","steps":[
+      {"text":"Open Cookies & storage from the footer at /cookies.","edges":["footer-link","policy-route"]},
+      {"text":"The draft and read-only storage summary explain bag and sign-in storage. There is no consent form or clear-storage control here.","edges":["select-copy","render-article"]}
+    ]},
+    {"id":"shipping-help","group":"Shop information","title":"Find help with a damaged delivery","outcome":"The shopper reaches the Contact draft. Reading shipping and returns information did not open a return or promise a refund.","steps":[
+      {"text":"Open /shipping-returns from the footer. The draft says damaged-order remedies and refund timing still need approval.","edges":["footer-link","policy-route","select-copy","render-article"]},
+      {"text":"Choose Contact from Shop information. The contact draft asks for an order reference and a short description, not payment credentials.","edges":["switch-article","policy-route","select-copy","render-article"]}
+    ]},
+    {"id":"contact-by-email","group":"Shop information","title":"Find the shop email address","outcome":"The address is visible even without a configured mail handler. Opening the link does not send an email or create a support case.","steps":[
+      {"text":"Open /contact using the footer link and read what is safe to share.","edges":["footer-link","policy-route","select-copy","render-article"]},
+      {"text":"Choose the email link. The browser hands it to the shopper's mail handler if one is available; they decide whether to send.","edges":["email-handoff"]}
+    ]},
+    {"id":"accessibility-feedback","group":"Shop information","title":"Find how to report an accessibility barrier","outcome":"The page gives a feedback route, not an accessibility certification or a built-in reporting form.","steps":[
+      {"text":"Open /accessibility from the footer.","edges":["footer-link","policy-route"]},
+      {"text":"Read what remains to be verified and what to include when reporting a barrier.","edges":["select-copy","render-article"]},
+      {"text":"The email link uses the same external mail handoff as the other drafts.","edges":["email-handoff"]}
+    ]},
+    {"id":"meet-the-pair","group":"Brand story","title":"Explore the story and switch portraits","outcome":"The story and selected portrait are visible. Selecting a portrait does not save a preference or change the published story.","steps":[
+      {"text":"Open /meet-chase-evie from the brand link when it is shown in the footer.","edges":["footer-link","brand-route"]},
+      {"text":"Choose Meet the pair to jump to the portraits, then select Evie to update the displayed photo and copy.","edges":["meet-pair","show-photo"]}
+    ]},
+    {"id":"portrait-photo-fallback","group":"Brand story","title":"Keep reading when a portrait image fails","outcome":"The broken image is replaced by a fallback. Switching to a different, available portrait image can restore the photo.","steps":[
+      {"text":"Open the brand story and select a portrait.","edges":["brand-route","meet-pair","show-photo"]},
+      {"text":"The image fails to load. The photo component shows Photo unavailable while the portrait description remains readable.","edges":["show-fallback"]},
+      {"text":"Select another portrait with a different, available image. Changing the image source clears the previous failure.","edges":["show-photo"]}
+    ]},
+    {"id":"brand-to-shop","group":"Brand story","title":"Go from the story to the treats","outcome":"The shop section opens. Exploring the story did not add anything to the bag.","steps":[
+      {"text":"Open the brand page and read the story.","edges":["brand-route"]},
+      {"text":"Choose Explore the treats at the end of the story to go to /#shop.","edges":["explore-treats"]}
+    ]},
+    {"id":"missing-page","group":"Missing pages","title":"Open an outdated storefront link","outcome":"The missing-page view is visible with escape links and no retry action. It is not a temporary catalog error.","failure":"recover","steps":[
+      {"text":"Open an obsolete storefront path that matches no named page. Vue Router uses the public catch-all.","edges":["missing-route"]},
+      {"text":"The recovery view shows a visible 404, focuses its heading and offers routes back to the shop or to Contact.","edges":["show-recovery"]}
+    ]},
+    {"id":"missing-back-to-shop","group":"Missing pages","title":"Return to the shop from a missing page","outcome":"The shopper leaves the missing route for the shop. The missing page's noindex metadata is removed on exit.","steps":[
+      {"text":"An unmatched storefront path opens the not-found recovery view.","edges":["missing-route","show-recovery"]},
+      {"text":"Choose Back to treats to navigate to Home at #shop instead of retrying the bad link.","edges":["back-to-treats"]}
+    ]},
+    {"id":"missing-contact","group":"Missing pages","title":"Find the contact page from a broken link","outcome":"The shopper reaches the read-only Contact draft without an automatic case, message or error report.","steps":[
+      {"text":"An unmatched storefront path opens the not-found recovery view.","edges":["missing-route","show-recovery"]},
+      {"text":"Choose Contact us. Vue navigates to the Contact draft.","edges":["contact-from-missing","policy-route","select-copy","render-article"]}
+    ]}
+  ]
+}

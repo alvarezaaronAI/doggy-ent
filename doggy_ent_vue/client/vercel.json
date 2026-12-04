@@ -10,6 +10,7 @@
       "refactor/shared-account-entry": false,
       "release/admin-blueprint-link": false,
       "release/admin-native-blueprint": false,
+      "release/blueprint-complete-coverage": false,
       "dev-main": false
     }
   },

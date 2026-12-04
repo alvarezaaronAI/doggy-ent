@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "admin-access-reporting",
+  "title": "Staff sign-in, workspace and reports",
+  "pages": ["/admin/login", "/admin", "/admin/reports"],
+  "integrations": ["vercel-admin", "railway", "better-auth-admin", "better-auth-dashboard", "postgres"],
+  "nodes": {
+    "gate": {"name":"Staff entry and route guard","kind":"state","file":"client/src/app/router/createApplicationRouter.js","description":"The Admin host is independently protected. The app still checks the staff session before entering a protected page.","desktop":[0,0],"compact":[0,0],"related":["client/src/domains/admin/api/adminSession.api.js","server/src/app/middleware/auth/requireAdminGateway.js"]},
+    "login": {"name":"Admin sign-in","kind":"vue","file":"client/src/domains/admin/views/AdminLoginView.vue","description":"Signs in with shop staff credentials and confirms the persisted session before using a safe workspace return path.","desktop":[1,0],"compact":[1,0],"related":["client/src/domains/admin/validators/adminAuth.validator.js"]},
+    "staff-auth": {"name":"Better Auth staff session","kind":"server","file":"server/src/domains/auth/services/adminAuth.service.js","description":"The staff session and current role/status are checked independently of customer sign-in. Public staff signup is disabled.","desktop":[2,0],"compact":[1,1],"related":["server/src/domains/auth/services/auth.service.js","server/src/app/middleware/auth/requireAdminAuth.js","server/src/domains/auth/services/adminProvision.service.js"]},
+    "dashboard": {"name":"Workspace overview","kind":"vue","file":"client/src/domains/admin/views/AdminDashboardView.vue","description":"Brings together recent operations and links to their individual workspaces.","desktop":[0,1],"compact":[0,2],"related":["client/src/domains/admin/services/admin.api.js"]},
+    "reports": {"name":"Operational reports","kind":"vue","file":"client/src/domains/admin/views/AdminReportsView.vue","description":"Shows stored operational totals, not settled Stripe revenue or paid-out donations.","desktop":[0,2],"compact":[0,3],"related":["client/src/domains/admin/components/AdminMetrics.vue"]},
+    "overview": {"name":"Independent data loads","kind":"state","file":"client/src/domains/admin/composables/useAdminOverview.js","description":"Fetches orders, customers, email, shipping and issues together. A failed request does not erase successful results from other requests.","desktop":[1,2],"compact":[1,3],"related":["client/src/domains/admin/api/adminOrders.api.js","client/src/domains/admin/api/adminCustomers.api.js","client/src/domains/admin/api/adminNotifications.api.js","client/src/domains/admin/api/adminShipments.api.js","client/src/domains/admin/api/adminSupport.api.js"]},
+    "routing": {"name":"Connected data target","kind":"server","file":"server/src/domains/auth/services/adminRouting.service.js","description":"The routing context checks database connectivity using the configured target and reports an environment label, not a connection string.","desktop":[2,1],"compact":[1,2],"related":["client/src/domains/admin/composables/useAdminRouting.js","client/src/domains/admin/api/adminRouting.api.js"]},
+    "database": {"name":"Persisted sessions and activity","kind":"database","file":"server/prisma/schema.prisma","description":"Staff authorization and operational summaries rely on server-side database records. Browsing Reports does not write to them.","desktop":[3,1],"compact":[0,4],"related":["server/src/domains/orders/services/orders.service.js"]},
+    "customer-dashboard": {"name":"Better Auth customer dashboard","kind":"provider","file":"server/src/domains/auth/services/customerAuth.service.js","description":"Customer dashboard integration is optional and configured on the customer auth engine. It is not a source for the Admin Reports page or a staff sign-in dependency.","desktop":[3,2],"compact":[1,4],"related":[]}
+  },
+  "edges": {
+    "sign-in":{"from":"gate","to":"login","kind":"navigation","bend":null},
+    "authenticate":{"from":"login","to":"staff-auth","kind":"flow","bend":null},
+    "session-store":{"from":"staff-auth","to":"database","kind":"storage","bend":null},
+    "session-result":{"from":"staff-auth","to":"login","kind":"return","bend":"parallel"},
+    "return-to-workspace":{"from":"login","to":"dashboard","kind":"navigation","bend":null},
+    "dashboard-read":{"from":"dashboard","to":"overview","kind":"flow","bend":null},
+    "reports-read":{"from":"reports","to":"overview","kind":"flow","bend":null},
+    "load-activity":{"from":"overview","to":"database","kind":"flow","bend":null},
+    "activity-result":{"from":"database","to":"overview","kind":"return","bend":"parallel"},
+    "target-request":{"from":"dashboard","to":"routing","kind":"flow","bend":null},
+    "check-db":{"from":"routing","to":"database","kind":"flow","bend":null},
+    "target-result":{"from":"routing","to":"dashboard","kind":"return","bend":"parallel"},
+    "customer-context":{"from":"customer-dashboard","to":"database","kind":"dependency","bend":"gutter"}
+  },
+  "scenarios": [
+    {"id":"staff-sign-in","group":"Staff access","title":"Sign in and return to the intended workspace","outcome":"The staff session is confirmed and the requested Admin route can open.","steps":[
+      {"text":"After the host access check, an unsigned shop session goes to the app's staff sign-in.","edges":["sign-in"]},
+      {"text":"Better Auth checks credentials and the staff role and status. The app confirms the persisted session before navigating.","edges":["authenticate","session-store","session-result","return-to-workspace"]},
+      {"text":"The workspace loads its recent activity without starting any operation.","edges":["dashboard-read","load-activity","activity-result"]}
+    ]},
+    {"id":"no-staff-session","group":"Staff access","title":"Keep the workspace closed without an active staff session","outcome":"The failed staff session check leaves the workspace closed and existing customer access unchanged.","failure":"staff-auth","steps":[
+      {"text":"The host access check and shop sign-in are separate. The app waits for a valid staff session even after the host admits the browser.","edges":["sign-in","authenticate"]},
+      {"text":"An inactive or unconfirmed staff session does not admit the requested Admin page.","edges":["session-result"]}
+    ]},
+    {"id":"read-report","group":"Reporting","title":"Load orders, customers and delivery totals","outcome":"Reports shows the stored operational figures. It does not reconcile Stripe or contact email and shipping providers.","steps":[
+      {"text":"Reports uses the overview loader to request several protected summaries in parallel.","edges":["reports-read","load-activity"]},
+      {"text":"Stored order, account and delivery activity supply the report. Customer dashboard analytics are separate.","edges":["activity-result","customer-context"]}
+    ]},
+    {"id":"partial-report","group":"Reporting","title":"Keep available figures when one summary fails","outcome":"The failing section is unavailable and remaining successful sections still display.","failure":"overview","steps":[
+      {"text":"The overview loader issues independent requests so one failed response does not prevent others from succeeding.","edges":["reports-read","load-activity"]},
+      {"text":"One result fails. Reports shows the associated warning and keeps fulfilled results.","edges":["activity-result"]}
+    ]},
+    {"id":"check-data-target","group":"Environment","title":"Check which database target the workspace uses","outcome":"The routing display reports a verified target only when the server can confirm it.","steps":[
+      {"text":"The routing control requests protected status. That service checks the configured database connection.","edges":["target-request","check-db"]},
+      {"text":"The workspace receives the verified target or an unverified state, with no connection credential in the response.","edges":["target-result"]}
+    ]}
+  ]
+}
