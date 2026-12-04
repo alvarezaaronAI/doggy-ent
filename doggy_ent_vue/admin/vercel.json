@@ -19,6 +19,7 @@
       "feat/admin-system-blueprint": false,
       "feat/blueprint-coverage-email": false,
       "feat/blueprint-storefront-startup": false,
+      "docs/blueprint-preview-deployment": false,
       "dev-main": false
     }
   },

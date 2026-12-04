@@ -20,13 +20,29 @@ network connections. Normal builds keep their existing Blueprint exclusion.
 Confirmed exact existing Admin project and all-deployments Vercel
 Authentication. The Vercel CLI reports the team is on Hobby; the official
 [Vercel terms](https://vercel.com/legal/terms) restrict Hobby use.
-Holding the commercial Admin Preview upload pending an eligible plan.
-No cloud change was requested on Railway, and no paid change was made.
+The initial upload was held while the scope was clarified. The owner then
+explicitly approved a prelaunch simulation on the existing project without
+upgrading. No commercial storefront or Admin release was authorized.
 
 ## Verification
 
 See [QA run 004](../qa/runs/2026-12-03-004-blueprint-storefront-startup.md).
 All 24 replays passed at 1440 and 390 px with no application API calls.
 At 360 px, the 2D fallback showed the correct red nodes and wires.
-Local review is on loopback only; the temporary listener is bounded to this
-session. No production deploy, account activity, migration or provider test.
+Local review used a temporary loopback listener. No production deploy,
+account activity, migration or provider test.
+
+## Hosted Preview
+
+- Source: merged `dev-main` commit `1f4c973` ([PR #102](https://github.com/alvarezaaronAI/doggy-ent/pull/102)).
+- Built locally with `npm run build:blueprint-preview`; digest matched QA run 004.
+  Vercel dry-run listed seven files (static assets and routing only).
+- Uploaded prebuilt to the existing `doggy-ent-admin` project with
+  `--environment=preview`. [Deployment](https://vercel.com/alvarezaaronais-projects/doggy-ent-admin/9hFcDoef7drhJX4hpxXiPjgooeBG)
+  is Ready with Vercel Authentication and no production URL.
+- [Open Blueprint Preview](https://doggy-ent-admin-98keaqm3k-alvarezaaronais-projects.vercel.app/admin/system-blueprint).
+  A signed-out request redirects. In the signed-in ChatGPT browser, the
+  3D first-visit replay completed and Coverage showed 7 mapped routes.
+- The stable Admin alias still resolves to the previous Ready deployment,
+  `dpl_HPLudehmgUuhJtbLpAHNCVDPdTbd`. No plan upgrade, alias change,
+  auth change, runtime API, database or provider connection.

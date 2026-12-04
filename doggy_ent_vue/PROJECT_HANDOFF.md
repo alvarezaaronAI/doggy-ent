@@ -4,7 +4,9 @@
 
 See the [active checkpoint](docs/work-checkpoints/2026-12-03-blueprint-storefront-startup.md)
 and [QA run 004](docs/qa/runs/2026-12-03-004-blueprint-storefront-startup.md)
-for the Home and Giving maps and the simulation-only Admin Preview.
+for the Home and Giving maps and the verified, protected
+[simulation-only Admin Preview](https://doggy-ent-admin-98keaqm3k-alvarezaaronais-projects.vercel.app/admin/system-blueprint).
+The normal Admin URL and production deployment are unchanged.
 
 ## Blueprint Coverage And Account Email (2026-12-03)
 

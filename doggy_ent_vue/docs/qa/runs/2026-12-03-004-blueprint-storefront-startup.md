@@ -10,7 +10,7 @@ The release agent checked the existing Vercel project and protection.
 | Home startup, catalog, Giving order | Pass | 106 scoped client and 17 scoped server tests on the baseline; source inspection and new map contract cases. No live catalog request. |
 | Simulate, inspect, orbit and browse coverage | Pass | Chromium 156, 1440 and 390 px; all 24 scenarios completed or stopped across both sizes. Reduced-motion steps, 3D rendering, orbit, red failure nodes, exact file paths, and map selection from coverage. At 360 px with WebGL disabled, both startup errors still highlight the right widget and wire. No overlap or application API calls. |
 | Isolated build boundaries | Pass | Preview build contains only HTML, JS, CSS, SVG and static routing; CSP denies runtime connections and local `/api/products` returns 404. Normal Admin and storefront builds pass and do not contain Blueprint. |
-| Hosted protection and render | Blocked | Vercel Authentication settings confirmed for the existing project. No upload: the owning team is on Hobby and the Preview is for store operations. No eligibility upgrade approved. |
+| Hosted protection and render (initial) | Blocked | Upload held while intended use and hosting plan were clarified. See hosted follow-up below. |
 | Live incident reporting, real devices, orders and providers | Not run | Static Preview cannot read incident history. No test or production data, provider activity or API traffic was needed. |
 
 Commands: focused Blueprint Vitest suite (66 passed); `npm test` in client
@@ -20,6 +20,15 @@ Standalone browser initial checks hit an ambiguous test locator and a missing
 favicon; the retest used the role-specific locator and a bundled local favicon.
 No server or Prisma code changed. Bundle SHA-256 over sorted paths and
 contents: `4c6d1a934bc79e96a708b3daec7ac593e88df45e48bd4ca72f845fbbb5cb4dd0`.
+
+## Hosted Follow-Up
+
+After owner approval for a prelaunch simulation, deployed the same artifact
+digest from merged `dev-main` `1f4c973`. Signed-out redirect and signed-in
+3D playback and Coverage passed. The production Admin alias target was
+unchanged. This was a hosted smoke test, not a rerun of every browser scenario
+or a production/provider test. See the
+[checkpoint](../../work-checkpoints/2026-12-03-blueprint-storefront-startup.md#hosted-preview).
 
 ## Findings And Handoff
 

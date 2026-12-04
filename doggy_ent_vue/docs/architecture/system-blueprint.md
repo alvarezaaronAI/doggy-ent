@@ -63,11 +63,12 @@ has no functions, API rewrites, or environment file access and sets
 `connect-src 'none'`. Normal storefront and Admin builds still reject
 Blueprint modules. The Preview is separate from the normal Admin CMS.
 
-Before hosted upload, verify the exact existing Admin project allows this
-business use, Vercel Authentication protects all deployments, and Preview
-has no production aliases or provider access. Do not change plan, protection,
-aliases, or production. On 2026-12-03 the existing team was on Hobby, so
-only a local simulation preview was served.
+The owner approved the first hosted Preview strictly as a prelaunch
+simulation on the existing protected Admin project, not as the Admin CMS.
+See the [deployment checkpoint](../work-checkpoints/2026-12-03-blueprint-storefront-startup.md#hosted-preview).
+For later uploads, verify the plan for the intended use. Preserve Vercel
+Authentication and keep Preview off production aliases, provider access
+and customer data. Do not change project protection or the hosting plan.
 
 ## Versioned Contract
 
