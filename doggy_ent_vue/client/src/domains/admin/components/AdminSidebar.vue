@@ -1,6 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import {
   ADMIN_NAVIGATION,
   isAdminNavActive,
@@ -38,17 +38,22 @@ watch(
         >
           {{ group.label }}
         </p>
-        <RouterLink
+        <component
           v-for="item in group.items"
-          :key="item.to"
-          :to="item.to"
+          :is="item.href ? 'a' : RouterLink"
+          :key="item.to || item.href"
+          v-bind="item.href
+            ? { href: item.href, target: '_blank', rel: 'noopener noreferrer' }
+            : { to: item.to }"
           class="admin-nav-link"
           :class="{ 'admin-nav-active': isAdminNavActive(route.path, item) }"
           :aria-current="
             isAdminNavActive(route.path, item) ? 'page' : undefined
           "
-          ><AdminIcon :name="item.icon" />{{ item.label }}</RouterLink
         >
+          <AdminIcon :name="item.icon" />{{ item.label }}
+          <span v-if="item.href" class="sr-only">(opens in a new tab)</span>
+        </component>
       </section>
     </nav>
   </aside>
