@@ -4,7 +4,7 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, watch }
 import AdminPageHeader from '../components/AdminPageHeader.vue'
 import BlueprintCanvas from './BlueprintCanvas.vue'
 import BlueprintInspector from './BlueprintInspector.vue'
-import { maps } from './blueprintMaps.js'
+import { mapGroups, maps } from './blueprintMaps.js'
 import { useBlueprintIncidents } from './useBlueprintIncidents'
 import { useBlueprintPlayback } from './useBlueprintPlayback'
 
@@ -105,7 +105,9 @@ onBeforeUnmount(() => clearInterval(refreshTimer))
           id="blueprint-map" ref="mapSelector" v-model="mapId"
           class="min-h-11 w-full rounded-md border border-[#50695e] bg-[#22342d] px-2 text-sm text-[#eff5f1] sm:max-w-sm"
         >
-          <option v-for="item in maps" :key="item.id" :value="item.id">{{ item.title }}</option>
+          <optgroup v-for="[name, options] in mapGroups" :key="name" :label="name">
+            <option v-for="item in options" :key="item.id" :value="item.id">{{ item.title }}</option>
+          </optgroup>
         </select>
       </div>
       <section v-if="!monitoring" aria-label="Simulation library" class="flex flex-wrap items-end gap-2 px-3 py-3 sm:px-5">

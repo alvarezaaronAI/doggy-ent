@@ -7,11 +7,12 @@ import map from '../../../src/domains/admin/blueprint/data/storefront-to-order.j
 import account from '../../../src/domains/admin/blueprint/data/account-verification.json'
 import startup from '../../../src/domains/admin/blueprint/data/storefront-startup.json'
 import giving from '../../../src/domains/admin/blueprint/data/giving-campaign.json'
+import { maps } from '../../../src/domains/admin/blueprint/blueprintMaps.js'
 import schema from '../../../src/domains/admin/blueprint/data/blueprint.schema.json'
 import { getBlueprintLayout, pointOnBlueprintPath, projectBlueprintPoint, viewAngles } from '../../../src/domains/admin/blueprint/blueprintGeometry.js'
 import { useBlueprintIncidents } from '../../../src/domains/admin/blueprint/useBlueprintIncidents.js'
 
-describe.each([map, account, startup, giving])('versioned blueprint: $id', blueprint => {
+describe.each(maps)('versioned blueprint: $id', blueprint => {
   it('validates nodes and scenario fields against JSON Schema 2020-12', () => {
     const validate = new Ajv2020({ allErrors: true }).compile(schema)
     expect(validate(blueprint), JSON.stringify(validate.errors)).toBe(true)

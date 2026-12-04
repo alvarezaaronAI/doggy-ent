@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "admin-orders",
+  "title": "Admin orders and payment reconciliation",
+  "pages": ["/admin/orders", "/admin/orders/:orderId"],
+  "integrations": ["stripe", "postgres", "railway", "vercel-admin"],
+  "nodes": {
+    "list": {"name":"Orders workspace","kind":"vue","file":"client/src/domains/admin/views/AdminOrdersView.vue","description":"Staff open the protected table and filter fetched records or review payment recovery. Displayed order status is distinct from a Stripe payment outcome.","desktop":[0,0],"compact":[0,0],"related":["client/src/domains/admin/composables/useAdminOrders.js","client/src/domains/admin/api/adminOrders.api.js"]},
+    "detail": {"name":"Order detail","kind":"vue","file":"client/src/domains/admin/views/AdminOrderDetailView.vue","description":"Displays one order, shipment and history. Payment sync controls depend on the deployed backend and the order's eligibility.","desktop":[1,0],"compact":[1,0],"related":["client/src/domains/admin/composables/useAdminOrderDetail.js"]},
+    "orders": {"name":"Staff order API","kind":"server","file":"server/src/domains/orders/services/orders.service.js","description":"The protected API reads order data and validates changes to fulfillment. A fulfillment update does not by itself send an email or perform a Stripe refund.","desktop":[2,0],"compact":[1,1],"related":["server/src/domains/orders/routes/orders.routes.js","server/src/domains/orders/controllers/orders.controller.js","server/src/domains/orders/repositories/orders.repository.js"]},
+    "records": {"name":"Order records and history","kind":"database","file":"server/prisma/schema.prisma","description":"The repository reads or writes the order and its operational history. Financial reconciliation snapshots are separate from fulfillment status.","desktop":[3,0],"compact":[0,1],"related":["server/src/domains/orders/mappers/orders.mapper.js"]},
+    "recovery": {"name":"Payment recovery cases","kind":"server","file":"server/src/domains/payments/routes/adminPayments.routes.js","description":"Shows bounded recovery cases when recovery is enabled. Listing cases does not retry a charge.","desktop":[0,1],"compact":[0,2],"related":["client/src/domains/admin/api/adminPaymentRecovery.api.js","server/src/domains/checkout/repositories/checkoutAttempt.repository.js","server/src/domains/checkout/services/checkoutRecoveryWorker.service.js"]},
+    "reconcile": {"name":"Read and sync Stripe status","kind":"server","file":"server/src/domains/payments/services/stripeOrderFinancial.service.js","description":"The separately gated Sandbox reconciliation checks the configured Stripe account and payment linkage, reads financial status, and saves a verified snapshot. This Blueprint release does not activate sync.","desktop":[1,1],"compact":[1,2],"related":["server/src/domains/payments/controllers/stripeOrderFinancial.controller.js","server/src/domains/payments/repositories/stripeOrderFinancial.repository.js","server/src/domains/payments/services/paymentEnvironment.service.js"]},
+    "stripe": {"name":"Stripe Sandbox","kind":"provider","file":"server/src/domains/payments/services/stripe.payment.js","description":"The modeled reconciliation reads payment and refund records for the linked test payment. It never creates a refund or changes fulfillment.","desktop":[2,1],"compact":[1,3],"related":[]},
+    "event": {"name":"Sandbox event intake","kind":"server","file":"server/src/domains/payments/controllers/stripeOrderFinancial.controller.js","description":"When explicitly configured, the endpoint verifies the provider signature and Sandbox mode. A refund event for an order not committed yet gets a retryable response.","desktop":[0,2],"compact":[0,3],"related":[]}
+  },
+  "edges": {
+    "open": {"from":"list","to":"detail","kind":"navigation","bend":null},
+    "orders": {"from":"list","to":"orders","kind":"flow","bend":"gutter"},
+    "load": {"from":"detail","to":"orders","kind":"flow","bend":null},
+    "db": {"from":"orders","to":"records","kind":"flow","bend":null},
+    "read": {"from":"records","to":"orders","kind":"return","bend":"parallel"},
+    "show": {"from":"orders","to":"detail","kind":"return","bend":"parallel"},
+    "list-result": {"from":"orders","to":"list","kind":"return","bend":"between"},
+    "review": {"from":"list","to":"recovery","kind":"flow","bend":null},
+    "review-result": {"from":"recovery","to":"list","kind":"return","bend":"parallel"},
+    "event": {"from":"event","to":"reconcile","kind":"flow","bend":null},
+    "sync": {"from":"detail","to":"reconcile","kind":"flow","bend":null},
+    "check-stripe": {"from":"reconcile","to":"stripe","kind":"provider","bend":null},
+    "stripe-response": {"from":"stripe","to":"reconcile","kind":"return","bend":"parallel"},
+    "save-snapshot": {"from":"reconcile","to":"records","kind":"storage","bend":"gutter"}
+  },
+  "scenarios": [
+    {"id":"open-order","group":"Orders","title":"Filter orders and open a record","outcome":"The order and its related history are visible to staff. Nothing was modified.","steps":[
+      {"text":"Staff request the protected Orders list and the API reads stored orders.","edges":["orders","db","read","list-result"]},
+      {"text":"Staff choose an order, then the detail screen reads its record and history.","edges":["open","load","db","read","show"]}
+    ]},
+    {"id":"fulfillment-update","group":"Orders","title":"Record a fulfillment status change","outcome":"The new status and history are visible. This is not a refund and does not send a message.","steps":[
+      {"text":"Staff submit a fulfillment status and optional note on the order.","edges":["load"]},
+      {"text":"The server validates the transition and saves the order and history.","edges":["db","read"]},
+      {"text":"The order detail shows the saved change.","edges":["show"]}
+    ]},
+    {"id":"review-pending","group":"Payments","title":"Review a paid checkout awaiting order recovery","outcome":"Staff can inspect a pending case when recovery is enabled. Opening the list does not charge or recover anything.","steps":[
+      {"text":"The Orders screen requests protected recovery cases.","edges":["review"]},
+      {"text":"Read-only case information arrives with the configured recovery state.","edges":["review-result"]}
+    ]},
+    {"id":"sandbox-sync","group":"Sandbox reconciliation","title":"Read a Sandbox refund and refresh the order","outcome":"A linked Sandbox payment shows a verified refund snapshot. No refund was issued by this replay.","steps":[
+      {"text":"In a configured Sandbox environment, staff request Sync from Stripe.","edges":["sync"]},
+      {"text":"The service looks up the linked payment and refunds through the configured Sandbox account.","edges":["check-stripe","stripe-response"]},
+      {"text":"The verified financial snapshot is saved and an order reload shows it separately from fulfillment.","edges":["save-snapshot","read","show"]}
+    ]},
+    {"id":"event-before-order","group":"Sandbox reconciliation","title":"Receive a Sandbox refund event before the order is saved","outcome":"The first write is deferred and Stripe can retry. Production settings are unchanged.","failure":"reconcile","steps":[
+      {"text":"When enabled, a verified Sandbox refund event reaches the reconciliation service.","edges":["event"]},
+      {"text":"No matching order exists yet. The handler returns a retryable response instead of inventing an order.","edges":["event"]}
+    ]}
+  ]
+}

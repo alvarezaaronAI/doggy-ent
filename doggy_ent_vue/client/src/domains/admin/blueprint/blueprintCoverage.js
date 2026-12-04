@@ -12,6 +12,7 @@ const pageNames = {
   'account-verify-email': 'Verify email',
   'account-reset-password': 'Reset password',
   'admin-dashboard': 'Admin overview',
+  'admin-not-found': 'Admin page not found',
   'admin-system-blueprint': 'System Blueprint',
 }
 
@@ -51,7 +52,9 @@ export function createBlueprintCoverage({ publicRoutes, adminRoutes, services, m
   }))
   const pages = [...listBlueprintPages(publicRoutes, 'Storefront'), ...listBlueprintPages(adminRoutes, 'Admin')]
   const pagesWithMaps = pages.map(page => ({
-    ...page, maps: maps.filter(map => map.pages.includes(page.path)).map(({ id, title }) => ({ id, title })),
+    ...page,
+    maps: maps.filter(map => map.pages.includes(page.path) && (!map.pageIds || map.pageIds.includes(page.id)))
+      .map(({ id, title }) => ({ id, title })),
   }))
   function markCoverage(row, files) {
     return { ...row, maps: mapFiles.filter(map => files.some(file => map.files.has(file))) }

@@ -5,6 +5,9 @@
 Operations > System Blueprint opens the simulator inside Admin, in the same
 tab. The page inherits the normal staff sign-in. The hosted page is
 simulation-only and does not collect customer events or show live incidents.
+Coverage is searchable by page, source service, or integration. Mapped
+entries open their map in the same workspace. Use the simulation library
+to trace a scenario or its modeled failure without changing operational data.
 
 ## Stripe Payment On An Order (2026-12-02, Sandbox QA)
 

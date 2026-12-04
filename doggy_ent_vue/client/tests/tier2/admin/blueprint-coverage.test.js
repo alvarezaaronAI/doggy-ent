@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { describe, expect, it } from 'vitest'
 import { collectBlueprintServices } from '../../../scripts/sync-blueprint-services.mjs'
-import { adminRoutes } from '../../../src/app/router/admin.routes.js'
+import { adminNotFoundRoute, adminRoutes } from '../../../src/app/router/admin.routes.js'
 import { publicRoutes } from '../../../src/app/router/public.routes.js'
 import { blueprintCatalogue as coverage } from '../../../src/domains/admin/blueprint/blueprintCatalogue.js'
 import { maps } from '../../../src/domains/admin/blueprint/blueprintMaps.js'
@@ -13,8 +13,10 @@ import storefront from '../../../src/domains/admin/blueprint/data/storefront-to-
 
 describe('private Blueprint coverage', () => {
   it('includes every named storefront, account and Admin route with its real path', () => {
-    const router = createRouter({ history: createMemoryHistory(), routes: [...publicRoutes, ...adminRoutes] })
-    const registered = router.getRoutes().filter(route => route.name).map(route => [route.name, route.path]).sort()
+    const registered = [publicRoutes, [...adminRoutes, adminNotFoundRoute]].flatMap(routes =>
+      createRouter({ history: createMemoryHistory(), routes }).getRoutes()
+        .filter(route => route.name).map(route => [route.name, route.path]),
+    ).sort()
     expect(coverage.pages.map(page => [page.id, page.path]).sort()).toEqual(registered)
     expect(new Set(coverage.pages.map(page => page.id)).size).toBe(coverage.pages.length)
     expect(coverage.pages).toEqual(expect.arrayContaining([
@@ -32,22 +34,34 @@ describe('private Blueprint coverage', () => {
   it('links mapped routes to the correct Blueprint without treating coverage as health', () => {
     const pages = new Map(coverage.pages.map(page => [page.id, page.maps.map(map => map.id)]))
     expect(pages.get('account-verify-email')).toEqual([account.id])
-    expect(pages.get('checkout')).toEqual([storefront.id, account.id])
+    expect(pages.get('checkout')).toEqual(expect.arrayContaining([storefront.id, account.id, 'checkout-rules']))
     expect(pages.get('home')).toEqual(['storefront-startup', storefront.id])
     expect(pages.get('campaign-detail')).toEqual(['giving-campaign'])
-    expect(pages.get('account-reset-password')).toEqual([])
+    expect(pages.get('account-reset-password')).toEqual(['account-recovery'])
+    expect(pages.get('admin-not-found')).toEqual(['admin-blueprint-workspace'])
+    expect(pages.get('not-found')).toEqual(['storefront-guide'])
     for (const map of maps) for (const path of map.pages) {
       expect(coverage.pages.some(page => page.path === path), path).toBe(true)
     }
+    for (const map of maps) for (const id of map.pageIds || []) {
+      expect(coverage.pages.some(page => page.id === id && map.pages.includes(page.path)), id).toBe(true)
+    }
   })
 
-  it('validates supported integration references and keeps unwritten maps explicitly unmapped', () => {
+  it('requires every route, service and integration to have a playable map', () => {
+    const playable = new Set(maps.filter(map => map.scenarios.length > 0).map(map => map.id))
+    expect(playable.size).toBe(maps.length)
+    for (const [category, entries] of Object.entries(coverage)) {
+      expect(entries.filter(entry => !entry.maps.some(map => playable.has(map.id))).map(entry => entry.id), category).toEqual([])
+    }
+  })
+
+  it('validates supported integration references', () => {
     const byId = new Map(coverage.integrations.map(row => [row.id, row]))
-    expect(byId.get('resend').maps.map(map => map.id)).toEqual([account.id])
-    expect(byId.get('vercel-customer-gateway').maps.map(map => map.id)).toEqual([account.id])
-    expect(byId.get('shippo').maps).toEqual([])
-    expect(byId.get('better-auth-dashboard').maps).toEqual([])
-    for (const map of maps) for (const id of map.integrations) expect(byId.has(id), id).toBe(true)
+    expect(byId.get('resend').maps.map(map => map.id)).toContain(account.id)
+    expect(byId.get('vercel-customer-gateway').maps.map(map => map.id)).toContain(account.id)
+    expect(byId.get('shippo').maps.map(map => map.id)).toContain('admin-shipping')
+    for (const map of maps) for (const id of map.integrations ?? []) expect(byId.has(id), id).toBe(true)
     for (const { files } of coverage.integrations) for (const file of files) {
       expect(existsSync(resolve(process.cwd(), '..', file)), file).toBe(true)
     }

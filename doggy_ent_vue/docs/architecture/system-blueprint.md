@@ -21,8 +21,9 @@ It distinguishes sender readiness, pending signup, provider acceptance, inbox
 arrival, explicit ownership confirmation, separate sign-in, and the optional
 same-browser checkout return. Six replays include sender unavailability,
 unconfirmed delivery, an expired link, and a generic resend response.
-They do not send emails, create customers, or record incidents. Password
-reset and Better Auth dashboard telemetry are listed but not mapped by it.
+They do not send emails, create customers, or record incidents. Separate
+account recovery and staff access maps cover password reset and the optional
+Better Auth dashboard connection.
 
 The [first-visit and product loading map](../../client/src/domains/admin/blueprint/data/storefront-startup.json)
 starts at the Home route, restores the browser bag, and follows published
@@ -44,6 +45,10 @@ are inventoried from client/server `services/` directories; the Integrations
 category names the current external providers and hosting/data boundaries.
 Click a map name next to a covered entry to open its replay library.
 **Not mapped** means no current map documents the entry, not that it is down.
+The simulation library groups maps into Storefront and checkout, Customer
+account, and Admin. It covers the source inventory, including configuration
+branches that may be disabled or only available in local development or
+Stripe Sandbox. It is not an inventory of live settings or a health check.
 
 For added, renamed, or removed service files, run
 `node client/scripts/sync-blueprint-services.mjs --write` from the application
@@ -83,8 +88,8 @@ and customer data. Do not change project protection or the hosting plan.
 - Source: [storefront-to-order.json](../../client/src/domains/admin/blueprint/data/storefront-to-order.json).
 - Contract: [blueprint.schema.json](../../client/src/domains/admin/blueprint/data/blueprint.schema.json),
   [JSON Schema Draft 2020-12](https://json-schema.org/draft/2020-12).
-- Each map has a version, stable ID, route templates, optional integration
-  IDs, source-file nodes, typed
+- Each map has a version, stable ID, route templates, optional route IDs
+  for disambiguating identical templates, optional integration IDs, source-file nodes, typed
   directed edges and named scenarios. A node can list related files and a
   stable diagnostic key. Layout slots are presentation data for each width.
 - Distinguish imports/dependencies from actual runtime transfers, responses,
@@ -123,10 +128,9 @@ data only until a retention/deletion and access policy is implemented.
 
 ## Roadmap
 
-1. Before 1.0, update the existing route/service inventory and coverage on
-   every PR. Expand to password recovery, account management, catalog
-   management, promos, shipping/Shippo, Admin refunds and operations, and policy/error
-   pages. Treat remaining routes as unmapped; do not fabricate edges.
+1. Keep route/service coverage current on every PR. Document new or changed
+   flows against the actual source and add a replay without making provider
+   calls. Do not mark incomplete coverage as verified behavior.
 2. Add bounded traces at transaction, browser/API, worker and provider
    boundaries. Propagate opaque request/correlation IDs and link authorized
    order or customer records only when support needs them. Centralize capture
@@ -136,5 +140,5 @@ data only until a retention/deletion and access policy is implemented.
    after privacy/consent review and without fingerprinting or a per-person
    activity ledger. Do not reuse support case data as behavioral analytics.
 4. Provision and verify a truly isolated, authenticated hosted dev stack
-   before shipping this there. Deployable Vite builds currently reject
-   Blueprint modules; production data, credentials and providers are off-limits.
+   before exposing any real observations. Hosted Admin Blueprint remains
+   simulation-only; production data, credentials and providers are off-limits.

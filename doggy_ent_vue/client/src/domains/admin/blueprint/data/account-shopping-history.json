@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "account-shopping-history",
+  "title": "Orders, help, wishlist and rewards",
+  "pages": ["/account/orders", "/account/orders/:reference", "/account/help", "/account/rewards", "/account/wishlist"],
+  "pageIds": ["account-orders", "account-order-detail", "account-help", "account-rewards", "account-wishlist"],
+  "nodes": {
+    "nav": {"name":"Account navigation","kind":"vue","file":"client/src/domains/account/components/AccountNav.vue","description":"The account shell links to Orders, Order help, Wishlist and Coming later: Rewards. Protected route admission is covered by the account profile tools map.","desktop":[0,1],"compact":[0,0],"related":["client/src/app/router/public.routes.js","client/src/app/router/createApplicationRouter.js","client/src/domains/account/components/AccountLayout.vue","client/src/domains/account/components/AccountShell.vue"]},
+    "orders": {"name":"Order history","kind":"vue","file":"client/src/domains/account/views/AccountOrdersView.vue","description":"Loads the order list, selects a detail and keeps search, status and month groups in the account view. Load more expands a local slice of the loaded list.","desktop":[1,0],"compact":[0,1],"related":["client/src/domains/account/composables/useAccountOrderHistory.js","client/src/domains/account/utils/orderHistory.js","client/src/domains/account/api/account.api.js"]},
+    "detail": {"name":"Order detail","kind":"vue","file":"client/src/domains/account/components/AccountOrderDetails.vue","description":"Renders the same order snapshot in history and the direct reference page, including saved totals and shipment details when present; it does not purchase or refresh a shipment.","desktop":[2,0],"compact":[0,2],"related":["client/src/domains/account/views/AccountOrderDetailView.vue","client/src/domains/account/composables/useAccountOrders.js","client/src/domains/account/api/account.api.js"]},
+    "order-api": {"name":"Owned orders API","kind":"server","file":"server/src/domains/account/services/account.service.js","description":"Queries session-owned orders plus unlinked guest rows for a matching verified email. A reference outside that scope returns 404. Order details include customer-safe data and issue eligibility.","desktop":[3,0],"compact":[1,1],"related":["server/src/domains/account/routes/account.routes.js","server/src/domains/account/controllers/account.controller.js","server/src/domains/account/repositories/account.repository.js","server/src/domains/orders/mappers/orders.mapper.js","server/src/app/middleware/auth/requireCustomerAuth.js"]},
+    "issue-dialog": {"name":"Order issue dialog","kind":"vue","file":"client/src/domains/account/components/AccountOrderIssueDialog.vue","description":"Opens from an eligible order. Sends the chosen category and description, with optional affected-item text, and shows a case number or a submission error.","desktop":[2,1],"compact":[1,2],"related":["client/src/domains/account/composables/useAccountOrderIssue.js","client/src/domains/account/api/account.api.js"]},
+    "help": {"name":"Order help and case detail","kind":"vue","file":"client/src/domains/account/views/AccountHelpView.vue","description":"Lists current cases. Selecting one sets the case query and loads customer-visible messages and resolution. A general inbox and customer reply editor are not available.","desktop":[1,1],"compact":[0,3],"related":["client/src/domains/account/components/AccountCaseDetail.vue","client/src/domains/account/composables/useAccountHelp.js","client/src/domains/account/api/account.api.js"]},
+    "support-api": {"name":"Owned support cases API","kind":"server","file":"server/src/domains/support/services/support.service.js","description":"Reads cases by session user ID and rechecks order scope, delivery window and category before creating a case. The customer projection hides internal notes and events.","desktop":[3,1],"compact":[1,3],"related":["server/src/domains/support/routes/support.routes.js","server/src/domains/support/controllers/support.controller.js","server/src/domains/support/repositories/support.repository.js","server/src/domains/support/mappers/support.mapper.js","server/src/domains/account/repositories/account.repository.js"]},
+    "wishlist": {"name":"Wishlist page","kind":"vue","file":"client/src/domains/account/views/AccountWishlistView.vue","description":"Matches owned saved IDs to the current public catalog. When a saved item is no longer public, a generic removable row replaces its product card.","desktop":[1,2],"compact":[0,4],"related":["client/src/domains/products/composables/useProducts.js","client/src/domains/campaigns/composables/useStorefrontCampaigns.js","client/src/domains/products/ProductCard/ProductCard.vue"]},
+    "heart": {"name":"Save or remove a treat","kind":"vue","file":"client/src/domains/account/components/WishlistButton.vue","description":"A signed-in shopper can explicitly toggle a real product. A guest must sign in and choose to save afterward; sign-in does not queue or replay the save.","desktop":[1,3],"compact":[0,5],"related":["client/src/domains/products/ProductCard/ProductCard.vue","client/src/domains/products/ProductQuickView/ProductQuickView.vue","client/src/domains/account/composables/useAccountAuth.js"]},
+    "wishlist-state": {"name":"Session-scoped wishlist state","kind":"state","file":"client/src/domains/account/composables/useAccountWishlist.js","description":"Keeps the last confirmed state on failed writes, clears cached entries when identity changes and ignores responses from the previous owner.","desktop":[2,2],"compact":[1,4],"related":["client/src/domains/account/api/accountWishlist.api.js","client/src/domains/account/composables/useAccountAuth.js"]},
+    "wishlist-api": {"name":"Owned wishlist API","kind":"server","file":"server/src/domains/wishlist/services/wishlist.service.js","description":"Uses the session owner for reads and writes. Saves only eligible public products, caps the list and removes only the owner's entry. Returns IDs and saved dates, not copied catalog details.","desktop":[3,2],"compact":[1,5],"related":["server/src/domains/account/routes/account.routes.js","server/src/domains/wishlist/routes/wishlist.routes.js","server/src/domains/wishlist/controllers/wishlist.controller.js","server/src/domains/wishlist/repositories/wishlist.repository.js","server/src/domains/wishlist/mappers/wishlist.mapper.js","server/prisma/schema.prisma"]},
+    "rewards": {"name":"Rewards information","kind":"vue","file":"client/src/domains/account/views/AccountFutureView.vue","description":"The protected page describes future rewards, points history and referrals. It has no balance, earning, grant, referral or redemption workflow.","desktop":[0,2],"compact":[1,0],"related":["client/src/app/router/public.routes.js","client/src/domains/account/utils/accountNavigation.js"]}
+  },
+  "edges": {
+    "open-orders": {"from":"nav","to":"orders","kind":"navigation","bend":null},
+    "open-help": {"from":"nav","to":"help","kind":"navigation","bend":null},
+    "open-wishlist": {"from":"nav","to":"wishlist","kind":"navigation","bend":"low"},
+    "open-rewards": {"from":"nav","to":"rewards","kind":"navigation","bend":null},
+    "list-orders": {"from":"orders","to":"order-api","kind":"flow","bend":"high"},
+    "orders-result": {"from":"order-api","to":"orders","kind":"return","bend":"high"},
+    "select-detail": {"from":"orders","to":"detail","kind":"flow","bend":null},
+    "get-detail": {"from":"detail","to":"order-api","kind":"flow","bend":null},
+    "detail-result": {"from":"order-api","to":"detail","kind":"return","bend":"parallel"},
+    "back-to-orders": {"from":"detail","to":"orders","kind":"navigation","bend":"parallel"},
+    "open-issue-dialog": {"from":"detail","to":"issue-dialog","kind":"flow","bend":null},
+    "submit-issue": {"from":"issue-dialog","to":"support-api","kind":"flow","bend":null},
+    "issue-result": {"from":"support-api","to":"issue-dialog","kind":"return","bend":"parallel"},
+    "append-issue": {"from":"issue-dialog","to":"detail","kind":"return","bend":"parallel"},
+    "case-link": {"from":"detail","to":"help","kind":"navigation","bend":"low"},
+    "get-cases": {"from":"help","to":"support-api","kind":"flow","bend":"low"},
+    "case-result": {"from":"support-api","to":"help","kind":"return","bend":"parallel"},
+    "wishlist-load": {"from":"wishlist","to":"wishlist-state","kind":"flow","bend":null},
+    "wishlist-update": {"from":"wishlist-state","to":"wishlist","kind":"return","bend":"parallel"},
+    "toggle-heart": {"from":"heart","to":"wishlist-state","kind":"flow","bend":null},
+    "heart-result": {"from":"wishlist-state","to":"heart","kind":"return","bend":"parallel"},
+    "wishlist-request": {"from":"wishlist-state","to":"wishlist-api","kind":"flow","bend":null},
+    "wishlist-response": {"from":"wishlist-api","to":"wishlist-state","kind":"return","bend":"parallel"}
+  },
+  "scenarios": [
+    {"id":"browse-order-history","group":"Orders","title":"Browse and select a past order","outcome":"The selected order shows saved amounts and available fulfillment details. Filtering and Load more do not request another page from the server.","steps":[
+      {"text":"Open Orders. The API returns matching session-owned orders and any unlinked guest orders matched by verified email.","edges":["open-orders","list-orders","orders-result"]},
+      {"text":"The most recent visible order is selected initially. Choose a different month or order; the browser requests that selected detail separately.","edges":["select-detail","get-detail","detail-result"]}
+    ]},
+    {"id":"open-order-reference","group":"Orders","title":"Open a direct order reference","outcome":"The reference page shows the saved order snapshot and provides a route back to All orders. Reviews and one-click reordering remain future features.","steps":[
+      {"text":"Open the direct order URL. The reference lookup requires the session owner's order or an unlinked order matched by the verified email; a friendly reference alone grants no access.","edges":["get-detail","detail-result"]},
+      {"text":"All orders returns to the history and its existing list or loads it if necessary.","edges":["back-to-orders"]}
+    ]},
+    {"id":"order-reference-not-found","group":"Orders","title":"Recover from an inaccessible order reference","outcome":"No order details are disclosed. The shopper can return to All orders to select an order actually visible to this account.","steps":[
+      {"text":"An order reference from another account gets the same not-found response as a missing order. The direct page offers Try again but does not display a snapshot.","edges":["get-detail","detail-result"]},
+      {"text":"Return to All orders, load the owned list and select a valid order instead.","edges":["back-to-orders","list-orders","orders-result","select-detail","get-detail","detail-result"]}
+    ]},
+    {"id":"create-order-case","group":"Order help","title":"Submit a tracking question from an eligible order","outcome":"The case number appears in the dialog and the case is available under Order help. Creating it does not send a support email.","steps":[
+      {"text":"The order response permits pre-delivery help. Open the dialog and choose an available tracking category.","edges":["get-detail","detail-result","open-issue-dialog"]},
+      {"text":"Submit a description. The support service rechecks ownership and eligibility and records the case, its first message and event.","edges":["submit-issue","issue-result","append-issue"]},
+      {"text":"Follow the appended case link to Order help. The case query requests the owner-scoped detail.","edges":["case-link","get-cases","case-result"]}
+    ]},
+    {"id":"recover-support-submission","group":"Order help","title":"Correct a description that is too short","outcome":"The dialog shows the server's request for more detail and can be resubmitted after correction.","steps":[
+      {"text":"An eligible shopper selects a permitted category and enters a nonempty description under ten characters with no item selected. The server rejects it before creating the case.","edges":["open-issue-dialog","submit-issue","issue-result"]},
+      {"text":"Add enough detail and submit again. The case is now created and appended to the order's case links.","edges":["submit-issue","issue-result","append-issue"]}
+    ]},
+    {"id":"closed-dispute-window","group":"Order help","title":"Read existing help after the delivery window closes","outcome":"The order gives the reason and links to Order help; no new-case button or submission is offered for that order.","steps":[
+      {"text":"Open a delivered order past its seven-day window. The order response marks support creation unavailable and the details show why.","edges":["get-detail","detail-result"]},
+      {"text":"Follow View Order help or an existing case link. The case history remains readable within the account.","edges":["case-link","get-cases","case-result"]}
+    ]},
+    {"id":"read-case-resolution","group":"Order help","title":"Read an existing resolution without replying","outcome":"Only customer-visible case messages and resolution are shown. There is no customer reply form or general message center.","steps":[
+      {"text":"Open Order help and load the signed-in customer's cases.","edges":["open-help","get-cases","case-result"]},
+      {"text":"Choose View resolution. The case query requests detail using both the session owner and the case number; internal notes are not returned.","edges":["get-cases","case-result"]}
+    ]},
+    {"id":"deny-foreign-case","group":"Order help","title":"Reject a case number from a different account","outcome":"The case detail stays hidden while the owned list remains available for selecting a different case.","failure":"help","steps":[
+      {"text":"Open a help URL with a case number. The page loads the account case list and requests the referenced detail.","edges":["open-help","get-cases"]},
+      {"text":"The session owner and requested case number do not match. The API returns not found and the page shows a detail error, not someone else's messages.","edges":["case-result"]}
+    ]},
+    {"id":"save-wishlist-product","group":"Wishlist","title":"Save a treat and find it in your wishlist","outcome":"The treat is persisted for this account without reserving stock, locking a price or granting marketing permission.","steps":[
+      {"text":"The signed-in shopper chooses a product heart. The wishlist store uses the current owner and sends a PUT after the initial list is available.","edges":["toggle-heart","wishlist-request","wishlist-response","heart-result"]},
+      {"text":"Open Wishlist. The page shows the saved entry with its current public catalog details; Refresh can reread the owned list.","edges":["open-wishlist","wishlist-load","wishlist-request","wishlist-response","wishlist-update"]}
+    ]},
+    {"id":"retry-wishlist-save","group":"Wishlist","title":"Retry a failed wishlist change","outcome":"The heart keeps its last confirmed state after failure. A deliberate second click updates it only after the server confirms.","steps":[
+      {"text":"The wishlist write fails temporarily. The heart shows an error and the store does not apply an unconfirmed change.","edges":["toggle-heart","wishlist-request","wishlist-response","heart-result"]},
+      {"text":"Click the heart again. When the write succeeds, the store updates the entry and the heart reflects the new state.","edges":["toggle-heart","wishlist-request","wishlist-response","heart-result"]}
+    ]},
+    {"id":"remove-unavailable-wishlist-item","group":"Wishlist","title":"Remove a saved treat no longer in the public catalog","outcome":"The placeholder disappears after the owner-scoped removal. No private catalog details or inventory changes are involved.","steps":[
+      {"text":"The owned list loads, but a saved ID has no match in the current public catalog. Show the generic unavailable row, not hidden product details.","edges":["open-wishlist","wishlist-load","wishlist-request","wishlist-response","wishlist-update"]},
+      {"text":"Choose Remove from wishlist. The API deletes only the current owner's saved association and the page reflects that confirmation.","edges":["wishlist-load","wishlist-request","wishlist-response","wishlist-update"]}
+    ]},
+    {"id":"read-rewards-preview","group":"Rewards","title":"Open Rewards and see what is planned","outcome":"The page is informational, with no live points, balance, birthday offer, referral or redemption action.","steps":[
+      {"text":"Choose Rewards under Coming later. After normal account route admission, the page describes future rewards and offers a link back to shop.","edges":["open-rewards"]}
+    ]}
+  ]
+}
