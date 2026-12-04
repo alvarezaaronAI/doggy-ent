@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import {
   ADMIN_NAVIGATION,
+  SYSTEM_BLUEPRINT_PREVIEW_URL,
   isAdminNavActive,
 } from '../../../src/domains/admin/constants/adminNavigation.constants'
 import { useAdminActivity } from '../../../src/domains/admin/composables/useAdminActivity'
@@ -30,12 +31,15 @@ const { useAdminProducts } =
 
 beforeEach(() => vi.clearAllMocks())
 describe('calm admin workspace', () => {
-  it('retains the base navigation and shows Blueprint only in development', () => {
+  it('retains base navigation and lists Blueprint under Operations', () => {
     const items = ADMIN_NAVIGATION.flatMap((group) => group.items)
-    const blueprint = items.filter(item => item.to === '/admin/system-blueprint')
-    expect(items).toHaveLength(13 + Number(import.meta.env.DEV))
-    expect(new Set(items.map((item) => item.to)).size).toBe(items.length)
-    expect(blueprint).toHaveLength(Number(import.meta.env.DEV))
+    const operations = ADMIN_NAVIGATION.find(group => group.label === 'Operations')
+    expect(items).toHaveLength(14)
+    expect(new Set(items.map((item) => item.to || item.href)).size).toBe(items.length)
+    expect(operations.items.find(item => item.label === 'System Blueprint')).toMatchObject(
+      import.meta.env.DEV ? { to: '/admin/system-blueprint' } : { href: SYSTEM_BLUEPRINT_PREVIEW_URL },
+    )
+    expect(isAdminNavActive('/admin', { href: SYSTEM_BLUEPRINT_PREVIEW_URL })).toBe(false)
     expect(items.find((item) => item.to === '/admin/email-templates')).toBeTruthy()
     expect(items.find((item) => item.to === '/admin/website')).toBeTruthy()
     expect(

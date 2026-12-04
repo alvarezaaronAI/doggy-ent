@@ -1,12 +1,19 @@
 # Doggy Ent Project Handoff
 
+## Admin Blueprint Navigation (2026-12-03)
+
+The live Admin Operations menu links to the protected simulation-only Blueprint.
+Local Vite development retains its local route.
+See the [release checkpoint](docs/work-checkpoints/2026-12-03-admin-blueprint-navigation.md)
+for source and deployment verification. No real-data tracking is enabled.
+
 ## Blueprint Storefront Startup (2026-12-03)
 
 See the [active checkpoint](docs/work-checkpoints/2026-12-03-blueprint-storefront-startup.md)
 and [QA run 004](docs/qa/runs/2026-12-03-004-blueprint-storefront-startup.md)
 for the Home and Giving maps and the verified, protected
 [simulation-only Admin Preview](https://doggy-ent-admin-98keaqm3k-alvarezaaronais-projects.vercel.app/admin/system-blueprint).
-The normal Admin URL and production deployment are unchanged.
+This earlier Preview release did not change the live Admin deployment.
 
 ## Blueprint Coverage And Account Email (2026-12-03)
 

@@ -1,5 +1,11 @@
 # Admin Experience Requirements
 
+## System Blueprint
+
+Operations > System Blueprint opens the protected simulation-only preview in a
+new tab in deployed Admin. Local development retains its in-app Blueprint
+route. No customer events are collected by the hosted simulator.
+
 ## Stripe Payment On An Order (2026-12-02, Sandbox QA)
 
 Show verified payment status, captured, settled refunded, pending refund, and

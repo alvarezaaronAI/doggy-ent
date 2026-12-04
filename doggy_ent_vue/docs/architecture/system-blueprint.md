@@ -63,6 +63,11 @@ has no functions, API rewrites, or environment file access and sets
 `connect-src 'none'`. Normal storefront and Admin builds still reject
 Blueprint modules. The Preview is separate from the normal Admin CMS.
 
+The live Admin Operations menu opens the protected Preview in a new tab.
+Local development keeps the regular in-app route. The hosted link does not
+pass the Admin session or expose observed issues. Real-data tracking remains
+a separate rollout.
+
 The owner approved the first hosted Preview strictly as a prelaunch
 simulation on the existing protected Admin project, not as the Admin CMS.
 See the [deployment checkpoint](../work-checkpoints/2026-12-03-blueprint-storefront-startup.md#hosted-preview).
