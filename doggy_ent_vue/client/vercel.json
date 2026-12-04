@@ -8,6 +8,7 @@
       "feat/branded-storefront-domain": false,
       "fix/customer-email-activation": false,
       "refactor/shared-account-entry": false,
+      "release/admin-blueprint-link": false,
       "dev-main": false
     }
   },
