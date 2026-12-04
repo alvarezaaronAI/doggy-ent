@@ -60,13 +60,16 @@ Build Output API v3 package in a new temporary directory. It reuses the
 same Vue maps, 3D scene, and route-derived coverage, but excludes the Admin
 shell, authentication, Observed issues, and live transports. The package
 has no functions, API rewrites, or environment file access and sets
-`connect-src 'none'`. Normal storefront and Admin builds still reject
-Blueprint modules. The Preview is separate from the normal Admin CMS.
+`connect-src 'none'`. The standalone build remains useful for isolated
+review, but it is not required to use the hosted Admin page.
 
-The live Admin Operations menu opens the protected Preview in a new tab.
-Local development keeps the regular in-app route. The hosted link does not
-pass the Admin session or expose observed issues. Real-data tracking remains
-a separate rollout.
+The live Admin Operations menu opens `/admin/system-blueprint` inside the
+staff-authenticated workspace. The dedicated Admin production build uses
+the same simulation-only module aliases as the standalone Preview: built
+coverage metadata and no live incident reader. The storefront and combined
+production builds do not include the Blueprint route or view. Local
+development retains its local incident mode. Real-data tracking remains a
+separate rollout.
 
 The owner approved the first hosted Preview strictly as a prelaunch
 simulation on the existing protected Admin project, not as the Admin CMS.

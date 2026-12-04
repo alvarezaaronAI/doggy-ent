@@ -1,9 +1,15 @@
 # Doggy Ent Project Handoff
 
+## Native Admin Blueprint (2026-12-03)
+
+See the [release checkpoint](docs/work-checkpoints/2026-12-03-admin-native-blueprint.md)
+for [System Blueprint inside the live Admin workspace](https://doggy-ent-admin.vercel.app/admin/system-blueprint).
+No real-data collection is enabled.
+
 ## Admin Blueprint Navigation (2026-12-03)
 
-The live Admin Operations menu links to the protected simulation-only Blueprint.
-Local Vite development retains its local route.
+The first live Admin Operations menu linked to a separate protected Preview.
+The native integration above supersedes that navigation.
 See the [release checkpoint](docs/work-checkpoints/2026-12-03-admin-blueprint-navigation.md)
 for source and deployment verification. No real-data tracking is enabled.
 

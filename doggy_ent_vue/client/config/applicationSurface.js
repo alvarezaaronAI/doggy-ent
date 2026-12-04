@@ -21,7 +21,9 @@ export function inspectSurfaceModules(surface, ids) {
   const normalized = ids.map(id => id.replaceAll('\\', '/'))
   const adminUiModuleCount = normalized.filter(id => id.includes('/src/domains/admin/')).length
   const publicRouteCatalogueIncluded = normalized.some(id => id.includes('/app/router/public.routes.js'))
-  if (normalized.some(id => id.includes('/src/domains/admin/blueprint/') || id.includes('/app/router/admin.private.dev.js'))) {
+  const blueprintUi = normalized.some(id => id.includes('/src/domains/admin/blueprint/') || id.includes('/app/router/admin.private.simulation.js'))
+  const privateBlueprint = normalized.some(id => id.includes('/app/router/admin.private.dev.js') || id.includes('/blueprint/useBlueprintIncidents.js'))
+  if (privateBlueprint || (surface !== 'admin' && blueprintUi)) {
     throw new Error('A deployable build contains private development Blueprint modules.')
   }
   if (surface === 'storefront' && adminUiModuleCount) throw new Error('Storefront build contains administrative UI modules.')

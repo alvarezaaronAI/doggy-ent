@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { applicationSurfacePlugin, inspectSurfaceModules, resolveApplicationSurface, validateAdminStorefrontOrigin } from '../../../config/applicationSurface.js'
 import { getStorefrontHref } from '../../../src/shared/config/applicationSurface.js'
 import { normalizeStorefrontOrigin } from '../../../src/shared/utils/storefrontOrigin.js'
+import { privateAdminRoutes as simulationRoutes } from '../../../src/app/router/admin.private.simulation.js'
 
 describe('explicit application build selection', () => {
   it.each(['production', 'development', 'admin-local', 'test'])('preserves combined compatibility for %s without a configured surface', mode => {
@@ -39,9 +40,15 @@ describe('build artifact isolation, not authorization', () => {
     expect(() => inspectSurfaceModules('admin', [adminModule, publicModule])).toThrow('customer route catalogue')
     expect(inspectSurfaceModules('admin', [adminModule, '/repo/client/src/domains/storefront/Home/HomePageContent.vue'])).toMatchObject({ adminUiModuleCount: 1, publicRouteCatalogueIncluded: false })
   })
-  it.each(['combined', 'storefront', 'admin'])('rejects private Blueprint assets in the %s artifact', surface => {
+  it.each(['combined', 'storefront'])('keeps Blueprint assets out of the %s artifact', surface => {
     expect(() => inspectSurfaceModules(surface, ['/repo/client/src/domains/admin/blueprint/data/storefront-to-order.json'])).toThrow('private development Blueprint')
-    expect(() => inspectSurfaceModules(surface, ['/repo/client/src/app/router/admin.private.dev.js'])).toThrow('private development Blueprint')
+    expect(() => inspectSurfaceModules(surface, ['/repo/client/src/app/router/admin.private.simulation.js'])).toThrow('private development Blueprint')
+  })
+  it('allows simulations but not local incident access in the Admin artifact', () => {
+    expect(simulationRoutes).toEqual([expect.objectContaining({ path: 'system-blueprint', props: { simulationOnly: true } })])
+    expect(() => inspectSurfaceModules('admin', ['/repo/client/src/domains/admin/blueprint/data/storefront-to-order.json'])).not.toThrow()
+    expect(() => inspectSurfaceModules('admin', ['/repo/client/src/app/router/admin.private.dev.js'])).toThrow('private development Blueprint')
+    expect(() => inspectSurfaceModules('admin', ['/repo/client/src/domains/admin/blueprint/useBlueprintIncidents.js'])).toThrow('private development Blueprint')
   })
   it('emits truthful non-secret artifact identity and gives only standalone admin a robots tag', () => {
     for (const surface of ['combined', 'storefront', 'admin']) {
