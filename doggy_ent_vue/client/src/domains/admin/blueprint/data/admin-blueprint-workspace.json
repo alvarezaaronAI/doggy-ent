@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "admin-blueprint-workspace",
+  "title": "Blueprint workspace and Admin recovery",
+  "pages": ["/admin/system-blueprint", "/:pathMatch(.*)*"],
+  "pageIds": ["admin-system-blueprint", "admin-not-found"],
+  "integrations": ["vercel-admin"],
+  "nodes": {
+    "router": {"name":"Admin route selection","kind":"state","file":"client/src/app/router/admin.js","description":"The dedicated Admin router distinguishes existing staff pages from unknown workspace URLs. Blueprint still inherits the normal staff session guard.","desktop":[0,0],"compact":[0,0],"related":["client/src/app/router/admin.routes.js","client/src/app/router/createApplicationRouter.js","client/src/app/router/admin.private.simulation.js"]},
+    "blueprint": {"name":"System Blueprint","kind":"vue","file":"client/src/domains/admin/blueprint/AdminSystemBlueprintView.vue","description":"The Admin simulation view uses authored maps and the built inventory. Hosted mode has no live incident reader.","desktop":[1,0],"compact":[1,0],"related":["client/src/domains/admin/blueprint/blueprintMaps.js","client/src/domains/admin/blueprint/BlueprintCoverage.vue"]},
+    "simulation": {"name":"Replay engine","kind":"state","file":"client/src/domains/admin/blueprint/useBlueprintPlayback.js","description":"Updates only local playback state; it cannot send provider requests or record actual errors.","desktop":[2,0],"compact":[1,1],"related":["client/src/domains/admin/blueprint/BlueprintCanvas.vue","client/src/domains/admin/blueprint/blueprintGeometry.js"]},
+    "not-found": {"name":"Admin page not found","kind":"vue","file":"client/src/domains/admin/views/AdminNotFoundView.vue","description":"An unknown workspace URL renders a dedicated fallback with a link back to Admin. It does not expose an internal tool or verify an Admin session by itself.","desktop":[0,1],"compact":[0,1],"related":["client/src/shared/composables/useRecoveryMetadata.js"]},
+    "local-incidents": {"name":"Local diagnostic capture","kind":"server","file":"server/src/domains/support/services/blueprintDiagnostics.service.js","description":"Local-only optional capture records selected checkout boundary failures in the configured loopback database. This backend is never contacted by the hosted simulation.","desktop":[2,1],"compact":[0,2],"related":["client/src/domains/admin/blueprint/useBlueprintIncidents.js","server/src/shared/services/developmentContext.service.js"]}
+  },
+  "edges": {
+    "enter": {"from":"router","to":"blueprint","kind":"navigation","bend":null},
+    "play": {"from":"blueprint","to":"simulation","kind":"flow","bend":null},
+    "draw": {"from":"simulation","to":"blueprint","kind":"return","bend":"parallel"},
+    "fallback": {"from":"router","to":"not-found","kind":"navigation","bend":null},
+    "back": {"from":"not-found","to":"router","kind":"navigation","bend":"parallel"},
+    "local-only": {"from":"local-incidents","to":"blueprint","kind":"dependency","bend":"gutter"}
+  },
+  "scenarios": [
+    {"id":"safe-replay","group":"Blueprint","title":"Open Blueprint and replay a modeled failure","outcome":"Only the simulation highlight changes. No incident, order or provider request is written.","failure":"simulation","steps":[
+      {"text":"The normal Admin session gate admits this staff member to System Blueprint.","edges":["enter"]},
+      {"text":"The selected fictional replay advances using browser state.","edges":["play"]},
+      {"text":"The graph highlights the modeled failure. This is not a live incident.","edges":["draw"]}
+    ]},
+    {"id":"staff-missing-page","group":"Admin recovery","title":"Recover from an unknown Admin URL","outcome":"Back to workspace routes to Admin, where the normal staff session gate still applies.","steps":[
+      {"text":"The route does not match an existing Admin page. The Admin-specific fallback renders.","edges":["fallback"]},
+      {"text":"The shopper-facing storefront recovery is not used. Back to workspace returns to the Admin router.","edges":["back"]}
+    ]},
+    {"id":"local-observation","group":"Local development only","title":"See why hosted Blueprint has no incident history","outcome":"Hosted Admin stays simulation-only. Local diagnostic mode is a separate, loopback-only workflow.","steps":[
+      {"text":"Local incidents are only available on explicitly enabled development with a verified local database; the dashed relationship is not a hosted network call.","edges":["local-only"]},
+      {"text":"The hosted page uses a simulated trace instead of reading or writing incident history.","edges":["play","draw"]}
+    ]}
+  ]
+}

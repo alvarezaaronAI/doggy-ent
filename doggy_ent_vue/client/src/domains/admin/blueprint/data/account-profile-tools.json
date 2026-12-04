@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "id": "account-profile-tools",
+  "title": "Account overview, profile and pet tools",
+  "pages": ["/account", "/account/profile", "/account/pets", "/account/addresses"],
+  "pageIds": ["account-dashboard", "account-profile", "account-pets", "account-addresses"],
+  "integrations": ["better-auth"],
+  "nodes": {
+    "guard": {"name":"Account route guard","kind":"state","file":"client/src/app/router/createApplicationRouter.js","description":"Checks GET /api/account/profile before opening a private route. Failed or unreadable checks redirect to sign-in with the requested path.","desktop":[0,0],"compact":[0,0],"related":["client/src/app/router/public.routes.js","client/src/domains/account/components/AccountLayout.vue","client/src/shared/api/http.js"]},
+    "signin": {"name":"Customer sign-in","kind":"vue","file":"client/src/domains/account/views/AccountSignInView.vue","description":"Sign-in is outside the protected account layout. After sign-in, the account entry flow can return to the requested safe route.","desktop":[0,1],"compact":[0,1],"related":["client/src/domains/account/composables/useAccountEntry.js","client/src/domains/account/utils/accountNavigation.js"]},
+    "account": {"name":"Owned account API","kind":"server","file":"server/src/domains/account/services/account.service.js","description":"The account router uses the Better Auth customer session, rejects inactive accounts and passes the session user to the controller. Profile and preference writes use that ID, not an owner from the form.","desktop":[3,0],"compact":[1,0],"related":["server/src/domains/auth/services/customerAuth.service.js","server/src/app/middleware/auth/requireCustomerAuth.js","server/src/domains/account/routes/account.routes.js","server/src/domains/account/controllers/account.controller.js","server/src/domains/account/repositories/account.repository.js","server/src/domains/account/validators/account.validator.js"]},
+    "overview": {"name":"Account overview","kind":"vue","file":"client/src/domains/account/views/AccountDashboardView.vue","description":"Shows account essentials, at most two recent orders and open case counts. The pack card independently reads pets and shows up to three active profiles.","desktop":[1,0],"compact":[1,1],"related":["client/src/domains/account/composables/useAccountDashboard.js","client/src/domains/account/components/AccountPackSummary.vue","client/src/domains/account/api/account.api.js"]},
+    "profile": {"name":"Profile summary","kind":"vue","file":"client/src/domains/account/views/AccountProfileView.vue","description":"Shows personal details, email and verification status. Email remains read-only; personal details and communication preferences have separate edit actions.","desktop":[1,1],"compact":[0,2],"related":["client/src/domains/account/composables/useAccountProfileEditor.js","client/src/domains/account/composables/useAccountProfile.js"]},
+    "addresses": {"name":"Default shipping address","kind":"vue","file":"client/src/domains/account/views/AccountAddressesView.vue","description":"Reads the one default shipping address from the profile. A separate billing address and multiple saved addresses are not implemented.","desktop":[1,2],"compact":[0,3],"related":["client/src/domains/account/composables/useAccountProfileEditor.js","client/src/domains/account/api/account.api.js"]},
+    "profile-editor": {"name":"Shared profile editor","kind":"vue","file":"client/src/domains/account/components/AccountProfileEditor.vue","description":"The host reloads the profile before opening the editor. Save merges the edited section into the full replacement payload; an error leaves the editor open.","desktop":[2,1],"compact":[1,2],"related":["client/src/domains/account/composables/useAccountProfileEditor.js","client/src/domains/account/composables/useAccountProfile.js","client/src/domains/account/mappers/accountProfile.mapper.js","client/src/domains/account/api/account.api.js"]},
+    "pets": {"name":"Pet profiles","kind":"vue","file":"client/src/domains/account/views/AccountPetsView.vue","description":"Lists active and archived pets. Archive can be reversed; permanent profile and photo deletion requires a separate privacy confirmation.","desktop":[0,3],"compact":[0,4],"related":["client/src/domains/account/components/AccountPetsSection.vue","client/src/domains/account/components/AccountPetCard.vue","client/src/domains/account/composables/useAccountPets.js","client/src/domains/account/api/accountPets.api.js"]},
+    "pet-editor": {"name":"Pet editor and save","kind":"vue","file":"client/src/domains/account/components/AccountPetEditor.vue","description":"The nickname is required; a birthday is optional and confirmed before its first save. The client saves details first, then performs the requested photo change using the returned pet ID.","desktop":[1,3],"compact":[0,5],"related":["client/src/domains/account/composables/useAccountPets.js","client/src/domains/account/validators/petProfile.validator.js","client/src/domains/account/utils/petPhotoTransport.js"]},
+    "pet-api": {"name":"Owned pet API","kind":"server","file":"server/src/domains/pets/services/pets.service.js","description":"Authenticated pet calls are scoped to the session user. The repository enforces immutable birthdays and the ten-profile limit including archives; missing or foreign pets are not returned.","desktop":[2,3],"compact":[1,4],"related":["server/src/domains/pets/routes/pets.routes.js","server/src/domains/pets/controllers/pets.controller.js","server/src/domains/pets/repositories/pets.repository.js","server/src/domains/pets/validators/pets.validator.js","server/prisma/schema.prisma"]},
+    "photo-transform": {"name":"Private photo validation","kind":"server","file":"server/src/domains/pets/services/petPhoto.service.js","description":"After the pet ownership check, Sharp validates a bounded, non-animated raster, orients and resizes it, strips metadata and returns WebP for private storage.","desktop":[3,3],"compact":[1,5],"related":["server/src/domains/pets/constants/pets.constants.js","server/src/domains/pets/repositories/pets.repository.js"]},
+    "photo-view": {"name":"Private photo display","kind":"vue","file":"client/src/domains/account/components/AccountPetPhoto.vue","description":"Fetches an owned photo with no-store and displays a revocable browser blob URL. An absent or unreadable photo shows an illustration, not a public photo URL.","desktop":[2,2],"compact":[1,3],"related":["client/src/domains/account/api/accountPets.api.js","client/src/domains/account/components/AccountPackSummary.vue","client/src/domains/account/components/AccountPetCard.vue"]}
+  },
+  "edges": {
+    "check-session": {"from":"guard","to":"account","kind":"flow","bend":null},
+    "session-result": {"from":"account","to":"guard","kind":"return","bend":"parallel"},
+    "send-to-signin": {"from":"guard","to":"signin","kind":"navigation","bend":null},
+    "return-to-route": {"from":"signin","to":"guard","kind":"navigation","bend":"parallel"},
+    "open-overview": {"from":"guard","to":"overview","kind":"navigation","bend":null},
+    "load-overview": {"from":"overview","to":"account","kind":"flow","bend":null},
+    "overview-result": {"from":"account","to":"overview","kind":"return","bend":"parallel"},
+    "open-profile": {"from":"overview","to":"profile","kind":"navigation","bend":null},
+    "open-addresses": {"from":"overview","to":"addresses","kind":"navigation","bend":"low"},
+    "open-pets": {"from":"overview","to":"pets","kind":"navigation","bend":"gutter"},
+    "load-pack": {"from":"overview","to":"pet-api","kind":"flow","bend":"high"},
+    "pack-result": {"from":"pet-api","to":"overview","kind":"return","bend":"parallel"},
+    "load-profile": {"from":"profile","to":"account","kind":"flow","bend":"high"},
+    "profile-result": {"from":"account","to":"profile","kind":"return","bend":"parallel"},
+    "load-address": {"from":"addresses","to":"account","kind":"flow","bend":"gutter"},
+    "address-result": {"from":"account","to":"addresses","kind":"return","bend":"gutter"},
+    "edit-profile": {"from":"profile","to":"profile-editor","kind":"flow","bend":null},
+    "edit-address": {"from":"addresses","to":"profile-editor","kind":"flow","bend":"low"},
+    "save-profile": {"from":"profile-editor","to":"account","kind":"flow","bend":null},
+    "save-result": {"from":"account","to":"profile-editor","kind":"return","bend":"parallel"},
+    "refresh-profile-summary": {"from":"profile-editor","to":"profile","kind":"return","bend":"parallel"},
+    "refresh-address-summary": {"from":"profile-editor","to":"addresses","kind":"return","bend":"parallel"},
+    "pet-list-or-action": {"from":"pets","to":"pet-api","kind":"flow","bend":"low"},
+    "pet-page-result": {"from":"pet-api","to":"pets","kind":"return","bend":"parallel"},
+    "edit-pet": {"from":"pets","to":"pet-editor","kind":"flow","bend":null},
+    "save-pet": {"from":"pet-editor","to":"pet-api","kind":"flow","bend":null},
+    "pet-save-result": {"from":"pet-api","to":"pet-editor","kind":"return","bend":"parallel"},
+    "upload-photo": {"from":"pet-editor","to":"pet-api","kind":"flow","bend":"high"},
+    "normalize-photo": {"from":"pet-api","to":"photo-transform","kind":"flow","bend":null},
+    "photo-validation-result": {"from":"photo-transform","to":"pet-api","kind":"return","bend":"parallel"},
+    "show-saved-pet": {"from":"pet-editor","to":"pets","kind":"return","bend":"parallel"},
+    "show-photo": {"from":"pets","to":"photo-view","kind":"flow","bend":"high"},
+    "read-photo": {"from":"photo-view","to":"pet-api","kind":"flow","bend":null},
+    "photo-read-result": {"from":"pet-api","to":"photo-view","kind":"return","bend":"parallel"}
+  },
+  "scenarios": [
+    {"id":"open-account-overview","group":"Overview","title":"Open account essentials and Your pack","outcome":"The overview shows the customer's summary and up to three active pets, with independent loading and retry for the pack card.","steps":[
+      {"text":"The router checks the account profile. The protected endpoint resolves the Better Auth customer session before the overview opens.","edges":["check-session","session-result","open-overview"]},
+      {"text":"GET /api/account returns essentials, recent orders and open help counts for this account. The view shows at most two recent orders.","edges":["load-overview","overview-result"]},
+      {"text":"Your pack separately requests GET /api/account/pets. Archived profiles are excluded from its preview.","edges":["load-pack","pack-result"]}
+    ]},
+    {"id":"account-signin-recovery","group":"Overview","title":"Return to your account after signing in","outcome":"The private page stays closed until a new session passes the route check.","steps":[
+      {"text":"The protected profile check has no valid session. Instead of opening the account, the router sends the shopper to sign-in with the intended route.","edges":["check-session","session-result","send-to-signin"]},
+      {"text":"After a successful sign-in, the shopper returns to the safe requested path. The guard checks the new session again before admitting the page.","edges":["return-to-route","check-session","session-result","open-overview"]}
+    ]},
+    {"id":"overview-retry","group":"Overview","title":"Retry a failed overview load","outcome":"Try again reloads the summary and the pack card can mount once the overview returns.","steps":[
+      {"text":"After admission, the summary request fails and the overview shows Try again.","edges":["open-overview","load-overview","overview-result"]},
+      {"text":"The shopper retries GET /api/account. The summary returns; the pack card then loads separately.","edges":["load-overview","overview-result","load-pack","pack-result"]}
+    ]},
+    {"id":"save-profile-details","group":"Profile","title":"Edit personal details without changing sign-in email","outcome":"The summary reflects the saved personal details. Sign-in email and verification state remain read-only.","steps":[
+      {"text":"Open Profile from the overview. The page reads the account profile and shows the existing sign-in email and verification state.","edges":["open-profile","load-profile","profile-result"]},
+      {"text":"Edit details reloads the record before opening the dialog. Change the phone number; email is not an editable field.","edges":["load-profile","profile-result","edit-profile"]},
+      {"text":"The browser merges the changed section into the full profile payload. The server saves against the session user and returns the updated summary.","edges":["save-profile","save-result","refresh-profile-summary"]}
+    ]},
+    {"id":"save-preferences","group":"Profile","title":"Save a marketing preference","outcome":"Profile reflects the new preference without changing address or personal details or sending an email.","steps":[
+      {"text":"Edit preferences reloads the record and opens the shared editor.","edges":["load-profile","profile-result","edit-profile"]},
+      {"text":"The shopper opts out of marketing. The payload preserves the other sections and the server writes the preference for this account.","edges":["save-profile","save-result","refresh-profile-summary"]}
+    ]},
+    {"id":"retry-address-save","group":"Addresses","title":"Retry saving the default shipping address","outcome":"One default address is shown after a successful save. It can prefill a future checkout; it does not rewrite existing orders.","steps":[
+      {"text":"Open Addresses. Add or edit the one default address after loading the current profile.","edges":["open-addresses","load-address","address-result","edit-address"]},
+      {"text":"The save request fails in this replay. The dialog stays open and retains the entered address.","edges":["save-profile","save-result"]},
+      {"text":"Save again. The updated profile returns, the dialog closes and the address summary updates.","edges":["save-profile","save-result","refresh-address-summary"]}
+    ]},
+    {"id":"save-pet-and-photo","group":"Pets and photos","title":"Add a pet and show its private photo","outcome":"The pet and its normalized photo are visible to the owning account, without a public media-library entry.","steps":[
+      {"text":"Open Pets, load the account's pack and choose Add pet. Enter a nickname and choose an optional photo.","edges":["open-pets","pet-list-or-action","pet-page-result","edit-pet"]},
+      {"text":"The profile saves first. Only once a pet ID returns does the browser upload the photo. The service checks ownership before passing the image to normalization.","edges":["save-pet","pet-save-result","upload-photo","normalize-photo"]},
+      {"text":"The normalized WebP is saved privately. The updated pet returns and the card fetches the photo over the authenticated, no-store endpoint.","edges":["photo-validation-result","pet-save-result","show-saved-pet","show-photo","read-photo","photo-read-result"]}
+    ]},
+    {"id":"recover-pet-photo-save","group":"Pets and photos","title":"Retry a photo that failed after the pet saved","outcome":"The retry updates the existing pet rather than creating another. Cancelling instead would keep the already-saved details.","steps":[
+      {"text":"The new pet profile is saved and returns its ID.","edges":["edit-pet","save-pet","pet-save-result"]},
+      {"text":"Photo processing reports that it is busy. The editor stays open and explains that the profile already saved.","edges":["upload-photo","normalize-photo","photo-validation-result","pet-save-result"]},
+      {"text":"The shopper saves again. The editor uses the returned pet ID for the profile update and retries the photo upload.","edges":["save-pet","pet-save-result","upload-photo","normalize-photo"]},
+      {"text":"This time normalization succeeds and the card requests the private photo.","edges":["photo-validation-result","pet-save-result","show-saved-pet","show-photo","read-photo","photo-read-result"]}
+    ]},
+    {"id":"deny-foreign-pet-photo","group":"Pets and photos","title":"Deny a photo request outside the owning account","outcome":"A valid session for another account does not unlock the image. No private bytes are returned.","failure":"pet-api","steps":[
+      {"text":"The simulated private photo GET uses a pet ID that does not belong to the signed-in customer.","edges":["read-photo"]},
+      {"text":"The owned lookup finds no matching pet and returns not found. If a displayed photo cannot load, its component uses the illustrative fallback.","edges":["photo-read-result"]}
+    ]},
+    {"id":"archive-restore-delete-pet","group":"Pets and photos","title":"Archive, restore, or explicitly remove a pet","outcome":"Archive preserves the pet and counts toward the cap. Confirmed privacy removal deletes the profile and its photo, while limited dated account activity remains.","steps":[
+      {"text":"Archive an active pet. The owner-scoped archive endpoint moves the returned pet to the archived list without deleting the profile.","edges":["pet-list-or-action","pet-page-result"]},
+      {"text":"Restore the same pet. The archive endpoint clears archived status and the profile returns to the active pack.","edges":["pet-list-or-action","pet-page-result"]},
+      {"text":"For permanent removal, use Pet data & privacy and confirm. The owned DELETE removes the pet and cascading photo; the card disappears after the response.","edges":["pet-list-or-action","pet-page-result"]}
+    ]}
+  ]
+}

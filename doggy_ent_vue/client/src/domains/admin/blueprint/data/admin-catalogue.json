@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "id": "admin-catalogue",
+  "title": "Admin products, media and Website",
+  "pages": ["/admin/products", "/admin/website"],
+  "integrations": ["postgres"],
+  "nodes": {
+    "products": {"name":"Products library","kind":"vue","file":"client/src/domains/admin/views/AdminProductsView.vue","description":"Search and group the protected catalogue, including drafts. Product edits and the separate Images workspace each have their own Save.","desktop":[0,0],"compact":[0,0],"related":["client/src/domains/admin/components/AdminProductsTable.vue","client/src/domains/admin/components/AdminProductFormPanel.vue"]},
+    "product-edit": {"name":"Product details and variants","kind":"state","file":"client/src/domains/admin/composables/useAdminProducts.js","description":"Validates and submits the product form. The visual preview is local; a successful save reloads the library.","desktop":[1,0],"compact":[1,0],"related":["client/src/domains/admin/validators/adminProductForm.validator.js","client/src/domains/admin/api/adminProducts.api.js"]},
+    "images": {"name":"Product photo draft","kind":"vue","file":"client/src/domains/admin/components/AdminProductImages.vue","description":"Edit the main image or ordered gallery and describe each extra photo. Save includes the product's original update timestamp.","desktop":[0,1],"compact":[0,1],"related":["client/src/domains/admin/composables/useAdminProductImages.js"]},
+    "product-api": {"name":"Protected product API","kind":"server","file":"server/src/domains/products/routes/products.routes.js","description":"Reads the admin library and saves details/variants or images via separate handlers. Image updates reject stale versions; both write paths check uploaded references.","desktop":[2,0],"compact":[1,1],"related":["server/src/domains/products/controllers/products.controller.js","server/src/domains/products/services/products.service.js","server/src/domains/products/services/productImages.service.js","server/src/domains/products/repositories/productImages.repository.js"]},
+    "image-field": {"name":"Image upload and selection","kind":"vue","file":"client/src/domains/admin/components/AdminImageField.vue","description":"Pick a library image, upload a public asset, or enter a URL. Choosing an image sets the current form field, not the saved product or Website.","desktop":[1,1],"compact":[1,2],"related":["client/src/domains/admin/components/AdminMediaLibrary.vue","client/src/domains/admin/composables/useAdminMedia.js","client/src/domains/admin/api/adminMedia.api.js","client/src/shared/utils/mediaImage.js"]},
+    "media-api": {"name":"Media library API","kind":"server","file":"server/src/domains/media/services/media.service.js","description":"Protected library reads and uploads are separate from public image reads. A valid upload is normalized and stored or deduplicated immediately, returning a stable API-relative URL.","desktop":[2,1],"compact":[0,2],"related":["server/src/domains/media/routes/media.routes.js","server/src/domains/media/repositories/media.repository.js","server/src/domains/media/services/mediaReferences.service.js","server/src/domains/media/utils/normalizeImage.js"]},
+    "db": {"name":"Selected PostgreSQL database","kind":"database","file":"server/prisma/schema.prisma","description":"Stores products and variants, normalized public media bytes, and separate Website draft and published content. An asset in another database cannot satisfy a local image reference.","desktop":[3,1],"compact":[1,3],"related":[]},
+    "website": {"name":"Website visual editor","kind":"vue","file":"client/src/domains/admin/views/AdminWebsiteView.vue","description":"Edit and preview Website content. Save Draft and confirmed Publish are distinct actions; restore published content only replaces the draft in the editor.","desktop":[0,2],"compact":[0,4],"related":["client/src/domains/admin/components/AdminWebsiteCanvas.vue"]},
+    "website-draft": {"name":"Website draft and revision","kind":"state","file":"client/src/domains/admin/composables/useAdminWebsite.js","description":"Tracks unsaved fields and the loaded revision. A rejected write keeps the edit; reloading with unsaved changes requires confirmation to discard them.","desktop":[1,2],"compact":[1,4],"related":["client/src/domains/admin/api/adminWebsite.api.js"]},
+    "website-api": {"name":"Website content API","kind":"server","file":"server/src/domains/storefront/services/storefront.service.js","description":"Validates content and media references, then checks the revision. Publish writes draft and published content together; the public read returns only published content.","desktop":[2,2],"compact":[1,5],"related":["server/src/domains/storefront/routes/storefront.routes.js","server/src/domains/storefront/controllers/storefront.controller.js","server/src/domains/storefront/repositories/storefront.repository.js","server/src/domains/storefront/content/contentValidation.js"]},
+    "public-content": {"name":"Public Website content","kind":"state","file":"client/src/domains/storefront/composables/useStorefrontContent.js","description":"The storefront reads published content or uses the default when none has been published. It does not fetch the admin draft.","desktop":[3,2],"compact":[0,5],"related":[]}
+  },
+  "edges": {
+    "open-product-editor":{"from":"products","to":"product-edit","kind":"flow","bend":null},
+    "product-request":{"from":"product-edit","to":"product-api","kind":"flow","bend":null},
+    "product-response":{"from":"product-api","to":"product-edit","kind":"return","bend":"parallel"},
+    "show-products":{"from":"product-edit","to":"products","kind":"return","bend":"parallel"},
+    "open-images":{"from":"products","to":"images","kind":"flow","bend":null},
+    "choose-image":{"from":"images","to":"image-field","kind":"flow","bend":null},
+    "media-request":{"from":"image-field","to":"media-api","kind":"flow","bend":null},
+    "media-db":{"from":"media-api","to":"db","kind":"storage","bend":null},
+    "media-result":{"from":"db","to":"media-api","kind":"return","bend":"parallel"},
+    "asset-response":{"from":"media-api","to":"image-field","kind":"return","bend":"parallel"},
+    "set-photo":{"from":"image-field","to":"images","kind":"return","bend":"parallel"},
+    "save-photos":{"from":"images","to":"product-api","kind":"flow","bend":"between"},
+    "photo-response":{"from":"product-api","to":"images","kind":"return","bend":"parallel"},
+    "product-db":{"from":"product-api","to":"db","kind":"storage","bend":null},
+    "product-result":{"from":"db","to":"product-api","kind":"return","bend":"parallel"},
+    "close-images":{"from":"images","to":"products","kind":"return","bend":"parallel"},
+    "website-edit":{"from":"website","to":"website-draft","kind":"flow","bend":null},
+    "website-request":{"from":"website-draft","to":"website-api","kind":"flow","bend":null},
+    "website-db":{"from":"website-api","to":"db","kind":"storage","bend":null},
+    "website-result":{"from":"db","to":"website-api","kind":"return","bend":"parallel"},
+    "website-response":{"from":"website-api","to":"website-draft","kind":"return","bend":"parallel"},
+    "show-website":{"from":"website-draft","to":"website","kind":"return","bend":"parallel"},
+    "read-public":{"from":"public-content","to":"website-api","kind":"flow","bend":null},
+    "published-content":{"from":"website-api","to":"public-content","kind":"return","bend":"parallel"}
+  },
+  "scenarios": [
+    {"id":"save-draft-product","group":"Products","title":"Save a draft product and its variants","outcome":"Staff can find the saved product in the admin library. Draft products are excluded from public catalogue reads; Website Publish is unrelated.","steps":[
+      {"text":"Open Products and read the protected library. Search can match a SKU as well as product details.","edges":["open-product-editor","product-request","product-db","product-result","product-response","show-products"]},
+      {"text":"Create a product with Draft status and valid product and variant details. Save submits the validated form.","edges":["open-product-editor","product-request","product-db","product-result","product-response"]},
+      {"text":"The editor closes and reloads the admin library, where the draft is now listed.","edges":["product-request","product-db","product-result","product-response","show-products"]}
+    ]},
+    {"id":"upload-and-save-photos","group":"Products","title":"Upload and save a product gallery photo","outcome":"The public asset exists as soon as upload succeeds. The product references it only after the separate photo Save succeeds.","steps":[
+      {"text":"Open Images and upload a JPEG, PNG or WebP in a gallery field. The protected API normalizes it and stores or reuses the public asset.","edges":["open-images","choose-image","media-request","media-db","media-result"]},
+      {"text":"The stable /api/media/ URL fills the photo draft. Add the description and place the photo in the desired order.","edges":["asset-response","set-photo"]},
+      {"text":"Save sends the main image, ordered gallery and original update timestamp. The server checks asset references and writes the new images.","edges":["save-photos","product-db","product-result","photo-response"]},
+      {"text":"The photo editor closes and the library reloads with the saved product.","edges":["close-images","open-product-editor","product-request","product-db","product-result","product-response","show-products"]}
+    ]},
+    {"id":"recover-stale-photos","group":"Products","title":"Recover from a stale image save","outcome":"A 409 protects the newer product. Reopen Images with a fresh product version and reapply the change; a previously uploaded asset remains in the library.","steps":[
+      {"text":"Choose a library asset for the product. The selection changes the current photo draft only.","edges":["open-images","choose-image","media-request","media-db","media-result","asset-response","set-photo"]},
+      {"text":"Another edit has updated the product. Save fails the timestamp check and the editor keeps the draft.","edges":["save-photos","product-db","product-result","photo-response"]},
+      {"text":"After noting the changes, confirm discard and reload the Products page before reopening Images. Choose the same library asset again against the fresh product.","edges":["close-images","open-product-editor","product-request","product-db","product-result","product-response","show-products","open-images","choose-image","media-request","media-db","media-result","asset-response","set-photo"]}
+    ]},
+    {"id":"website-save-draft","group":"Website","title":"Save a Website draft without publishing","outcome":"The admin draft is stored at a new revision. A public read still returns the previous published content, or defaults if there is none.","steps":[
+      {"text":"Open Website to read the current draft, publication and revision from the selected database.","edges":["website-edit","website-request","website-db","website-result","website-response","show-website"]},
+      {"text":"Change a heading and choose Save Draft. The protected draft endpoint writes the draft only.","edges":["website-edit","website-request","website-db","website-result","website-response","show-website"]},
+      {"text":"A shopper's separate public read never receives the change in the draft.","edges":["read-public","website-db","website-result","published-content"]}
+    ]},
+    {"id":"website-publish","group":"Website","title":"Confirm Publish and read the public result","outcome":"The next successful public content request to this data target can read the new publication. No change to another database is implied.","steps":[
+      {"text":"Review the draft and confirm Publish to the selected database. The publish endpoint revalidates content and checks the revision and referenced media.","edges":["website-edit","website-request"]},
+      {"text":"A single write updates both draft and published content, and the editor acknowledges publication.","edges":["website-db","website-result","website-response","show-website"]},
+      {"text":"A separate storefront request receives the newly published projection.","edges":["read-public","website-db","website-result","published-content"]}
+    ]},
+    {"id":"website-stale-draft","group":"Website","title":"Reload after a Website revision conflict","outcome":"The stale request overwrote neither draft nor publication. The editor has the latest revision; publication has not been retried.","steps":[
+      {"text":"A second editor saves first. Submit a change from the older revision; the server returns 409 and the current unsaved edit remains in the editor.","edges":["website-edit","website-request","website-db","website-result","website-response","show-website"]},
+      {"text":"Note the change, choose Reload and confirm discarding the unsaved edit. The editor loads the latest draft and revision before changes are reapplied.","edges":["website-edit","website-request","website-db","website-result","website-response","show-website"]}
+    ]}
+  ]
+}

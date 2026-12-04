@@ -1,6 +1,18 @@
-import storefrontToOrder from './data/storefront-to-order.json'
-import accountVerification from './data/account-verification.json'
-import storefrontStartup from './data/storefront-startup.json'
-import givingCampaign from './data/giving-campaign.json'
+const manifests = import.meta.glob([
+  './data/*.json',
+  '!./data/blueprint.schema.json',
+  '!./data/service-inventory.json',
+], { eager: true, import: 'default' })
 
-export const maps = [storefrontStartup, storefrontToOrder, accountVerification, givingCampaign]
+const byTitle = (a, b) => a.title.localeCompare(b.title, 'en')
+const group = map => map.id.startsWith('admin-') ? 'Admin'
+  : map.id.startsWith('account-') ? 'Customer account' : 'Storefront and checkout'
+
+const entries = Object.values(manifests)
+const first = entries.find(map => map.id === 'storefront-startup')
+const ordered = [first, ...entries.filter(map => map !== first).sort(byTitle)]
+
+export const mapGroups = ['Storefront and checkout', 'Customer account', 'Admin'].map(
+  label => [label, ordered.filter(map => group(map) === label)],
+)
+export const maps = mapGroups.flatMap(([, maps]) => maps)

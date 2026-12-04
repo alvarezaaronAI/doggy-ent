@@ -1,5 +1,14 @@
 # Doggy Ent Project Handoff
 
+## Blueprint Coverage Completion (2026-12-03)
+
+See the [release checkpoint](docs/work-checkpoints/2026-12-03-blueprint-complete-coverage.md)
+and [QA run](docs/qa/runs/2026-12-03-005-blueprint-complete-coverage.md).
+System Blueprint covers all 44 named routes, 44 service files and 12
+integrations in the current project inventory, with 18 maps and 117
+offline replays. Open it in [the normal live Admin](https://doggy-ent-admin.vercel.app/admin/system-blueprint).
+No live data collection is enabled.
+
 ## Native Admin Blueprint (2026-12-03)
 
 See the [release checkpoint](docs/work-checkpoints/2026-12-03-admin-native-blueprint.md)

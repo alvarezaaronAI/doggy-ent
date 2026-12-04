@@ -1,5 +1,11 @@
 import { privateAdminRoutes } from '@admin-private-routes'
 
+export const adminNotFoundRoute = {
+  path: '/:pathMatch(.*)*',
+  name: 'admin-not-found',
+  component: () => import('../../domains/admin/views/AdminNotFoundView.vue'),
+}
+
 export const adminRoutes = [
   { path: '/admin/login', name: 'admin-login', component: () => import('../../domains/admin/views/AdminLoginView.vue') },
   {

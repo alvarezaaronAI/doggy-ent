@@ -22,7 +22,7 @@ const filtered = computed(() => {
     <header class="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 id="blueprint-coverage-title">Blueprint coverage</h2>
-        <p class="mt-1 text-xs text-emerald-100/75">Map coverage is not a live health check.</p>
+        <p class="mt-1 text-xs text-emerald-100/75">Project source inventory. Not a live health or configuration check.</p>
       </div>
       <div class="flex flex-wrap gap-1.5" role="group" aria-label="Coverage category">
         <button
