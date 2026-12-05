@@ -21,6 +21,7 @@
       "feat/admin-blueprint-link": false,
       "fix/admin-native-blueprint": false,
       "feat/blueprint-complete-coverage": false,
+      "test/website-browser-qa": false,
       "dev-main": false
     }
   },
