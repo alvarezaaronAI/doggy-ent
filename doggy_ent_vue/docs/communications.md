@@ -119,6 +119,14 @@ template management only, never provider sending or receipt configuration.
 
 Existing Orders detail -> Customer email updates provides saved-template selection, actual recipient/order preview, review confirmation and explicit dry/live action. Default is dry run; sample or unsaved templates cannot send. The server rechecks status/tracking/recipient, admin actor and a 15-minute preview fingerprint before delivery. Identical sends are protected by unique delivery reservation and provider idempotency. Customer notification preferences still apply. Old unpreviewed resend returns 410.
 
+For a reviewed built-in payment receipt only, staff can open an external
+draft and copy the plain-text receipt separately. The action expires after
+15 minutes. The shop does not revalidate the external draft at send time.
+Check existing receipt activity before sending so the customer does not
+receive a duplicate. External drafts do not call Resend and are not recorded
+as deliveries. Do not use this workflow for preference-controlled shipping,
+preparation, cancellation, account security or marketing messages.
+
 MOCKED means no email; SENT means provider acceptance, not confirmed inbox delivery. FAILED/pending actions require activity/provider review, not repeated blind Send clicks. Explicit failure reconciliation/retry, email-client rendering certification, bulk marketing, promo audience and support/review template workflows remain future work. See [checkout/order email architecture](architecture/checkout-and-order-email.md).
 
 Order-message HTML and text place campaign giving after the receipt total as a separate thank-you. Giving is business-funded, never another charge or proof of beneficiary payout. Beneficiary names come from saved attribution through the canonical presentation helper; values are escaped before HTML output.

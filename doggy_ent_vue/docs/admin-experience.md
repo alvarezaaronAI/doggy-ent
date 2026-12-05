@@ -4,6 +4,12 @@ Staff sign-in failures update a persistent alert so keyboard and assistive
 technology users can receive the message without losing their place.
 Successful sign-in still returns to the requested protected page.
 
+In an order's customer email composer, the reviewed payment confirmation starter can
+also be prepared in the staff member's mail app. Opening a draft prefills
+the recipient and subject; receipt text is a separate copy action. Neither
+action sends or logs an email. Other order messages use the usual
+reviewed dry-run or live-send actions.
+
 ## System Blueprint
 
 Operations > System Blueprint opens the simulator inside Admin, in the same
