@@ -25,6 +25,7 @@
       "fix/account-recovery-admin-feedback": false,
       "docs/auth-feedback-release-evidence": false,
       "feat/admin-manual-receipt-draft": false,
+      "docs/admin-receipt-draft-release": false,
       "dev-main": false
     }
   },

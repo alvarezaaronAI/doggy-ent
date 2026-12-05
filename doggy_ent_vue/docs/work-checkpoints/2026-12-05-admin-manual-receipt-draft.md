@@ -18,7 +18,19 @@
 - Independent QA caught stale saved-template types, preview expiry and
   strict mailbox handling. The fallback is now limited to the immutable
   built-in receipt and expires after 15 minutes.
-- Admin release candidate source: `8a833319b3d6faff3fed4a277eaa493dece89e5b`.
+- Admin release source: `8a833319b3d6faff3fed4a277eaa493dece89e5b`
+  on `release/admin-manual-receipt-draft`.
   Exact Admin build and isolated desktop/mobile browser checks passed;
   see [QA run 008](../qa/runs/2026-12-05-008-admin-manual-receipt-draft.md).
-- Pending: integration PR, CI and scoped Vercel promotion.
+- [PR #110](https://github.com/alvarezaaronAI/doggy-ent/pull/110) merged
+  into `dev-main` at `20278b482cf4371f3a799748eab83c6ede7c345d`.
+  Client and server Quality passed on the exact PR head. Local primary
+  branches matched their GitHub upstreams; `main` did not change.
+- Promoted Admin deployment `dpl_GSLPZ5TehZ3g9w7dq7nxoX1GerrJ`.
+  The regular Admin alias points to this Ready deployment. Signed-out
+  Orders and Blueprint both return a Vercel sign-in redirect. Read-only
+  authenticated fetch verified the Admin app shell and new Orders bundle.
+  No shared database, provider or deployment protection settings changed.
+- Staff smoke check: open an order in Admin, preview and review the built-in
+  payment confirmation, then expand **Use your mail app**. Native mail
+  client behavior and sending were not exercised on the live site.

@@ -4,8 +4,9 @@
 
 See the [draft recovery checkpoint](docs/work-checkpoints/2026-12-05-admin-manual-receipt-draft.md)
 and [QA run 008](docs/qa/runs/2026-12-05-008-admin-manual-receipt-draft.md).
-The original uncommitted checkout remains untouched; the current Admin
-order composer recovers the reviewed payment receipt fallback only.
+The original uncommitted checkout remains untouched. The reviewed payment
+receipt fallback is live in Admin Orders only, with no provider sends or
+changes to the storefront or API.
 
 ## Auth Feedback Repair And Sandbox Order (2026-12-04)
 
