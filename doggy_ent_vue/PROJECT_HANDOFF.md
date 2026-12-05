@@ -1,5 +1,12 @@
 # Doggy Ent Project Handoff
 
+## Archived Email Draft Review (2026-12-05)
+
+See the [draft recovery checkpoint](docs/work-checkpoints/2026-12-05-admin-manual-receipt-draft.md)
+and [QA run 008](docs/qa/runs/2026-12-05-008-admin-manual-receipt-draft.md).
+The original uncommitted checkout remains untouched; the current Admin
+order composer recovers the reviewed payment receipt fallback only.
+
 ## Auth Feedback Repair And Sandbox Order (2026-12-04)
 
 The password-reset and staff sign-in accessibility fixes are live on their
