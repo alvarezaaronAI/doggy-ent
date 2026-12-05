@@ -23,6 +23,7 @@
       "feat/blueprint-complete-coverage": false,
       "test/website-browser-qa": false,
       "fix/account-recovery-admin-feedback": false,
+      "docs/auth-feedback-release-evidence": false,
       "dev-main": false
     }
   },
