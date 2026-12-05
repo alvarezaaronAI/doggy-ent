@@ -1,5 +1,9 @@
 # Admin Experience Requirements
 
+Staff sign-in failures update a persistent alert so keyboard and assistive
+technology users can receive the message without losing their place.
+Successful sign-in still returns to the requested protected page.
+
 ## System Blueprint
 
 Operations > System Blueprint opens the simulator inside Admin, in the same

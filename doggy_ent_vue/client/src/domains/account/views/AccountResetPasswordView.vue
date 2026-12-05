@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Check, ArrowRight } from '@lucide/vue'
 import AccountShell from '../components/AccountShell.vue'
@@ -11,14 +11,17 @@ import { accountRedirectQuery } from '../utils/accountNavigation.js'
 import { readAccountResetLink } from '../utils/accountResetLink.js'
 const route = useRoute(), router = useRouter()
 const redirectQuery = computed(() => accountRedirectQuery(route.query.redirect))
-const { form, busy, message, complete, validLink, passwordErrors, passwordStates, touchPassword, resetPassword } = useAccountRecovery(readAccountResetLink(route))
+const { form, busy, message, complete, validLink, passwordErrors, passwordStates, touchPassword, resetPassword, setResetLink } = useAccountRecovery(readAccountResetLink(route))
+const resetRoute = route.matched.at(-1)
 const summary = ref(null)
 async function submitForm() { await resetPassword(); await nextTick(); summary.value?.focus() }
-onMounted(() => {
-  if (route.hash || 'token' in route.query || 'error' in route.query) {
-    void router.replace({ path: route.path, query: redirectQuery.value })
-  }
-})
+onMounted(() => watch([() => route.hash, () => route.query.token, () => route.query.error], () => {
+  if (route.matched.at(-1) !== resetRoute) return
+  // The clean URL after replace must not clear the in-memory proof.
+  if (!route.hash && !('token' in route.query) && !('error' in route.query)) return
+  setResetLink(readAccountResetLink(route))
+  void router.replace({ path: route.path, query: redirectQuery.value })
+}, { immediate: true }))
 </script>
 <template>
   <AccountShell :title="complete ? 'You are all set' : 'Choose a new password'" subtitle="Keep your account yours with a unique password." :show-nav="false">

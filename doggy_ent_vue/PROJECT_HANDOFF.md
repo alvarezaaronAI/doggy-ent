@@ -1,5 +1,11 @@
 # Doggy Ent Project Handoff
 
+## Auth Feedback Repair And Sandbox Order (2026-12-04)
+
+Follow the [active release checkpoint](docs/work-checkpoints/2026-12-04-auth-feedback-release.md)
+for the two browser QA repairs, isolated Sandbox checkout and refund, and
+scoped Vercel rollout. Keep unrelated integration changes off production.
+
 ## Website Browser QA Resume (2026-12-04)
 
 Resume the interrupted website QA baseline without changing the live shop.

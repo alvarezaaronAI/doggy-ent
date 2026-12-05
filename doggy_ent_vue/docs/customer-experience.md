@@ -1,5 +1,12 @@
 # Customer Experience Requirements
 
+## Password Reset Links
+
+A reset link opens the form in a fresh tab or an already-open reset tab.
+Keep reset proof only in memory, replace the visible URL with the safe
+return destination, and clear the old password draft when a new link
+arrives. Better Auth still owns expiry, single use, and session revocation.
+
 ## Shared Sign-In and Signup
 
 Use the same customer account form in the centered Account page and the checkout
