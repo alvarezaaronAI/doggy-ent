@@ -11,6 +11,7 @@
       "release/admin-blueprint-link": false,
       "release/admin-native-blueprint": false,
       "release/blueprint-complete-coverage": false,
+      "release/admin-signin-feedback": false,
       "dev-main": false
     }
   },
