@@ -1,5 +1,11 @@
 # Doggy Ent Project Handoff
 
+## Website Browser QA Resume (2026-12-04)
+
+Resume the interrupted website QA baseline without changing the live shop.
+See [QA run 006](docs/qa/runs/2026-12-04-006-website-browser.md) for the
+current desktop/mobile journey results, findings, and next acceptance gates.
+
 ## Blueprint Coverage Completion (2026-12-03)
 
 See the [release checkpoint](docs/work-checkpoints/2026-12-03-blueprint-complete-coverage.md)
