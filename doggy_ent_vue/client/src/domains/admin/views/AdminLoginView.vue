@@ -34,14 +34,19 @@
           </label>
 
           <div
-            v-if="message"
-            class="rounded-2xl border p-4 text-sm font-semibold"
-            :class="messageType === 'success'
-              ? 'border-green-200 bg-green-50 text-green-800'
-              : 'border-red-200 bg-red-50 text-red-800'"
+            role="alert"
+            aria-atomic="true"
+            :class="message && messageType === 'error'
+              ? 'rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800'
+              : 'sr-only'"
           >
-            {{ message }}
+            {{ messageType === 'error' ? message : '' }}
           </div>
+          <p
+            v-if="message && messageType === 'success'"
+            role="status"
+            class="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-800"
+          >{{ message }}</p>
 
           <button
             type="submit"
