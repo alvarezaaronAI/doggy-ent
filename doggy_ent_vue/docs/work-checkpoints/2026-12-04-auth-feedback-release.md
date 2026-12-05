@@ -26,5 +26,25 @@
   Real Sandbox event was replayed twice with a local signing key; Admin
   payment status was Refunded, with no manual sync, email or shipment.
   No provider destination was configured. Isolated database removed.
-- Remaining: task PR CI, candidate deployment verification and production
-  promotion.
+
+## Production Evidence
+
+- Fix [PR #108](https://github.com/alvarezaaronAI/doggy-ent/pull/108) merged
+  into `dev-main` at `915e334`; exact-head client/server
+  [Quality](https://github.com/alvarezaaronAI/doggy-ent/actions/runs/47480520307)
+  passed. Both modern builds and smoke fixtures passed. No merge to `main`.
+- Storefront `dpl_6AY17qJXsHgtaYYkgD3tmA8sqovP` Ready and promoted to
+  [chaseandevie.com](https://chaseandevie.com/account/reset-password).
+  Live Chrome opened the same-tab password form with a synthetic fragment,
+  stripped the fragment, kept the checkout return, and issued no POST.
+  The old storefront reset route and auth-readiness API still returned 200.
+- Admin `dpl_3YQseUnbmD8wUseHD6cwEJKFDJTf` Ready and promoted to
+  [the normal Admin site](https://doggy-ent-admin.vercel.app/admin/login).
+  The live login showed the empty persistent atomic alert before submission.
+  Anonymous login and Blueprint still redirected to Vercel Authentication.
+  No live credentials were entered.
+- Only frontend fixes were promoted. No Railway deploy, shared migration,
+  production payment/order, secrets, Stripe configuration, live send,
+  custom-domain redirect or billing changes. Future main-based releases
+  must include the two repairs and must not revert the independent Admin
+  Blueprint release.

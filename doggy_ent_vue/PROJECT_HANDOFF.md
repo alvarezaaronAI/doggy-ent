@@ -2,9 +2,11 @@
 
 ## Auth Feedback Repair And Sandbox Order (2026-12-04)
 
-Follow the [active release checkpoint](docs/work-checkpoints/2026-12-04-auth-feedback-release.md)
-for the two browser QA repairs, isolated Sandbox checkout and refund, and
-scoped Vercel rollout. Keep unrelated integration changes off production.
+The password-reset and staff sign-in accessibility fixes are live on their
+regular Vercel sites. Independent QA retested both, and one isolated USD
+13.99 Sandbox order and full refund passed. See the
+[release checkpoint](docs/work-checkpoints/2026-12-04-auth-feedback-release.md)
+for verified aliases, rollback IDs, and the remaining provider/device gates.
 
 ## Website Browser QA Resume (2026-12-04)
 
