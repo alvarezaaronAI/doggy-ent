@@ -7,7 +7,7 @@ import {
 import {
   CUSTOMER_GOOGLE_PILOT_HEADER,
   getCustomerGoogleConfig,
-  isGooglePilotNetwork,
+  isGoogleGatewayAllowed,
 } from '../../../domains/auth/utils/customerGoogle.js'
 
 export function createCustomerAuthIngress(
@@ -30,12 +30,12 @@ export function createCustomerAuthIngress(
     delete headers[CUSTOMER_GOOGLE_PILOT_HEADER]
 
     const authEntry = req.method === 'POST' && ['/sign-in/email', '/sign-up/email', '/sign-in/social'].includes(req.path)
-    const pilot = Boolean(google?.pilot && (
+    const googleEntry = Boolean((google?.pilot || google?.publicAccess) && (
       req.method === 'GET' && ['/readiness', '/callback/google'].includes(req.path)
       || req.method === 'POST' && req.path === '/sign-in/social'
     ))
-    const verified = (authEntry || pilot) && typeof address === 'string' && isIP(address) && await verifyGateway(proof)
-    if (pilot && verified && isGooglePilotNetwork(google, googleOrigin, address)) {
+    const verified = (authEntry || googleEntry) && typeof address === 'string' && isIP(address) && await verifyGateway(proof)
+    if (googleEntry && verified && isGoogleGatewayAllowed(google, googleOrigin, address)) {
       headers[CUSTOMER_GOOGLE_PILOT_HEADER] = '1'
     }
     if (authEntry && verified) {
