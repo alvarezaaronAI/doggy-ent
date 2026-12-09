@@ -58,12 +58,18 @@
 - Vercel storefront deployment `dpl_FZvQxCi2b4bbTHcrxkncqjnkRA7J`
   was READY on the official domain. Railway API deployment
   `0169f671-3a15-439e-8c41-33cff6c99721` was SUCCESS on the same
-  source revision with no pending Railway patch. Admin still served
-  `dpl_GSLPZ5TehZ3g9w7dq7nxoX1GerrJ`.
+  source revision with no pending Railway patch or migrations. Admin
+  still served `dpl_GSLPZ5TehZ3g9w7dq7nxoX1GerrJ`. The attempted Admin
+  build `dpl_7M7fpN4tkaKxeKMhYTKSmHm5Mkd8` was rejected at configuration
+  validation, not intentionally skipped: production `admin/vercel.json`
+  exceeded Vercel's 256-character `ignoreCommand` limit. Shorten and
+  validate the production skip rule before the next Admin release.
 - Storefront, account, checkout, auth readiness, guest session and API
   health returned 200; readiness omitted Google and no customer session
-  was present. Anonymous Admin access still redirected to protection.
-  This was read-only smoke testing, not a Google login or a checkout order.
+  was present. The account sign-in and the checkout sign-in dialog
+  showed no Google button in the in-app browser. Anonymous Admin access
+  still redirected to protection. This was read-only smoke testing, not
+  a Google login or a checkout order.
 
 ## Next: Real Test
 
