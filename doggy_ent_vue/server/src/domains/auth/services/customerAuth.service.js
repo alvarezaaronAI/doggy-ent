@@ -40,7 +40,16 @@ import { customerAuthLocation, CUSTOMER_AUTH_RATE_IP_HEADER } from '../utils/cus
 import { deliverCustomerPasswordReset, isCustomerResetVerification, isEligibleCustomerRecovery, requireEligibleCustomerReset } from './customerRecovery.service.js'
 import { customerVerificationLink, customerVerificationStart, requiresCustomerEmailVerification } from '../utils/customerVerification.js'
 import { customerPasswordResetLink } from '../utils/customerPasswordReset.js'
-import { getCustomerGoogleConfig, googleOwnsEmail, googleReturnUrl, guardGoogleStart, withoutGoogleTokens } from '../utils/customerGoogle.js'
+import {
+  allowsGooglePilotRequest,
+  CUSTOMER_GOOGLE_PILOT_HEADER,
+  getCustomerGoogleConfig,
+  googleOwnsEmail,
+  googleReturnUrl,
+  guardGoogleStart,
+  matchesGooglePilotAccount,
+  withoutGoogleTokens,
+} from '../utils/customerGoogle.js'
 
 const dashboardKey = process.env.BETTER_AUTH_API_KEY
 const google = getCustomerGoogleConfig()
@@ -79,6 +88,11 @@ export const customerAuth = betterAuth({
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path === '/reset-password') await requireEligibleCustomerReset(ctx)
       if (ctx.path === '/sign-in/social') guardGoogleStart(ctx, google)
+      const googleCallback = ctx.path === '/callback/google'
+        || (ctx.path === '/callback/:id' && ctx.params?.id === 'google')
+      if (googleCallback && !allowsGooglePilotRequest(google, ctx.headers?.get(CUSTOMER_GOOGLE_PILOT_HEADER))) {
+        throw new APIError('NOT_FOUND')
+      }
       if (ctx.path === '/link-social') throw new APIError('NOT_FOUND')
     }),
     after: createAuthMiddleware(async (ctx) => {
@@ -151,7 +165,8 @@ export const customerAuth = betterAuth({
   user: {
     async validateUserInfo({ user, source }) {
       if (source.oauth?.providerId !== 'google') return
-      if (!googleOwnsEmail(source.oauth.profile, user.email) || source.action === 'link-account') {
+      if (!googleOwnsEmail(source.oauth.profile, user.email)
+        || !matchesGooglePilotAccount(google, user.email, source.oauth.profile) || source.action === 'link-account') {
         return { error: 'google_account_unavailable' }
       }
       if (source.action === 'sign-in') {
@@ -222,7 +237,8 @@ export const customerAuth = betterAuth({
             },
           })
 
-          if (!customerVerificationStart) {
+          const verifiedPilot = user.emailVerified && google?.pilot?.email === user.email?.trim().toLowerCase()
+          if (!customerVerificationStart && !verifiedPilot) {
             await queueEmail(buildWelcomeEmail(user))
             await queueEmail(buildAccountCreatedEmail(user))
           }
