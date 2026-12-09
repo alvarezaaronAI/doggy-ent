@@ -1,5 +1,13 @@
 # Doggy Ent Project Handoff
 
+## Public Google Sign-In
+
+See the [public Google sign-in checkpoint](docs/work-checkpoints/2026-12-09-public-google-sign-in.md)
+for the public mode and the activation gate. The live site still runs the
+Google-off pilot release. The existing Privacy and Terms pages are drafts;
+their approval and Google's production configuration are separate from the
+code change. No live login test was requested from Codex.
+
 ## Official-Domain Google Pilot
 
 See the [private Google test checkpoint](docs/work-checkpoints/2026-12-09-google-sign-in-pilot.md).

@@ -32,6 +32,7 @@
       "feat/private-google-sign-in-pilot": false,
       "docs/google-pilot-release-evidence": false,
       "docs/prelaunch-ui-release-policy": false,
+      "feat/public-google-sign-in": false,
       "dev-main": false
     }
   },
