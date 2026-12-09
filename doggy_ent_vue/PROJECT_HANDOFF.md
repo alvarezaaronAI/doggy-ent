@@ -1,5 +1,12 @@
 # Doggy Ent Project Handoff
 
+## Private OAuth Setup (2026-12-09)
+
+See the [Google setup and wallet test checkpoint](docs/work-checkpoints/2026-12-09-private-oauth-setup.md)
+and [deferred Apple prerequisites](docs/architecture/auth-roadmap.md#sign-in-with-apple-deferred).
+Real Google verification is pending access to a separate test OAuth client.
+Wallet purchases and refunds follow that check. No production changes.
+
 ## Private Provider QA And Blueprint (2026-12-08)
 
 See the [private testing checkpoint](docs/work-checkpoints/2026-12-08-private-provider-blueprint.md).
