@@ -165,6 +165,14 @@ describe('first-party customer gateway boundary', () => {
       'sec-fetch-site': 'same-origin', 'x-real-ip': '198.51.100.7', 'x-shop-google-pilot-origin': 'caller',
       'x-shop-verified-google-pilot': '1', ...headers,
     } })
+    vi.stubEnv('CUSTOMER_GOOGLE_PILOT_TRANSPORT', '')
+    const off = proxy(fixture(official, '/api/customer-auth/readiness'))
+    expect(off.headers.get('x-middleware-rewrite')).toBe(env.VITE_API_BASE_URL + '/api/customer-auth/readiness')
+    expect(off.headers.has('x-middleware-request-x-shop-auth-client-ip')).toBe(false)
+    expect(off.headers.has('x-middleware-request-x-shop-google-pilot-origin')).toBe(false)
+    expect(send).not.toHaveBeenCalled()
+    expect(getVercelProof).not.toHaveBeenCalled()
+    vi.stubEnv('CUSTOMER_GOOGLE_PILOT_TRANSPORT', 'true')
     for (const [method, path, headers] of [
       ['GET', '/api/customer-auth/readiness'],
       ['POST', '/api/customer-auth/sign-in/social'],
