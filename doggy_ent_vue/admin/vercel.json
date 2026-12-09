@@ -29,6 +29,7 @@
       "feat/admin-manual-receipt-draft": false,
       "docs/admin-receipt-draft-release": false,
       "feat/customer-google-sign-in": false,
+      "feat/blueprint-sign-in-and-wallets": false,
       "dev-main": false
     }
   },

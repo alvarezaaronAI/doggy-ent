@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "id": "account-social-sign-in",
+  "title": "Google sign-in and deferred Apple sign-in",
+  "pages": ["/account/sign-in", "/account/create", "/account", "/checkout"],
+  "integrations": ["better-auth", "google-oauth", "postgres", "vercel-customer-gateway"],
+  "nodes": {
+    "entry": {"name":"Shared account entry","kind":"vue","file":"client/src/domains/account/components/AccountEntry.vue","description":"The same email form and conditional Google button serve sign-in, account creation and the checkout dialog. There is no Apple sign-in button or separate social card.","desktop":[0,0],"compact":[0,0],"related":["client/src/domains/account/views/AccountCreateView.vue","client/src/domains/checkout/Checkout/CheckoutAuthModal.vue"]},
+    "entry-state": {"name":"Account entry logic","kind":"state","file":"client/src/domains/account/composables/useAccountEntry.js","description":"Shows Google only when readiness matches this browser origin. Checks the authorization URL before leaving, keeps a tab-local return and leaves email entry available.","desktop":[1,0],"compact":[1,0],"related":["client/src/domains/account/api/accountAuth.api.js","client/src/domains/account/utils/accountNavigation.js"]},
+    "gateway": {"name":"Customer auth boundary","kind":"server","file":"server/src/app/middleware/auth/customerAuthIngress.js","description":"The customer auth ingress serves the configured storefront. Readiness reports the Google origin only when configured; the same-origin hosted gateway forwards customer auth requests.","desktop":[2,0],"compact":[1,1],"related":["server/src/app.js","server/src/domains/auth/controllers/customerRecovery.controller.js","client/runtime/customerGateway.js"]},
+    "engine": {"name":"Better Auth customer OAuth","kind":"server","file":"server/src/domains/auth/services/customerAuth.service.js","description":"Better Auth owns state and PKCE. The callback requires an authoritative verified Google mailbox, rejects automatic linking and checks existing customers are active with unchanged email.","desktop":[2,1],"compact":[1,2],"related":["server/src/domains/auth/utils/customerGoogle.js"]},
+    "google": {"name":"Google OAuth","kind":"provider","file":"server/src/domains/auth/utils/customerGoogle.js","description":"Configures the Google callback for the trusted storefront origin. Local QA simulated Google; a real private OAuth client, exact callback and consent/branding acceptance remain unverified.","desktop":[3,0],"compact":[1,3],"related":[]},
+    "records": {"name":"Customer identity and session","kind":"database","file":"server/prisma/schema.prisma","description":"Better Auth persists the eligible customer, provider account link and session as applicable. Google tokens are stripped before account persistence.","desktop":[3,1],"compact":[1,4],"related":[]},
+    "return-view": {"name":"Existing sign-in return","kind":"vue","file":"client/src/domains/account/views/AccountSignInView.vue","description":"A completion query alone is not a sign-in. The view loads the actual session and requires a verified customer before going to the safe return route or account overview.","desktop":[1,1],"compact":[0,2],"related":["client/src/domains/account/composables/useAccountAuth.js"]},
+    "checkout": {"name":"Checkout and same-tab draft","kind":"vue","file":"client/src/domains/checkout/views/CheckoutView.vue","description":"Google uses its own short-lived encrypted checkout draft. Restore requires the same bag and matching verified shopper, or an explicit cancellation return with confirmed no session.","desktop":[0,1],"compact":[0,1],"related":["client/src/domains/checkout/composables/useCheckoutPage.js","client/src/domains/checkout/utils/checkoutVerificationDraft.js"]}
+  },
+  "edges": {
+    "entry-logic": {"from":"entry","to":"entry-state","kind":"dependency","bend":null},
+    "request-auth": {"from":"entry-state","to":"gateway","kind":"flow","bend":null},
+    "auth-response": {"from":"gateway","to":"entry-state","kind":"return","bend":"parallel"},
+    "dispatch": {"from":"gateway","to":"engine","kind":"flow","bend":null},
+    "save-draft": {"from":"entry-state","to":"checkout","kind":"storage","bend":"between"},
+    "authorize": {"from":"entry-state","to":"google","kind":"navigation","bend":"gutter"},
+    "callback": {"from":"google","to":"gateway","kind":"provider","bend":"parallel"},
+    "save-session": {"from":"engine","to":"records","kind":"storage","bend":null},
+    "return": {"from":"engine","to":"return-view","kind":"navigation","bend":null},
+    "read-session": {"from":"return-view","to":"gateway","kind":"flow","bend":"between"},
+    "session-result": {"from":"gateway","to":"return-view","kind":"return","bend":"parallel"},
+    "return-checkout": {"from":"return-view","to":"checkout","kind":"navigation","bend":null},
+    "check-guest": {"from":"checkout","to":"gateway","kind":"flow","bend":"gutter"},
+    "guest-result": {"from":"gateway","to":"checkout","kind":"return","bend":"low"}
+  },
+  "scenarios": [
+    {"id":"google-account","group":"Google OAuth (simulated)","title":"Sign in or create a customer account with Google","outcome":"The modeled verified customer can continue. Replay creates no account or session; real Google acceptance remains unverified.","steps":[
+      {"text":"The shared form checks readiness. Continue with Google appears only for the configured origin; email entry stays available.","edges":["entry-logic","request-auth","auth-response"]},
+      {"text":"Better Auth prepares the Google authorization with state and PKCE, then the browser goes to Google.","edges":["request-auth","dispatch","auth-response","authorize"]},
+      {"text":"The callback checks state and Google email ownership. A credential account is not linked automatically; a returning customer must still be eligible.","edges":["callback","dispatch"]},
+      {"text":"An eligible customer gets a session without storing Google tokens. The existing sign-in view verifies the customer session before continuing.","edges":["save-session","return","read-session","dispatch","session-result"]}
+    ]},
+    {"id":"google-checkout","group":"Google OAuth (simulated)","title":"Return to checkout after verified Google sign-in","outcome":"Only the matching verified shopper with the unchanged bag can recover the short-lived same-tab details. No payment starts.","steps":[
+      {"text":"The checkout dialog uses the shared form. After OAuth starts, checkout saves its separate encrypted Google draft before leaving.","edges":["entry-logic","request-auth","dispatch","auth-response","save-draft","authorize"]},
+      {"text":"The eligible callback creates a session without storing Google tokens.","edges":["callback","dispatch","save-session","return"]},
+      {"text":"The existing sign-in view confirms the customer session before returning.","edges":["read-session","dispatch","session-result"]},
+      {"text":"Checkout checks the draft against the verified shopper and current bag. A mismatched account or bag gets no draft details.","edges":["return-checkout"]}
+    ]},
+    {"id":"google-cancel","group":"Google OAuth (simulated)","title":"Cancel Google and explicitly return as a guest","outcome":"Sign-in did not complete. Guest return may restore the matching same-tab draft only after the API confirms there is no session.","steps":[
+      {"text":"The checkout dialog starts Google sign-in and keeps its draft in this tab before the browser leaves.","edges":["request-auth","dispatch","auth-response","save-draft","authorize"]},
+      {"text":"Google cancellation returns to the existing sign-in page. The page preserves the safe checkout return and offers the email path.","edges":["callback","dispatch","return"]},
+      {"text":"The shopper chooses to return as a guest. Checkout asks for the session and restores the eligible draft only on confirmed signed-out status, not on a network error.","edges":["return-checkout","check-guest","dispatch","guest-result"]}
+    ]},
+    {"id":"google-unavailable","group":"Google OAuth (simulated)","title":"Keep email entry when Google is not configured","outcome":"No Google redirect. Email sign-in and guest checkout remain available; availability does not certify a live provider.","steps":[
+      {"text":"If readiness does not supply a Google origin matching this page, the existing form does not show the Google button.","edges":["entry-logic","request-auth","auth-response"]}
+    ]},
+    {"id":"apple-deferred","group":"Apple sign-in (deferred concept)","title":"Apple sign-in is not implemented or live","outcome":"Concept only. There is no Apple sign-in button, callback, provider configuration or session flow; Apple Pay is a separate payment method.","steps":[
+      {"text":"Planned entry: add an Apple option to the same account form, not a second card. Apple's developer and web sign-in eligibility would need approval before adding it.","edges":["entry-logic"]},
+      {"text":"Planned return: Apple would return to a dedicated HTTPS callback. The customer gateway and Better Auth would need to verify that callback and the Apple identity before issuing a customer session.","edges":["request-auth","dispatch"]},
+      {"text":"Planned shop return: reuse session confirmation and checkout return after the verified session. The highlighted nodes are existing boundaries, not a working Apple integration.","edges":["read-session","session-result","return-checkout"]}
+    ]}
+  ]
+}

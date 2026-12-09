@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
 import map from '../../../src/domains/admin/blueprint/data/storefront-to-order.json'
 import account from '../../../src/domains/admin/blueprint/data/account-verification.json'
+import social from '../../../src/domains/admin/blueprint/data/account-social-sign-in.json'
+import wallets from '../../../src/domains/admin/blueprint/data/checkout-wallets.json'
 import startup from '../../../src/domains/admin/blueprint/data/storefront-startup.json'
 import giving from '../../../src/domains/admin/blueprint/data/giving-campaign.json'
 import { maps } from '../../../src/domains/admin/blueprint/blueprintMaps.js'
@@ -129,6 +131,42 @@ describe('scenario semantics', () => {
     expect(steps(account, 'expired-link')).not.toContain('verified')
     expect(steps(account, 'request-new-link').at(-1)).toBe('resend-accepted')
     expect(steps(account, 'request-new-link')).not.toContain('delivered')
+  })
+
+  it('keeps deferred Apple sign-in out of OAuth and checks the session before restoring checkout', () => {
+    const applePlan = steps(social, 'apple-deferred')
+    expect(applePlan).toContain('entry-logic')
+    expect(applePlan).toContain('return-checkout')
+    for (const edge of ['authorize', 'callback', 'save-session']) expect(applePlan).not.toContain(edge)
+    expect(steps(social, 'google-unavailable')).not.toContain('authorize')
+    const checkout = steps(social, 'google-checkout')
+    expect(checkout.indexOf('save-draft')).toBeLessThan(checkout.indexOf('authorize'))
+    expect(checkout.indexOf('session-result')).toBeLessThan(checkout.indexOf('return-checkout'))
+    const cancel = steps(social, 'google-cancel')
+    expect(cancel).not.toContain('save-session')
+    expect(cancel.slice(-3)).toEqual(['check-guest', 'dispatch', 'guest-result'])
+  })
+
+  it('models both wallets on the same verified path, with no confirmation on cancellation or stale pricing', () => {
+    const apple = steps(wallets, 'apple-pay')
+    const google = steps(wallets, 'google-pay')
+    expect(apple).toEqual(google)
+    expect(apple.indexOf('review-total')).toBeLessThan(apple.indexOf('prepare'))
+    expect(apple.indexOf('check-total')).toBeLessThan(apple.indexOf('confirm'))
+    expect(apple.indexOf('verified-payment')).toBeLessThan(apple.indexOf('save-order'))
+    expect(apple.at(-1)).toBe('open-receipt')
+    expect(steps(wallets, 'wallet-cancel')).not.toContain('prepare')
+    for (const id of ['wallet-cancel', 'wallet-unavailable', 'wallet-total-changed', 'sandbox-blocked']) {
+      expect(steps(wallets, id)).not.toContain('confirm')
+      expect(steps(wallets, id)).not.toContain('save-order')
+    }
+  })
+
+  it('separates signed checkout recovery from Sandbox refund sync and does not charge in either', () => {
+    const recovery = steps(wallets, 'signed-recovery')
+    expect(recovery).toEqual(['signed-payment-event', 'recover-attempt', 'verify-payment', 'verified-payment', 'save-order'])
+    const refund = steps(wallets, 'sandbox-refund')
+    expect(refund).toEqual(['signed-refund-event', 'staff-sync', 'read-refund', 'verified-refund', 'financial-result'])
   })
 })
 

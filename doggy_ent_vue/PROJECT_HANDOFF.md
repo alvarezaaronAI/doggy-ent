@@ -1,5 +1,12 @@
 # Doggy Ent Project Handoff
 
+## Private Provider QA And Blueprint (2026-12-08)
+
+See the [private testing checkpoint](docs/work-checkpoints/2026-12-08-private-provider-blueprint.md).
+Sandbox wallet domain registration is verified, but native wallet checkout
+is not yet accepted. Two new maps distinguish account sign-in, deferred
+Apple sign-in, and Stripe wallet payments. Production stays untouched.
+
 ## Google Sign-In And Wallet QA (2026-12-08)
 
 See the [Google sign-in checkpoint](docs/work-checkpoints/2026-12-08-google-sign-in-wallet-qa.md).
