@@ -24,6 +24,20 @@ Git steward owns the single Git mutation stream, even when QA/release agents sup
 
 Documentation-only post-release evidence can be merged into dev-main and included in the next website release. Do not repeatedly redeploy production merely to record a deployment's final IDs. Each primary branch must still match its own GitHub upstream; explain any integration-only documentation delta.
 
+## Pre-1.0 UI Releases
+
+While the live storefront is still prelaunch, ship reviewed, verified UI
+updates to the official domain as they are ready. Do not hold completed UI
+work for the 1.0 launch. Share screenshots of visible changes when the owner
+cannot inspect the site. An explicitly requested preview-only pass still stays
+private.
+
+This is a release cadence, not an activation gate. The normal review, testing,
+data safety, and protection rules still apply; a UI deploy does not turn on
+public authentication providers, live payments, or automatic sends.
+From 1.0 onward, hold ordinary feature and UI updates for a polished release
+candidate. Urgent fixes still follow their approved hotfix path.
+
 ## Branches
 
 | Purpose | Agent branch |
