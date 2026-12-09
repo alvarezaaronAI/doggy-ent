@@ -4,6 +4,7 @@ import { getVercelOidcTokenSync } from '@vercel/oidc'
 import { createCustomerGatewayPlan, isCustomerAuthEntry, isCustomerSessionCookie, isGoogleStateCookie } from './runtime/customerGateway.js'
 
 function googlePilotOrigin(request, path) {
+  if (process.env.CUSTOMER_GOOGLE_PILOT_TRANSPORT !== 'true') return null
   const origin = new URL(request.url).origin
   if (origin !== 'https://chaseandevie.com') return null
   const allowed = request.method === 'GET' && [

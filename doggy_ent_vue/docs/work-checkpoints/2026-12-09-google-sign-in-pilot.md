@@ -27,11 +27,16 @@
   `CUSTOMER_GOOGLE_PILOT_UNTIL` (UTC ISO timestamp, maximum two hours).
   The exact tester IP and fresh Gmail address are private configuration;
   never put them in source, reports, URLs or deployment logs.
-- Only the official storefront forwards Vercel workload identity and the
-  platform-verified visitor address on readiness/start/callback. The
+- With the server-only Vercel variable `CUSTOMER_GOOGLE_PILOT_TRANSPORT`
+  explicitly true, only the official storefront forwards Vercel workload
+  identity and platform-verified visitor address on readiness/start/callback.
+  With it off, normal readiness uses the existing rewrite and sends neither
+  pilot assertion. The
   Railway API verifies exact storefront workload, origin and one address,
   strips caller-supplied pilot headers, and allows only the approved
-  Google-verified Gmail profile. A failed or expired pilot does not
+  Google-verified Gmail profile. First enrollment uses the verified Gmail
+  address; subsequent sign-ins use the stored provider binding and do not
+  implicitly link another Google subject. A failed or expired pilot does not
   issue OAuth state or exchange a callback code. Pilot signup suppresses
   optional welcome/account-created email; regular email flows are unchanged.
 - Local storefront build, server build, 853 client tests and 944 server
@@ -48,7 +53,9 @@
 1. Verify both artifacts with Google off before staging pilot variables.
    Inventory the existing verified Vercel workload configuration and
    confirm the deployment is in production mode. Wait for old API
-   instances to drain before applying the complete pilot configuration.
+   instances to drain. Only during the test window, deploy the reviewed
+   Vercel storefront with its pilot transport enabled, then apply the
+   complete Railway pilot configuration.
 2. Confirm one owner-controlled Gmail address that has never signed up
    or ordered from the store, and obtain the exact test browser's public
    address privately. Do not widen the network if the browser changes
@@ -58,7 +65,8 @@
    check account/session, repeat sign-in and cancellation, then start
    from checkout. Verify the original bag and delivery draft return
    without placing an order. Report any device/provider limitation.
-4. Turn the pilot off and remove pilot-only config when done. With
+4. Turn the pilot off and remove pilot-only config and Vercel transport
+   when done. With
    Google off, keep normal email sign-in and guest checkout working.
    The issued tester session is not revoked just by expiring the pilot.
    **Remove `CUSTOMER_GOOGLE_ORIGIN` before rolling back to `5240a6c`**
