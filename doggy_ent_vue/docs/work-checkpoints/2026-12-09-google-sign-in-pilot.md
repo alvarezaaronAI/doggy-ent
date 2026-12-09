@@ -73,10 +73,12 @@
 
 ## Next: Real Test
 
-1. Confirm one owner-controlled Gmail address that has never signed up
-   or ordered from the store, and obtain the exact test browser's public
-   address privately. Do not widen the network if the browser changes
-   addresses; retry from the intended network after rechecking it.
+1. Confirm one owner-controlled Gmail address with no shop order or
+   checkout-attempt history, and obtain the exact test browser's public
+   address privately. Prefer a fresh address. A prior account can only
+   be reused after an explicitly authorized, scoped reset. Do not widen
+   the network if the browser changes addresses; retry from the intended
+   network after rechecking it.
 2. Recheck both production artifacts with Google off and the verified
    Vercel workload configuration. Only during the test window, deploy
    the reviewed storefront with its pilot transport enabled, then apply
@@ -94,3 +96,18 @@
    because the older API does not understand the pilot switch.
 5. [Production OAuth requirements](2026-12-09-google-production-candidate.md)
    still apply before any public activation. Do not change Stripe mode.
+
+## Owner Test Account Reset
+
+- Owner selected one existing test customer for recreation through Google.
+  Confirmed the Railway production target, exactly one customer, no
+  associated or guest orders, no linked or guest checkout attempts, and
+  no conflicting sign-in provider or pending recovery/mail.
+- Created a fresh private backup and validated its archive index.
+  A scoped transaction deleted exactly the authorized test customer;
+  database checks verified no matching account remained and historical
+  mail was preserved. No orders, staff accounts or provider records
+  were changed. No test identity is recorded here.
+- Do not pre-create the account through email signup: same-email account
+  linking is intentionally disabled. Leave the pilot off until the owner
+  is ready on the browser used to approve Google's sign-in.

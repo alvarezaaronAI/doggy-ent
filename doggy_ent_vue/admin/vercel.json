@@ -33,6 +33,7 @@
       "docs/private-oauth-provider-requirements": false,
       "feat/private-google-sign-in-pilot": false,
       "docs/google-pilot-release-evidence": false,
+      "docs/prelaunch-ui-release-policy": false,
       "dev-main": false
     }
   },
