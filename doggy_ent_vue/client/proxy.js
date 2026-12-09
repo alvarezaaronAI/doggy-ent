@@ -3,18 +3,29 @@ import { ipAddress, rewrite } from '@vercel/functions'
 import { getVercelOidcTokenSync } from '@vercel/oidc'
 import { createCustomerGatewayPlan, isCustomerAuthEntry, isCustomerSessionCookie, isGoogleStateCookie } from './runtime/customerGateway.js'
 
+function googlePilotOrigin(request, path) {
+  const origin = new URL(request.url).origin
+  if (origin !== 'https://chaseandevie.com') return null
+  const allowed = request.method === 'GET' && [
+    '/api/customer-auth/readiness', '/api/customer-auth/callback/google',
+  ].includes(path) || request.method === 'POST' && path === '/api/customer-auth/sign-in/social'
+  return allowed ? origin : null
+}
+
 function getGatewayProof(request, plan) {
-  if (process.env.CUSTOMER_AUTH_LOCATION_ENABLED !== 'true'
-    || process.env.VERCEL !== '1' || process.env.VERCEL_ENV !== 'production'
-    || !isCustomerAuthEntry(request, plan.target.pathname)) return
+  if (process.env.VERCEL !== '1' || process.env.VERCEL_ENV !== 'production') return
+  const pilotOrigin = googlePilotOrigin(request, plan.target.pathname)
+  const location = process.env.CUSTOMER_AUTH_LOCATION_ENABLED === 'true'
+    && isCustomerAuthEntry(request, plan.target.pathname)
+  if (!pilotOrigin && !location) return
   const clientIp = ipAddress(request)
   if (!isIP(clientIp ?? '')) return
   try {
     const proof = getVercelOidcTokenSync()
     if (!/^[\w.-]{20,4096}$/.test(proof)) return
-    const hint = request.headers.get('x-vercel-ip-country')
+    const hint = location ? request.headers.get('x-vercel-ip-country') : null
     const country = hint !== 'XX' && hint !== 'ZZ' && /^[A-Z]{2}$/.test(hint ?? '') ? hint : null
-    return { clientIp, country, proof }
+    return { clientIp, country, proof, pilotOrigin }
   } catch {
     // Login still works if Vercel identity or geolocation is unavailable.
   }
@@ -48,6 +59,7 @@ async function forwardAuth(request, plan, gatewayProof, google) {
     if (gatewayProof) {
       // Keep the workload credential out of Vercel rewrite/response headers.
       if (gatewayProof.country) headers.set('x-shop-auth-country', gatewayProof.country)
+      if (gatewayProof.pilotOrigin) headers.set('x-shop-google-pilot-origin', gatewayProof.pilotOrigin)
       headers.set('x-shop-auth-client-ip', gatewayProof.clientIp)
       headers.set('x-shop-auth-country-proof', gatewayProof.proof)
     }
