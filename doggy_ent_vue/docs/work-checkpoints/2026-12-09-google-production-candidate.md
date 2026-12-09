@@ -20,7 +20,44 @@
 
 - Storefront build and all 852 client tests passed.
 - Server build and all 937 server tests passed without provider credentials.
+- The follow-up OAuth suite passed 7 tests, including the production
+  Secure, HttpOnly, host-only state and session cookie test. It uses the
+  real auth configuration with a simulated provider and memory database.
 - These checks do not cover a real Google account or native Stripe wallets.
+
+## Production Read-Only Checks
+
+- Official storefront, sign-in, auth readiness, guest session and Railway
+  health gave HTTP 200. Readiness did not advertise Google, the anonymous
+  session had no customer, and the Admin login returned HTTP 302 to Vercel
+  Authentication. No production account was used or created.
+- The exact candidate and active API baseline have identical migration
+  files, Prisma config and startup behavior. A read-only check of
+  `_prisma_migrations` via the verified Railway Postgres endpoint could
+  not complete TLS certificate validation. No TLS bypass or database
+  writes. Re-run against the trusted Railway environment before rollout.
+- Production Google branding was filled out, but the required Google API
+  Services User Data Policy agreement was left unchecked pending the
+  owner's action-time confirmation. No OAuth client or production
+  credentials were created.
+
+## Proposed Privacy Disclosure (For Review Only)
+
+> Google sign-in is optional. When you use it, Google shares your name,
+> email, whether the email was verified, and an account identifier with us.
+> We use this information to create and recognize your shop account and
+> protect access to your account and orders. Our account system stores
+> your name, email, verification status and the Google account identifier.
+> We do not keep your Google profile photo or OAuth tokens in your shop
+> account, and this feature does not access Gmail messages or Google Drive
+> files. You can use email sign-in or shop as a guest instead.
+
+Before incorporating this text in the public notice, confirm the deployed
+auth service and operations dashboard's processing, retention, request
+handling, and business disclosures in the
+[policy inventory](../prelaunch/policy-and-storage-inventory.md#owner-approval-checklist).
+Keep the public pages labeled drafts until the actual Privacy and Terms
+updates are approved. [Google data disclosure requirements](https://developers.google.com/terms/api-services-user-data-policy)
 
 ## Production Gates
 

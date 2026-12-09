@@ -9,7 +9,7 @@ const store = vi.hoisted(() => ({ findUser: vi.fn() }))
 vi.mock('../../../src/db/prisma.js', () => ({ prisma: { user: { findUnique: store.findUser } } }))
 vi.mock('../../../src/domains/emails/services/emailProvider.service.js', () => ({ queueEmail: vi.fn(), hasCustomerVerificationSender: vi.fn() }))
 
-let service, engine, db, exchange, googleProfile
+let engine, db, exchange, googleProfile
 const credential = { sub: 'google-fixture', email: 'shopper@example.test', email_verified: true, hd: 'example.test', name: 'Example Shopper', picture: 'https://pictures.example.test/image' }
 const startBody = { provider: 'google', disableRedirect: true, callbackURL: '/checkout' }
 
@@ -34,26 +34,30 @@ async function begin() {
   expect(url.searchParams.get('code_challenge_method')).toBe('S256')
   expect(url.searchParams.get('scope').split(' ').sort()).toEqual(['email', 'openid', 'profile'])
   expect(cookiePairs(response)).toMatch(/better-auth\.state=/)
-  return { state: url.searchParams.get('state'), cookie: cookiePairs(response) }
+  return { state: url.searchParams.get('state'), cookie: cookiePairs(response), setCookies: response.headers.getSetCookie() }
 }
 
 async function complete({ state, cookie }, query = 'code=test-code') {
   return request('/callback/google?state=' + encodeURIComponent(state) + '&' + query, { cookie, requestOrigin: '' })
 }
 
+async function engineFromService() {
+  vi.resetModules()
+  const { customerAuth } = await import('../../../src/domains/auth/services/customerAuth.service.js')
+  const options = customerAuth.options
+  return betterAuth({ ...options, plugins: [], database: memoryAdapter(db),
+    advanced: { ...options.advanced, disableOriginCheck: false },
+    databaseHooks: { ...options.databaseHooks, user: undefined },
+  })
+}
+
 beforeEach(async () => {
   const env = { ...environment, FRONTEND_URL: origin, BETTER_AUTH_URL: backend, BETTER_AUTH_SECRET: 'test-only-signing-secret-not-for-deployment' }
   for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value)
   vi.stubEnv('BETTER_AUTH_API_KEY', '')
-  vi.resetModules()
-  service = (await import('../../../src/domains/auth/services/customerAuth.service.js')).customerAuth
   db = { user: [], account: [], session: [], verification: [] }
   store.findUser.mockImplementation(async ({ where }) => db.user.find(user => user.id === where.id))
-  const hooks = service.options.databaseHooks
-  engine = betterAuth({ ...service.options, plugins: [], database: memoryAdapter(db),
-    advanced: { ...service.options.advanced, disableOriginCheck: false },
-    databaseHooks: { ...hooks, user: undefined },
-  })
+  engine = await engineFromService()
   googleProfile = { ...credential }
   exchange = vi.fn(async (input, options) => {
     expect(String(input)).toBe('https://oauth2.googleapis.com/token')
@@ -87,6 +91,26 @@ describe('customer-only Google OAuth with a memory database', () => {
       expect(db.account[0]).toMatchObject({ providerId: 'google', accessToken: null, refreshToken: null, idToken: null })
     }
     expect(exchange).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps production Google state and session cookies secure and host-only', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    engine = await engineFromService()
+
+    const start = await begin()
+    const state = start.setCookies.find(value => value.startsWith('__Secure-better-auth.state='))
+    expect(state).toMatch(/;\s*Secure(?:;|$)/i)
+    expect(state).toMatch(/;\s*HttpOnly(?:;|$)/i)
+    expect(state).not.toMatch(/;\s*Domain=/i)
+
+    const callback = await complete(start)
+    const session = callback.headers.getSetCookie().find(value => value.startsWith('__Secure-better-auth.session_token='))
+    expect(session).toMatch(/;\s*Secure(?:;|$)/i)
+    expect(session).toMatch(/;\s*HttpOnly(?:;|$)/i)
+    expect(session).toMatch(/;\s*SameSite=None(?:;|$)/i)
+    expect(session).not.toMatch(/;\s*Domain=/i)
+    expect(await (await request('/get-session', { cookie: cookiePairs(callback) })).json())
+      .toMatchObject({ user: { emailVerified: true, role: 'CUSTOMER' } })
   })
 
   it('treats a Google cancellation as a safe return without creating a customer', async () => {
