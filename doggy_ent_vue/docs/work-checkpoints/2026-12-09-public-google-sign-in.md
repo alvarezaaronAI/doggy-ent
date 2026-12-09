@@ -13,7 +13,9 @@ checkout. No Admin, payment, migration, schema or credential changes.
   credentials, and no residual tester configuration. Vercel must enable the
   server-only `CUSTOMER_GOOGLE_PUBLIC_TRANSPORT` on the official storefront.
   Readiness, OAuth start and callback all require the verified Vercel
-  storefront proof; public mode removes only the one-email/one-address gate.
+  storefront proof and a matching mode assertion. Public mode removes
+  only the one-email/one-address gate. Pilot-only transport cannot enable
+  public access, and setting both transport flags disables both.
 - Better Auth uses the existing provider binding, no implicit email linking,
   verified addresses, and no persistence of Google OAuth tokens or profile
   photos. Verified Google signup does not trigger welcome emails. Email
@@ -21,7 +23,7 @@ checkout. No Admin, payment, migration, schema or credential changes.
 
 ## Verified
 
-- Local server build, storefront build, 968 server tests and 1,047 client
+- Local server build, storefront build, 970 server tests and 1,047 client
   tests passed. The Google flow uses fixtures, not a live Google account.
 - Google Cloud shows the official project as External / Testing. Publish
   app is disabled and points to incomplete Branding. The official

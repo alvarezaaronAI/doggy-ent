@@ -19,7 +19,8 @@ export function createCustomerAuthIngress(
     const address = headers['x-shop-auth-client-ip']
     const country = headers['x-shop-auth-country']
     const proof = headers['x-shop-auth-country-proof']
-    const googleOrigin = headers['x-shop-google-pilot-origin']
+    const pilotOrigin = headers['x-shop-google-pilot-origin']
+    const publicOrigin = headers['x-shop-google-public-origin']
     // Never let a request create its own trusted headers or expose the proof to Better Auth.
     delete headers[CUSTOMER_AUTH_RATE_IP_HEADER]
     delete headers[CUSTOMER_AUTH_COUNTRY_HEADER]
@@ -27,6 +28,7 @@ export function createCustomerAuthIngress(
     delete headers['x-shop-auth-country']
     delete headers['x-shop-auth-country-proof']
     delete headers['x-shop-google-pilot-origin']
+    delete headers['x-shop-google-public-origin']
     delete headers[CUSTOMER_GOOGLE_PILOT_HEADER]
 
     const authEntry = req.method === 'POST' && ['/sign-in/email', '/sign-up/email', '/sign-in/social'].includes(req.path)
@@ -35,6 +37,7 @@ export function createCustomerAuthIngress(
       || req.method === 'POST' && req.path === '/sign-in/social'
     ))
     const verified = (authEntry || googleEntry) && typeof address === 'string' && isIP(address) && await verifyGateway(proof)
+    const googleOrigin = pilotOrigin && publicOrigin ? null : google?.publicAccess ? publicOrigin : pilotOrigin
     if (googleEntry && verified && isGoogleGatewayAllowed(google, googleOrigin, address)) {
       headers[CUSTOMER_GOOGLE_PILOT_HEADER] = '1'
     }

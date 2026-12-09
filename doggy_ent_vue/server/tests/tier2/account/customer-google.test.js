@@ -264,7 +264,8 @@ describe('pilot ingress admits only the verified storefront workload', () => {
       }
       expect((await run({}))[CUSTOMER_GOOGLE_PILOT_HEADER]).toBe('1')
       for (const bad of [{ 'x-shop-auth-country-proof': '' }, { 'x-shop-auth-country-proof': 'wrong-project' },
-        { 'x-shop-auth-client-ip': '198.51.100.8' }, { 'x-shop-google-pilot-origin': 'https://preview.example.test' }]) {
+        { 'x-shop-auth-client-ip': '198.51.100.8' }, { 'x-shop-google-pilot-origin': 'https://preview.example.test' },
+        { 'x-shop-google-pilot-origin': undefined, 'x-shop-google-public-origin': origin }]) {
         const result = await run(bad)
         expect(result[CUSTOMER_GOOGLE_PILOT_HEADER]).toBeUndefined()
         expect(result['x-shop-auth-country-proof']).toBeUndefined()
@@ -272,12 +273,14 @@ describe('pilot ingress admits only the verified storefront workload', () => {
     },
   )
 
-  it('admits more than one visitor network in public mode, but never skips workload or host verification', async () => {
+  it.each([['GET', '/readiness'], ['POST', '/sign-in/social'], ['GET', '/callback/google']])(
+    'requires the public storefront signal and verified workload on %s %s', async (method, path) => {
     const settings = { ...environment, NODE_ENV: 'production', CUSTOMER_GOOGLE_ORIGIN: officialOrigin, CUSTOMER_GOOGLE_MODE: 'public' }
     const ingress = createCustomerAuthIngress(fakeVerifier, getCustomerGoogleConfig(settings, [officialOrigin]))
     const admission = async (overrides = {}) => {
-      const req = { method: 'GET', path: '/readiness', ip: '192.0.2.5',
-        headers: { ...headers, 'x-shop-google-pilot-origin': officialOrigin, [CUSTOMER_GOOGLE_PILOT_HEADER]: '1', ...overrides } }
+      const req = { method, path, ip: '192.0.2.5',
+        headers: { 'x-shop-auth-country-proof': proof, 'x-shop-auth-client-ip': pilotEnv.CUSTOMER_GOOGLE_PILOT_IP,
+          'x-shop-google-public-origin': officialOrigin, [CUSTOMER_GOOGLE_PILOT_HEADER]: '1', ...overrides } }
       await ingress(req, {}, () => {})
       return req.headers[CUSTOMER_GOOGLE_PILOT_HEADER]
     }
@@ -285,6 +288,8 @@ describe('pilot ingress admits only the verified storefront workload', () => {
     expect(await admission({ 'x-shop-auth-client-ip': '2001:db8::2' })).toBe('1')
     expect(await admission({ 'x-shop-auth-client-ip': 'unknown' })).toBeUndefined()
     expect(await admission({ 'x-shop-auth-country-proof': 'wrong-project' })).toBeUndefined()
-    expect(await admission({ 'x-shop-google-pilot-origin': origin })).toBeUndefined()
+    expect(await admission({ 'x-shop-google-public-origin': origin })).toBeUndefined()
+    expect(await admission({ 'x-shop-google-public-origin': undefined, 'x-shop-google-pilot-origin': officialOrigin })).toBeUndefined()
+    expect(await admission({ 'x-shop-google-pilot-origin': officialOrigin })).toBeUndefined()
   })
 })
