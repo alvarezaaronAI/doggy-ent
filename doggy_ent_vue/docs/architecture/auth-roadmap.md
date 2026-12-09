@@ -74,13 +74,43 @@ or the external avatar. Existing email/password accounts are not linked
 automatically. An active customer may use a verified Gmail or matching
 Google Workspace address that Google is authoritative for; other addresses
 can use regular email signup/verification. This protects guest-order access.
-Apple sign-in is deferred. [Google email authority rules](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
+[Google email authority rules](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
+
+Private testing setup and sign-off: [provider QA checkpoint](../work-checkpoints/2026-12-09-private-oauth-setup.md).
 
 The subsequent field-polish pass uses `useAccountFieldValidation` for blur/submitted feedback and clears it before successful password cleanup. Shared text/password controls expose hints, aria-invalid/describedby, soft red failure and soft green local-validation states. A neutral sign-in password is not marked credential-valid before engine acceptance; 401 marks both inputs without identifying the rejected credential. First-error focus is scroll-safe. Signup preserves the entered Full name rather than inventing first/middle/last parts. Customer password limits are now explicitly 8/128 in the existing engine configuration, matching previous defaults; native-engine fixtures verify rejection, private hashing and credential verification. No password algorithm, schema or provider changes. Pets is a new protected child route, not another auth boundary.
 
 `useAccountRecovery` owns readiness, private link proof and generic progress states. GET `/api/customer-auth/readiness` and a POST reset-request availability guard run under existing rate limiting before the native handler. Disabled/mock email does not pretend to send a link. The server reset callback checks actual delivery status, but Better Auth intentionally masks account-specific callback failure; generic request acceptance never confirms delivery. Native reset keeps short-lived one-use links/session revocation. After success, `useAccountAuth.clearSession` increments its generation and clears cached session/user, preventing old reads from restoring signed-in UI. Proof is scrubbed from the route on mount and never rendered/stored; a refresh after scrubbing requires a fresh link.
 
 Optional Profile pets use existing account authorization, not a new authentication relationship. Schema, ownership and backup evidence: [checkpoint](../work-checkpoints/2026-10-20-customer-auth-experience.md). No new env names are required. Better Auth Infrastructure configuration/base paths below remain; test sign-in/reset providers only with approved inboxes, and retain split-site Safari cookie acceptance as a launch gate.
+
+### Sign In With Apple (Deferred)
+
+- Confirm eligibility before paying. Apple's [web sign-in setup guide](https://developer.apple.com/documentation/signinwithapple/configuring-your-environment-for-sign-in-with-apple)
+  requires an existing App Store app that supports Sign in with Apple. There
+  is no verified website-only path for this store yet. The [Apple Developer
+  Program](https://developer.apple.com/help/account/membership/program-enrollment)
+  lists USD 99/year, requires an Apple Account with two-factor authentication,
+  and has separate requirements for organization enrollment, including a legal
+  entity and generally a D-U-N-S Number.
+- Once eligible, enable the capability on the primary App ID and associate a
+  [web Services ID](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web/)
+  with it. Register the owned test domain and an exact HTTPS return URL
+  supported by the customer gateway. The Google loopback callback cannot be
+  reused; Apple does not accept localhost or IP addresses as redirect hosts.
+- The Services ID is the web client ID. Keep the Team ID, Key ID and private
+  signing key in server configuration; plan rotation for the expiring
+  client-secret JWT. Follow the [Better Auth Apple provider guide](https://better-auth.com/docs/authentication/apple)
+  and verify the Apple callback, state and session cookies on a real browser
+  without weakening the existing auth gateway.
+- Reuse `AccountEntry.vue` for sign-in and checkout. Verify first and
+  returning sign-in, Hide My Email, safe account linking, the bag and checkout
+  return, and the guest fallback. Register and validate the actual Resend
+  outbound sources with [Apple's private email relay](https://developer.apple.com/help/account/capabilities/configure-private-email-relay-service/)
+  and test delivery to an approved relay inbox before enabling it.
+- This is an account provider, not an Apple Pay prerequisite for the existing
+  [Stripe checkout](https://docs.stripe.com/payments/payment-methods/pmd-registration).
+  No membership, Apple callback, credentials or sign-in button are enabled.
 
 ## Customer Cookie And Routing Repair
 
