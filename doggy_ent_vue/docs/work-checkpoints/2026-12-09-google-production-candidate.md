@@ -42,12 +42,17 @@
 - The owner accepted Google's policy and saved official project branding.
   The canonical homepage and authorized domain are set in Google, and
   the app remains External / Testing. Site ownership verification is
-  separate. The production Web client exists. Credential replacement and
-  secure server-only transfer are pending; the first credential must not
-  be used. The Railway production API reported no live or staged Google
-  variables. No OAuth configuration is active on the storefront. Do not
-  treat Testing status as a private access gate for the basic identity
-  scopes. [Google's Audience rules](https://support.google.com/cloud/answer/15549945)
+  separate. With the owner's approval, the unused original credential
+  was disabled at Google (not deleted). Google showed one enabled
+  replacement and one disabled credential. The original must not be
+  re-enabled. No old-credential exchange attempted; replacement
+  acceptance still needs real sign-in.
+- Transferred the new secret directly to the production Railway API with
+  no local copy. Railway reports exactly `GOOGLE_CLIENT_ID` and
+  `GOOGLE_CLIENT_SECRET` staged, neither live. `CUSTOMER_GOOGLE_ORIGIN`
+  stays unset. The active Railway revision remains `86b4fed`. No deploy,
+  GitHub merge, Admin, or payment changes were made. Do not deploy the
+  staged patch until the release plan is approved.
 
 ## Proposed Privacy Disclosure (For Review Only)
 
@@ -85,10 +90,16 @@ updates are approved. [Google data disclosure requirements](https://developers.g
    gateway have been verified at the exact release revision. Do not
    change other auth, mail, or payment variables.
 3. Verify the release PR, exact artifacts, current migration status, and
-   rollback targets. Test the real Google flow with an owner-approved
-   account before public launch. Verify account/session, cancellation,
-   credential-account linking safeguards, checkout return, guest checkout
-   and existing email sign-in. Do not treat automated or simulated sign-in
-   checks as proof of the live consent and callback flow.
+   rollback targets. On the official domain, the API and storefront
+   callback gateway must both be deployed before a real sign-in test can
+   run. Keep Google off for shoppers during that rollout. For a private
+   first test, use a shop-side tester gate: Google's Testing status is not
+   a private access gate for the basic identity scopes.
+   [Google's Audience rules](https://support.google.com/cloud/answer/15549945)
+   Use an owner-approved Google account. Verify a persisted session, a
+   safe cancellation, no automatic linking of password accounts, return
+   to checkout with the existing bag and details, guest checkout and
+   existing email sign-in. Do not treat simulated sign-in checks as proof
+   of the real consent and callback flow.
 4. Keep wallet acceptance separate: Apple Pay and Google Pay orders and
    refunds only on the isolated Stripe Sandbox checkout and test database.
