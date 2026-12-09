@@ -42,7 +42,10 @@
 - The owner accepted Google's policy and saved official project branding.
   The canonical homepage and authorized domain are set in Google, and
   the app remains External / Testing. Site ownership verification is
-  separate. The Web client form is prepared but not submitted. Do not
+  separate. The production Web client exists. Credential replacement and
+  secure server-only transfer are pending; the first credential must not
+  be used. The Railway production API reported no live or staged Google
+  variables. No OAuth configuration is active on the storefront. Do not
   treat Testing status as a private access gate for the basic identity
   scopes. [Google's Audience rules](https://support.google.com/cloud/answer/15549945)
 
@@ -74,11 +77,13 @@ updates are approved. [Google data disclosure requirements](https://developers.g
    privacy notice must describe how Google identity data is used. See
    [Google's production OAuth policies](https://developers.google.com/identity/protocols/oauth2/production-readiness/policy-compliance)
    and [branding requirements](https://support.google.com/cloud/answer/15549049).
-2. Create a Web application client with the single authorized redirect
+2. Keep the Web application client on the single authorized redirect
    `https://chaseandevie.com/api/customer-auth/callback/google`, no
    JavaScript origins, and only `openid`, `email`, and `profile`. Keep the
    secret only in Railway; `CUSTOMER_GOOGLE_ORIGIN` must be the canonical
-   HTTPS origin. Do not change other auth, mail, or payment variables.
+   HTTPS origin. Leave the origin unset until both the API and storefront
+   gateway have been verified at the exact release revision. Do not
+   change other auth, mail, or payment variables.
 3. Verify the release PR, exact artifacts, current migration status, and
    rollback targets. Test the real Google flow with an owner-approved
    account before public launch. Verify account/session, cancellation,
