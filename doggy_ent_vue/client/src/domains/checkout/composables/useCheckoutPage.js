@@ -1,5 +1,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { fetchCustomerSession } from '@domains/account/api/accountAuth.api.js'
 
 import {
   submitCheckout,
@@ -236,9 +237,9 @@ const subtotal = computed(() =>
 )
 
 const { selectedShipping, selectedShippingOption, shippingPrice, shippingOptions, isLoadingShippingRates, shippingRateMessage, buildSelectedShippingPayload, loadShippingOptions, scheduleShippingRates } = useCheckoutShipping(customer, cartItems)
-function prepareCheckoutVerification(email) {
+function prepareCheckoutVerification(email, { google = false } = {}) {
   if (paymentLocked.value || recovery.attempt.value) return null
-  return prepareCheckoutVerificationDraft({ customer: customer.value, email, cart: cartItems.value, method: selectedShipping.value })
+  return prepareCheckoutVerificationDraft({ customer: customer.value, email, cart: cartItems.value, method: selectedShipping.value, google })
 }
 const {
   promoCode,
@@ -448,15 +449,27 @@ onMounted(async () => {
     selectedShipping.value = saved.method
   }
   const initialMethod = selectedShipping.value
-  loadCheckoutAccountProfile(async profile => {
-    if (paymentLocked.value || recovery.attempt.value) return
-    const draft = await takeCheckoutVerificationDraft(profile, cartItems.value)
+  const applyDraft = draft => {
     if (!draft || paymentLocked.value || recovery.attempt.value) return
     const addressUnchanged = applyCheckoutVerificationDetails(customer.value, initialDetails, draft.customer)
     if (addressUnchanged && selectedShipping.value === initialMethod && shippingOptions.value.some(option => option.code === draft.method)) {
       selectedShipping.value = draft.method
     }
+  }
+  const guestReturn = router.currentRoute.value.query.google === 'guest'
+  if (guestReturn) {
+    const { google: _google, ...query } = router.currentRoute.value.query
+    void router.replace({ path: '/checkout', query })
+  }
+  loadCheckoutAccountProfile(async profile => {
+    if (paymentLocked.value || recovery.attempt.value) return
+    applyDraft(await takeCheckoutVerificationDraft(profile, cartItems.value)
+      || await takeCheckoutVerificationDraft(profile, cartItems.value, Date.now(), { google: true }))
   })
+  if (guestReturn && !paymentLocked.value && !recovery.attempt.value) {
+    const session = await fetchCustomerSession().catch(() => undefined)
+    if (session === null) applyDraft(await takeCheckoutVerificationDraft(null, cartItems.value, Date.now(), { google: true, guest: true }))
+  }
   loadCampaignPreview()
   refreshCheckoutPreview()
 })

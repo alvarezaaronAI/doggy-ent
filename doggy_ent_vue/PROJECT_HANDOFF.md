@@ -1,5 +1,11 @@
 # Doggy Ent Project Handoff
 
+## Google Sign-In And Wallet QA (2026-12-08)
+
+See the [Google sign-in checkpoint](docs/work-checkpoints/2026-12-08-google-sign-in-wallet-qa.md).
+The existing account entry form is reused, with Apple sign-in deferred.
+Production is unchanged.
+
 ## Archived Email Draft Review (2026-12-05)
 
 See the [draft recovery checkpoint](docs/work-checkpoints/2026-12-05-admin-manual-receipt-draft.md)
