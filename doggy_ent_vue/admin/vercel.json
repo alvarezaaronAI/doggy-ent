@@ -4,6 +4,7 @@
   "installCommand": "npm ci && npm --prefix ../client ci",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "ignoreCommand": "test \"$(git show -s --format=%s HEAD)\" = 'feat(auth): release Google sign-in (#115)' && test \"$(git rev-parse HEAD^1)\" = '86b4fedc2767354610f8296bdb94c22db95951f5'",
   "git": {
     "deploymentEnabled": {
       "feat/verified-customer-signup": false,

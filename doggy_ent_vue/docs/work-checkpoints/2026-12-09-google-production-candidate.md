@@ -12,9 +12,11 @@
   onto the API baseline and carries forward the two deployed reset files
   and regression test. No schema, package, wallet, or Admin UI change.
 - Both Vercel projects disable automatic deployments from the candidate
-  branch. Do not merge to `main` until the release path explicitly
-  preserves the newer independently deployed Admin build. No provider
-  variables, live deployment, payment, refund, or policy changes here.
+  branch. The Admin ignored-build command skips only the reviewed release
+  merge subject `feat(auth): release Google sign-in (#115)` on first
+  parent `86b4fed`, preserving the newer, independently deployed Admin
+  artifact. If the target base or merge message changes, stop and review
+  this guard before merging. No hosting settings or deployments changed.
 
 ## Candidate Checks
 
@@ -32,14 +34,17 @@
   session had no customer, and the Admin login returned HTTP 302 to Vercel
   Authentication. No production account was used or created.
 - The exact candidate and active API baseline have identical migration
-  files, Prisma config and startup behavior. A read-only check of
-  `_prisma_migrations` via the verified Railway Postgres endpoint could
-  not complete TLS certificate validation. No TLS bypass or database
-  writes. Re-run against the trusted Railway environment before rollout.
-- Production Google branding was filled out, but the required Google API
-  Services User Data Policy agreement was left unchecked pending the
-  owner's action-time confirmation. No OAuth client or production
-  credentials were created.
+  files, Prisma config and startup behavior. After the public endpoint
+  failed TLS verification, the signed-in Railway database viewer
+  confirmed all 29 migration records match candidate names and SHA-256
+  checksums; none are unfinished or rolled back. No TLS bypass or
+  database writes. Recheck if the source or database target changes.
+- The owner accepted Google's policy and saved official project branding.
+  The canonical homepage and authorized domain are set in Google, and
+  the app remains External / Testing. Site ownership verification is
+  separate. The Web client form is prepared but not submitted. Do not
+  treat Testing status as a private access gate for the basic identity
+  scopes. [Google's Audience rules](https://support.google.com/cloud/answer/15549945)
 
 ## Proposed Privacy Disclosure (For Review Only)
 
@@ -74,7 +79,7 @@ updates are approved. [Google data disclosure requirements](https://developers.g
    JavaScript origins, and only `openid`, `email`, and `profile`. Keep the
    secret only in Railway; `CUSTOMER_GOOGLE_ORIGIN` must be the canonical
    HTTPS origin. Do not change other auth, mail, or payment variables.
-3. Verify the release PR, exact artifacts, database migration status, and
+3. Verify the release PR, exact artifacts, current migration status, and
    rollback targets. Test the real Google flow with an owner-approved
    account before public launch. Verify account/session, cancellation,
    credential-account linking safeguards, checkout return, guest checkout
