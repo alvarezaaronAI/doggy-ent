@@ -25,6 +25,20 @@ They do not send emails, create customers, or record incidents. Separate
 account recovery and staff access maps cover password reset and the optional
 Better Auth dashboard connection.
 
+The [customer sign-in map](../../client/src/domains/admin/blueprint/data/account-social-sign-in.json)
+follows the shared Vue form through conditional Google readiness, Better Auth
+OAuth, verified session creation, and return to account or checkout. Replays
+include Google cancellation and the same-tab guest return. Apple sign-in is
+a deferred design walkthrough using existing boundaries for reference, not
+a provider, endpoint, or implemented replay of an Apple request.
+
+The [Stripe wallet map](../../client/src/domains/admin/blueprint/data/checkout-wallets.json)
+has separate Apple Pay and Google Pay replays in the same checkout
+component. It distinguishes the reviewed server total, confirmation,
+verified order, cancellation/card fallback, and separately gated recovery
+and refund reconciliation. A registered Sandbox domain is not proof of a
+native wallet payment. Neither map enables services or changes site settings.
+
 The [first-visit and product loading map](../../client/src/domains/admin/blueprint/data/storefront-startup.json)
 starts at the Home route, restores the browser bag, and follows published
 content and the product catalog to the API and PostgreSQL. Giving starts

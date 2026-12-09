@@ -66,4 +66,19 @@ describe('private Blueprint coverage', () => {
       expect(existsSync(resolve(process.cwd(), '..', file)), file).toBe(true)
     }
   })
+
+  it('links social sign-in and wallet journeys to the real pages and separate integrations', () => {
+    const pageMaps = id => coverage.pages.find(page => page.id === id).maps.map(map => map.id)
+    const integrationMaps = id => coverage.integrations.find(row => row.id === id).maps.map(map => map.id)
+    for (const page of ['account-sign-in', 'account-create', 'account-dashboard', 'checkout']) {
+      expect(pageMaps(page)).toContain('account-social-sign-in')
+    }
+    for (const page of ['checkout', 'order-success', 'admin-website', 'admin-order-detail']) {
+      expect(pageMaps(page)).toContain('checkout-wallets')
+    }
+    expect(integrationMaps('google-oauth')).toEqual(['account-social-sign-in'])
+    expect(integrationMaps('better-auth')).toContain('account-social-sign-in')
+    expect(integrationMaps('stripe')).toContain('checkout-wallets')
+    expect(integrationMaps('stripe')).not.toContain('account-social-sign-in')
+  })
 })

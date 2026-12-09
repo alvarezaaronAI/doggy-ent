@@ -22,6 +22,7 @@ const integrations = [
   { id: 'resend', name: 'Resend email', files: ['server/src/domains/emails/services/emailProvider.service.js'] },
   { id: 'shippo', name: 'Shippo tracking', files: ['server/src/domains/shipping/services/shippo.service.js'] },
   { id: 'better-auth', name: 'Better Auth customer engine', files: ['server/src/domains/auth/services/customerAuth.service.js'] },
+  { id: 'google-oauth', name: 'Google customer sign-in', files: ['server/src/domains/auth/utils/customerGoogle.js'] },
   { id: 'better-auth-admin', name: 'Better Auth staff engine', files: ['server/src/domains/auth/services/adminAuth.service.js'] },
   { id: 'better-auth-dashboard', name: 'Better Auth dashboard', files: ['server/src/domains/auth/services/customerAuth.service.js'] },
   { id: 'postgres', name: 'Prisma / PostgreSQL', files: ['server/prisma/schema.prisma'] },
