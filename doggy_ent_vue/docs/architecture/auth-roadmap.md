@@ -50,7 +50,31 @@ Last updated: 2026-10-21
 
 ## Customer Entry And Recovery Refinement
 
-Standalone auth views share AccountShell's centered monogram/card variant; authenticated account navigation is unchanged. `AccountEntry.vue` renders the same sign-in/create forms in that shell and the checkout dialog. `useAccountEntry` owns short-form validation, details review, duplicate guards and session-confirmed return. The checkout wrapper adapts the existing email-verification draft as a callback; the account form does not own bag or shipping data. `accountNavigation` constrains internal return URLs. No OAuth provider, new auth engine, admin signup or client-authorized role is added.
+Standalone auth views share AccountShell's centered monogram/card variant; authenticated account navigation is unchanged. `AccountEntry.vue` renders the same sign-in/create forms in that shell and the checkout dialog. `useAccountEntry` owns short-form validation, details review, duplicate guards and session-confirmed return. The checkout wrapper adapts the existing email-verification draft as a callback; the account form does not own bag or shipping data. `accountNavigation` constrains internal return URLs. No new auth engine, admin signup or client-authorized role is added.
+
+### Google Sign-In
+
+Google is opt-in on the customer engine only. Register an external **Web
+application** client in Google Auth Platform with the exact callback
+`<storefront origin>/api/customer-auth/callback/google`; use separate
+credentials for development and production. Brand using a verified owned
+domain and the store's public privacy/terms links. The provider requests
+only `openid`, `email`, and `profile`. On the API, set server-only
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` plus
+`CUSTOMER_GOOGLE_ORIGIN` to that exact trusted storefront origin. HTTPS is
+required outside loopback development. Do not change `BETTER_AUTH_URL`,
+Admin auth, or existing email credentials. The button is hidden when the
+API is unconfigured or serves a different host. See [Google setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
+and [Better Auth Google configuration](https://better-auth.com/docs/authentication/google).
+
+The gateway exposes the bounded same-origin Google start and exact browser
+navigation callback; no generic OAuth or Apple callback is proxied. Better
+Auth owns state and PKCE. Store only the provider binding, not Google tokens
+or the external avatar. Existing email/password accounts are not linked
+automatically. An active customer may use a verified Gmail or matching
+Google Workspace address that Google is authoritative for; other addresses
+can use regular email signup/verification. This protects guest-order access.
+Apple sign-in is deferred. [Google email authority rules](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
 
 The subsequent field-polish pass uses `useAccountFieldValidation` for blur/submitted feedback and clears it before successful password cleanup. Shared text/password controls expose hints, aria-invalid/describedby, soft red failure and soft green local-validation states. A neutral sign-in password is not marked credential-valid before engine acceptance; 401 marks both inputs without identifying the rejected credential. First-error focus is scroll-safe. Signup preserves the entered Full name rather than inventing first/middle/last parts. Customer password limits are now explicitly 8/128 in the existing engine configuration, matching previous defaults; native-engine fixtures verify rejection, private hashing and credential verification. No password algorithm, schema or provider changes. Pets is a new protected child route, not another auth boundary.
 

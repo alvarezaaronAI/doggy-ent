@@ -40,17 +40,30 @@ import { customerAuthLocation, CUSTOMER_AUTH_RATE_IP_HEADER } from '../utils/cus
 import { deliverCustomerPasswordReset, isCustomerResetVerification, isEligibleCustomerRecovery, requireEligibleCustomerReset } from './customerRecovery.service.js'
 import { customerVerificationLink, customerVerificationStart, requiresCustomerEmailVerification } from '../utils/customerVerification.js'
 import { customerPasswordResetLink } from '../utils/customerPasswordReset.js'
+import { getCustomerGoogleConfig, googleOwnsEmail, googleReturnUrl, guardGoogleStart, withoutGoogleTokens } from '../utils/customerGoogle.js'
 
 const dashboardKey = process.env.BETTER_AUTH_API_KEY
+const google = getCustomerGoogleConfig()
 
 export const customerAuth = betterAuth({
   appName: 'Doggy Ent',
   logger: { disabled: true },
-  onAPIError: { onError: error => logOperationalFailure('CUSTOMER_AUTH_FAILED', error) },
+  onAPIError: {
+    onError: error => logOperationalFailure('CUSTOMER_AUTH_FAILED', error),
+    ...(google && { errorURL: googleReturnUrl(google.origin, 'not-completed') }),
+  },
   basePath: '/api/customer-auth',
   secret: getAuthSecret(),
   baseURL: getAuthBaseURL(),
   trustedOrigins: getTrustedAuthOrigins(),
+  ...(google && {
+    socialProviders: { google: {
+      clientId: google.clientId, clientSecret: google.clientSecret, redirectURI: google.redirectURI,
+      accessType: 'online', includeGrantedScopes: false,
+      mapProfileToUser: () => ({ image: null }),
+    } },
+    account: { accountLinking: { enabled: false }, updateAccountOnSignIn: false },
+  }),
   advanced: {
     ...sessionCookieOptions(process.env.NODE_ENV === 'production'),
     ipAddress: { ipAddressHeaders: [CUSTOMER_AUTH_RATE_IP_HEADER] },
@@ -65,6 +78,8 @@ export const customerAuth = betterAuth({
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path === '/reset-password') await requireEligibleCustomerReset(ctx)
+      if (ctx.path === '/sign-in/social') guardGoogleStart(ctx, google)
+      if (ctx.path === '/link-social') throw new APIError('NOT_FOUND')
     }),
     after: createAuthMiddleware(async (ctx) => {
       await verifySessionRevocation(ctx)
@@ -134,6 +149,17 @@ export const customerAuth = betterAuth({
     },
   },
   user: {
+    async validateUserInfo({ user, source }) {
+      if (source.oauth?.providerId !== 'google') return
+      if (!googleOwnsEmail(source.oauth.profile, user.email) || source.action === 'link-account') {
+        return { error: 'google_account_unavailable' }
+      }
+      if (source.action === 'sign-in') {
+        const existing = await prisma.user.findUnique({ where: { id: user.id }, select: { role: true, status: true, email: true } })
+        if (existing?.role !== AUTH_ROLES.CUSTOMER || existing.status !== ACCOUNT_STATUS.ACTIVE
+          || existing.email !== user.email) return { error: 'google_account_unavailable' }
+      }
+    },
     additionalFields: {
       role: {
         type: 'string',
@@ -151,6 +177,7 @@ export const customerAuth = betterAuth({
   },
   // Redact tokens in the response hook, not the engine's internal renewal fields.
   databaseHooks: {
+    ...(google && { account: { create: { before: async account => withoutGoogleTokens(account) } } }),
     verification: { create: { before: async proof => {
       if (!isCustomerResetVerification(proof.identifier)) return
       const user = await prisma.user.findUnique({ where: { id: proof.value }, select: { role: true, status: true } })

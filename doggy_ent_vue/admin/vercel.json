@@ -28,6 +28,7 @@
       "docs/auth-feedback-release-evidence": false,
       "feat/admin-manual-receipt-draft": false,
       "docs/admin-receipt-draft-release": false,
+      "feat/customer-google-sign-in": false,
       "dev-main": false
     }
   },

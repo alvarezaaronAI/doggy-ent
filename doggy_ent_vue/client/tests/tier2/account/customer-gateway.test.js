@@ -151,6 +151,45 @@ describe('first-party customer gateway boundary', () => {
     expect(response.headers.has('location')).toBe(false)
     expect(send).toHaveBeenCalledTimes(1)
   })
+  it('allows only a top-level cross-site Google GET and preserves only customer and state cookies', () => {
+    const path = '/api/customer-auth/callback/google'
+    const navigation = { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' }
+    expect(createCustomerGatewayPlan(request(path, 'GET', { ...navigation, 'sec-fetch-mode': 'cors' }), env)).toBeNull()
+    expect(createCustomerGatewayPlan(request(path, 'POST', navigation), env)).toBeNull()
+    expect(createCustomerGatewayPlan(request('/api/customer-auth/callback/apple', 'GET', navigation), env)).toBeNull()
+    expect(createCustomerGatewayPlan(request('/api/account/profile', 'GET', navigation), env)).toBeNull()
+    const cookie = '__Secure-better-auth.state=fixture; doggy-admin.session_token=staff; _vercel_jwt=hosting; better-auth.session_token=shop'
+    const plan = createCustomerGatewayPlan(request(path, 'GET', { ...navigation, cookie }), env)
+    expect(plan.headers.get('cookie')).toBe('__Secure-better-auth.state=fixture; better-auth.session_token=shop')
+    expect(createCustomerGatewayPlan(request('/api/account/profile', 'GET', { cookie }), env).headers.get('cookie')).toBe('better-auth.session_token=shop')
+  })
+  it('preserves the Google state cookie on start and filters the callback redirect', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', env.VITE_API_BASE_URL)
+    const stateCookie = '__Secure-better-auth.state=fixture; Secure; HttpOnly; Path=/'
+    const sessionCookie = '__Secure-better-auth.session_token=fixture; Secure; HttpOnly; Path=/'
+    const maliciousCookie = 'doggy-admin.session_token=staff; Secure; HttpOnly; Path=/'
+    const send = vi.fn()
+      .mockResolvedValueOnce(Response.json({ url: 'https://accounts.google.com/o/oauth2/v2/auth' }, {
+        headers: [['set-cookie', stateCookie], ['set-cookie', maliciousCookie]],
+      }))
+      .mockResolvedValueOnce(new Response(null, { status: 302, headers: [
+        ['location', 'https://shop.example.test/account/sign-in?google=complete&redirect=%2Fcheckout&error_description=private'],
+        ['set-cookie', sessionCookie], ['set-cookie', maliciousCookie],
+      ] }))
+      .mockResolvedValueOnce(Response.redirect('https://elsewhere.example.test/account/sign-in?google=complete'))
+    vi.stubGlobal('fetch', send)
+    const start = await proxy(request('/api/customer-auth/sign-in/social', 'POST', { origin: 'https://shop.example.test' }))
+    expect(start.status).toBe(200)
+    expect(start.headers.getSetCookie()).toEqual([stateCookie])
+    const callback = request('/api/customer-auth/callback/google?code=fixture')
+    const complete = await proxy(callback)
+    expect(complete.status).toBe(303)
+    expect(complete.headers.get('location')).toBe('https://shop.example.test/account/sign-in?google=complete&redirect=%2Fcheckout')
+    expect(complete.headers.getSetCookie()).toEqual([sessionCookie])
+    expect(complete.headers.get('referrer-policy')).toBe('no-referrer')
+    expect(send.mock.calls.every(([, options]) => options.redirect === 'manual')).toBe(true)
+    expect((await proxy(callback)).headers.get('location')).toBe('https://shop.example.test/account/sign-in?google=not-completed')
+  })
   it.each(['', 'http://api.example.test', 'https://user:password@api.example.test', 'https://api.example.test/path', 'https://api.example.test?query=1', 'https://api.example.test#fragment', 'https://localhost', 'https://shop.example.test'])('fails closed for invalid fixed configuration %s', value => {
     expect(() => createCustomerGatewayPlan(request('/api/account'), { VITE_API_BASE_URL: value })).toThrow('Customer connection is not configured.')
   })

@@ -3,11 +3,15 @@ import { isAllowedCustomerRequest } from '../src/shared/utils/customerApiRoutes.
 const FORWARDED_HEADERS = ['accept', 'content-type', 'origin', 'sec-fetch-site', 'sec-fetch-mode', 'sec-fetch-dest', 'x-checkout-recovery', 'x-order-receipt']
 
 export function isCustomerAuthEntry(request, path) {
-  return request.method === 'POST' && (path === '/api/customer-auth/sign-in/email' || path === '/api/customer-auth/sign-up/email')
+  return request.method === 'POST' && ['/api/customer-auth/sign-in/email', '/api/customer-auth/sign-up/email', '/api/customer-auth/sign-in/social'].includes(path)
 }
 
 export function isCustomerSessionCookie(cookie) {
   return /^(?:__Secure-)?better-auth\.(?:session_token|session_data|dont_remember)(?:\.\d+)?=/.test(cookie)
+}
+
+export function isGoogleStateCookie(cookie) {
+  return /^(?:__Secure-)?better-auth\.(?:state|oauth_state)=/.test(cookie)
 }
 
 export function createCustomerGatewayPlan(request, env) {
@@ -15,7 +19,10 @@ export function createCustomerGatewayPlan(request, env) {
   const origin = request.headers.get('origin')
   const site = request.headers.get('sec-fetch-site')
   const read = request.method === 'GET' || request.method === 'HEAD'
-  if (origin && origin !== url.origin || site === 'cross-site' || site === 'same-site') return null
+  const googleCallback = request.method === 'GET' && url.pathname === '/api/customer-auth/callback/google'
+  const externalNavigation = googleCallback && !origin && request.headers.get('sec-fetch-mode') === 'navigate'
+    && request.headers.get('sec-fetch-dest') === 'document'
+  if (origin && origin !== url.origin || (site === 'cross-site' || site === 'same-site') && !externalNavigation) return null
   if (!read && !origin && site !== 'same-origin') return null
   if (!isAllowedCustomerRequest(url.pathname, request.method)) return null
 
@@ -33,13 +40,13 @@ export function createCustomerGatewayPlan(request, env) {
     const value = request.headers.get(name)
     if (value !== null) headers.set(name, value)
   }
-  if (isCustomerAuthEntry(request, url.pathname)) {
+  if (googleCallback || isCustomerAuthEntry(request, url.pathname)) {
     const userAgent = request.headers.get('user-agent')
     if (userAgent && userAgent.length <= 512) headers.set('user-agent', userAgent)
   }
-  // Only customer session cookies cross this boundary, never staff or hosting cookies.
+  // Only the Google callback can read OAuth state; staff and hosting cookies stay at the edge.
   const cookies = (request.headers.get('cookie') || '').split(';').map(value => value.trim())
-    .filter(isCustomerSessionCookie)
+    .filter(value => isCustomerSessionCookie(value) || (googleCallback && isGoogleStateCookie(value)))
   if (cookies.length) headers.set('cookie', cookies.join('; '))
   return { target, headers }
 }

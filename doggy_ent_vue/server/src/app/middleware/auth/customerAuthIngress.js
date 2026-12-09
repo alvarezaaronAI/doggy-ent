@@ -18,7 +18,7 @@ export function createCustomerAuthIngress(verifyGateway = createCustomerAuthGate
     delete headers['x-shop-auth-country']
     delete headers['x-shop-auth-country-proof']
 
-    const authEntry = req.method === 'POST' && (req.path === '/sign-in/email' || req.path === '/sign-up/email')
+    const authEntry = req.method === 'POST' && ['/sign-in/email', '/sign-up/email', '/sign-in/social'].includes(req.path)
     if (authEntry && typeof address === 'string' && isIP(address) && await verifyGateway(proof)) {
       headers[CUSTOMER_AUTH_RATE_IP_HEADER] = address
       if (typeof country === 'string') headers[CUSTOMER_AUTH_COUNTRY_HEADER] = country
