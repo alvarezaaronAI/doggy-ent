@@ -48,18 +48,33 @@
   `feat(auth): deploy private Google sign-in pilot` and first parent
   `5240a6c2f5cfc89b615908632a92792ed3bfda6c` to preserve Admin.
 
+## Pilot Deployed, Switch Off
+
+- [Production PR #116](https://github.com/alvarezaaronAI/doggy-ent/pull/116)
+  merged at `34d9ca308f23f626d320ae4778b6d810b245e697`.
+  [Integration PR #117](https://github.com/alvarezaaronAI/doggy-ent/pull/117)
+  merged at `5cdce6d2fc70fa5f3bad5efbc4560cae3ff5f776`.
+  Quality passed at both reviewed PR heads.
+- Vercel storefront deployment `dpl_FZvQxCi2b4bbTHcrxkncqjnkRA7J`
+  was READY on the official domain. Railway API deployment
+  `0169f671-3a15-439e-8c41-33cff6c99721` was SUCCESS on the same
+  source revision with no pending Railway patch. Admin still served
+  `dpl_GSLPZ5TehZ3g9w7dq7nxoX1GerrJ`.
+- Storefront, account, checkout, auth readiness, guest session and API
+  health returned 200; readiness omitted Google and no customer session
+  was present. Anonymous Admin access still redirected to protection.
+  This was read-only smoke testing, not a Google login or a checkout order.
+
 ## Next: Real Test
 
-1. Verify both artifacts with Google off before staging pilot variables.
-   Inventory the existing verified Vercel workload configuration and
-   confirm the deployment is in production mode. Wait for old API
-   instances to drain. Only during the test window, deploy the reviewed
-   Vercel storefront with its pilot transport enabled, then apply the
-   complete Railway pilot configuration.
-2. Confirm one owner-controlled Gmail address that has never signed up
+1. Confirm one owner-controlled Gmail address that has never signed up
    or ordered from the store, and obtain the exact test browser's public
    address privately. Do not widen the network if the browser changes
    addresses; retry from the intended network after rechecking it.
+2. Recheck both production artifacts with Google off and the verified
+   Vercel workload configuration. Only during the test window, deploy
+   the reviewed storefront with its pilot transport enabled, then apply
+   the complete Railway pilot configuration.
 3. Verify Google remains hidden from ordinary shoppers and direct
    backend requests. From the tester browser, approve Google consent,
    check account/session, repeat sign-in and cancellation, then start

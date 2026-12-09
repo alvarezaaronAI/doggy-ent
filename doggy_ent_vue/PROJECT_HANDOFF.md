@@ -3,9 +3,10 @@
 ## Official-Domain Google Pilot
 
 See the [private Google test checkpoint](docs/work-checkpoints/2026-12-09-google-sign-in-pilot.md).
-The official storefront and Railway API shipped with Google off; the
-server-only credentials were applied. The tester restriction is shared with
-production. Real provider and checkout return checks remain separate.
+The official storefront and Railway API run the private pilot code with
+Google off. The server-only credentials were applied and Admin is unchanged.
+The real sign-in and checkout-return checks need one approved fresh Gmail
+account and the test browser's network.
 
 ## Private OAuth Setup (2026-12-09)
 

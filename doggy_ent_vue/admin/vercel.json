@@ -32,6 +32,7 @@
       "feat/blueprint-sign-in-and-wallets": false,
       "docs/private-oauth-provider-requirements": false,
       "feat/private-google-sign-in-pilot": false,
+      "docs/google-pilot-release-evidence": false,
       "dev-main": false
     }
   },
