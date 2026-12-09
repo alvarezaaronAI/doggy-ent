@@ -10,6 +10,7 @@
       "feat/branded-storefront-domain": false,
       "fix/customer-email-activation": false,
       "refactor/shared-account-entry": false,
+      "release/google-sign-in": false,
       "dev-main": false
     }
   },

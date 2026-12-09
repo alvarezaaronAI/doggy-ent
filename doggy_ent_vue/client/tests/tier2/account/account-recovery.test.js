@@ -60,4 +60,44 @@ describe('honest link-driven recovery', () => {
     expect(auth.clearSession).not.toHaveBeenCalled()
     scope.stop()
   })
+  it('accepts another link on the same view and clears the previous draft and errors', async () => {
+    const { state, scope } = setup()
+    expect(state.validLink.value).toBe(false)
+    state.setResetLink({ token: 'first-proof' })
+    expect(state.validLink.value).toBe(true)
+    state.form.password = 'draft-one-123'
+    await state.resetPassword()
+    expect(state.message.value).toBeTruthy()
+    state.setResetLink({ token: 'replacement-proof' })
+    expect(state.form.password).toBe('')
+    expect(state.message.value).toBe('')
+    state.form.password = state.form.confirmPassword = 'new-password-123'
+    await state.resetPassword()
+    expect(api.resetCustomerPassword).toHaveBeenCalledExactlyOnceWith({
+      token: 'replacement-proof', password: 'new-password-123',
+    })
+    expect(state.complete.value).toBe(true)
+    state.setResetLink({ token: 'third-proof', invalidLink: true })
+    expect(state.complete.value).toBe(false)
+    expect(state.validLink.value).toBe(false)
+    scope.stop()
+  })
+  it('does not let a late response clear a newly opened link', async () => {
+    const { state, scope } = setup({ token: 'original-proof' })
+    let finish
+    api.resetCustomerPassword.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+    state.form.password = state.form.confirmPassword = 'original-password-123'
+    const prior = state.resetPassword()
+    state.setResetLink({ token: 'next-proof' })
+    finish()
+    await prior
+    expect(state.complete.value).toBe(false)
+    expect(state.validLink.value).toBe(true)
+    expect(state.busy.value).toBe(false)
+    state.form.password = state.form.confirmPassword = 'next-password-123'
+    await state.resetPassword()
+    expect(api.resetCustomerPassword).toHaveBeenLastCalledWith({ token: 'next-proof', password: 'next-password-123' })
+    expect(state.complete.value).toBe(true)
+    scope.stop()
+  })
 })

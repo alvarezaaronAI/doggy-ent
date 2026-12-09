@@ -1,8 +1,11 @@
 import { getCustomerRecoveryReadiness } from '../services/customerRecovery.service.js'
+import { getCustomerGoogleConfig } from '../utils/customerGoogle.js'
 
 export function getCustomerRecoveryReadinessController(_req, res) {
   res.set('Cache-Control', 'no-store')
-  return res.json(getCustomerRecoveryReadiness())
+  const readiness = getCustomerRecoveryReadiness()
+  const google = getCustomerGoogleConfig()
+  return res.json(google ? { ...readiness, googleSignInOrigin: google.origin } : readiness)
 }
 
 export function requireCustomerResetDelivery(_req, res, next) {

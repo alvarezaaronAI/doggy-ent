@@ -96,4 +96,25 @@ describe('checkout verification draft', () => {
     expect(await create()).toBe('')
     expect(checkoutVerificationCallback('https://example.test')).toBe('/checkout')
   })
+
+  it('keeps the Google draft separate and only restores it to the matching signed-in shopper', async () => {
+    const verificationKey = await create()
+    const google = await prepareCheckoutVerificationDraft({ email, cart, customer, method: 'standard', google: true })
+    expect(google.save()).toBe(true)
+    expect(localStorage.entries.size).toBe(1)
+    expect([...sessionStorage.entries.values()].join('')).not.toContain(customer.address1)
+    expect(await takeCheckoutVerificationDraft({ email: 'other@example.test', emailVerified: true }, cart, Date.now(), { google: true })).toBeNull()
+    expect(await takeCheckoutVerificationDraft(profile, cart, Date.now(), { google: true })).toMatchObject({ method: 'standard' })
+    rememberCheckoutVerificationDraft(verificationKey)
+    expect(await takeCheckoutVerificationDraft(profile, cart)).toMatchObject({ method: 'priority' })
+  })
+
+  it('restores a cancelled Google checkout only for an explicit guest return with the same bag', async () => {
+    const google = await prepareCheckoutVerificationDraft({ email: '', cart, customer, google: true })
+    expect(google.save()).toBe(true)
+    expect(await takeCheckoutVerificationDraft(null, cart, Date.now(), { google: true })).toBeNull()
+    expect(await takeCheckoutVerificationDraft(null, [], Date.now(), { google: true, guest: true })).toBeNull()
+    expect(await takeCheckoutVerificationDraft(null, cart, Date.now(), { google: true, guest: true })).toMatchObject({ customer: { address1: customer.address1 } })
+    expect(sessionStorage.entries.size).toBe(0)
+  })
 })

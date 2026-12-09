@@ -25,6 +25,19 @@ export async function fetchCustomerAuthReadiness() {
   return parseAuthResponse(await fetchApi(`${AUTH_API_URL}/readiness`), 'Unable to check account recovery.')
 }
 
+export async function startCustomerGoogleSignIn(callbackURL) {
+  const response = await fetchApi(`${AUTH_API_URL}/sign-in/social`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider: 'google', disableRedirect: true, callbackURL }),
+  })
+  const result = await parseAuthResponse(response, 'Unable to connect to Google.')
+  const url = new URL(result?.url)
+  if (url.origin !== 'https://accounts.google.com' || url.pathname !== '/o/oauth2/v2/auth'
+    || url.username || url.password || url.hash) throw new Error('Unable to connect to Google.')
+  return url.href
+}
+
 function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase()
 }
