@@ -1,5 +1,12 @@
 # Doggy Ent Project Handoff
 
+## Official-Domain Google Pilot
+
+[Private test and production checks](docs/work-checkpoints/2026-12-09-google-sign-in-pilot.md).
+The approved storefront and API release is live with Google still off.
+The Railway API credentials were applied without setting the activation origin.
+Do not treat the Google provider status or CI as live sign-in acceptance.
+
 ## Google Sign-In Production Candidate (2026-12-09)
 
 See [production OAuth preflight](docs/work-checkpoints/2026-12-09-google-production-candidate.md).

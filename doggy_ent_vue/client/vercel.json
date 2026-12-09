@@ -9,6 +9,7 @@
       "fix/customer-email-activation": false,
       "refactor/shared-account-entry": false,
       "release/google-sign-in": false,
+      "release/google-sign-in-pilot": false,
       "dev-main": false
     }
   },

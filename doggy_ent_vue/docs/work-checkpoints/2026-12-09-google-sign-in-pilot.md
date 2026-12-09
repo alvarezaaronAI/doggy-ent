@@ -1,0 +1,75 @@
+# Private Google Sign-In On The Official Domain
+
+## Google-Off Release
+
+- [PR #115](https://github.com/alvarezaaronAI/doggy-ent/pull/115) merged
+  into `main` at `5240a6c`, with Google off for shoppers.
+- Vercel served that revision at `chaseandevie.com`, deployment
+  `dpl_BxCA34BmHrqvqoAW78vhVPeWwwDt`. Admin's build for the release
+  was skipped; its existing production alias still served
+  `dpl_GSLPZ5TehZ3g9w7dq7nxoX1GerrJ`.
+- On that same API revision, committed exactly the previously staged
+  `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the production Railway
+  API service. Deployment `85d44648-44fd-478a-a5e1-5ca176e8fca4`
+  succeeded. No `CUSTOMER_GOOGLE_ORIGIN`, shared changes or pending patch.
+- Public shop, auth readiness and API health returned 200; readiness
+  omitted the Google provider. Anonymous Admin access still redirects
+  to Vercel. No test account, order, mail, or migration was created.
+
+## Pilot Candidate
+
+- Source branch `release/google-sign-in-pilot` from `5240a6c`.
+  Migrations, database package, Admin runtime, cart and payment logic
+  unchanged. Both Vercel projects suppress automatic task-branch builds.
+- No public mode in production. Google in production requires
+  `CUSTOMER_GOOGLE_ORIGIN`, `CUSTOMER_GOOGLE_MODE=pilot`,
+  `CUSTOMER_GOOGLE_PILOT_EMAIL`, `CUSTOMER_GOOGLE_PILOT_IP`, and
+  `CUSTOMER_GOOGLE_PILOT_UNTIL` (UTC ISO timestamp, maximum two hours).
+  The exact tester IP and fresh Gmail address are private configuration;
+  never put them in source, reports, URLs or deployment logs.
+- With the server-only Vercel variable `CUSTOMER_GOOGLE_PILOT_TRANSPORT`
+  explicitly true, only the official storefront forwards Vercel workload
+  identity and platform-verified visitor address on readiness/start/callback.
+  With it off, normal readiness uses the existing rewrite and sends neither
+  pilot assertion. The
+  Railway API verifies exact storefront workload, origin and one address,
+  strips caller-supplied pilot headers, and allows only the approved
+  Google-verified Gmail profile. First enrollment uses the verified Gmail
+  address; subsequent sign-ins use the stored provider binding and do not
+  implicitly link another Google subject. A failed or expired pilot does not
+  issue OAuth state or exchange a callback code. Pilot signup suppresses
+  optional welcome/account-created email; regular email flows are unchanged.
+- Local storefront build, server build, 853 client tests and 944 server
+  tests passed. The provider exchange is mocked. The targeted tests
+  verify identity and network denials, missing and expired pilot mode,
+  callback rejection before exchange, production state/session cookies,
+  no pilot welcome email, and no checkout-draft regression.
+- Merge to `main` only after exact-head CI, using the exact subject
+  `feat(auth): deploy private Google sign-in pilot` and first parent
+  `5240a6c2f5cfc89b615908632a92792ed3bfda6c` to preserve Admin.
+
+## Next: Real Test
+
+1. Verify both artifacts with Google off before staging pilot variables.
+   Inventory the existing verified Vercel workload configuration and
+   confirm the deployment is in production mode. Wait for old API
+   instances to drain. Only during the test window, deploy the reviewed
+   Vercel storefront with its pilot transport enabled, then apply the
+   complete Railway pilot configuration.
+2. Confirm one owner-controlled Gmail address that has never signed up
+   or ordered from the store, and obtain the exact test browser's public
+   address privately. Do not widen the network if the browser changes
+   addresses; retry from the intended network after rechecking it.
+3. Verify Google remains hidden from ordinary shoppers and direct
+   backend requests. From the tester browser, approve Google consent,
+   check account/session, repeat sign-in and cancellation, then start
+   from checkout. Verify the original bag and delivery draft return
+   without placing an order. Report any device/provider limitation.
+4. Turn the pilot off and remove pilot-only config and Vercel transport
+   when done. With
+   Google off, keep normal email sign-in and guest checkout working.
+   The issued tester session is not revoked just by expiring the pilot.
+   **Remove `CUSTOMER_GOOGLE_ORIGIN` before rolling back to `5240a6c`**
+   because the older API does not understand the pilot switch.
+5. [Production OAuth requirements](2026-12-09-google-production-candidate.md)
+   still apply before any public activation. Do not change Stripe mode.
