@@ -1,5 +1,12 @@
 # Doggy Ent Project Handoff
 
+## Official-Domain Google Pilot
+
+See the [private Google test checkpoint](docs/work-checkpoints/2026-12-09-google-sign-in-pilot.md).
+The official storefront and Railway API shipped with Google off; the
+server-only credentials were applied. The tester restriction is shared with
+production. Real provider and checkout return checks remain separate.
+
 ## Private OAuth Setup (2026-12-09)
 
 See the [Google setup and wallet test checkpoint](docs/work-checkpoints/2026-12-09-private-oauth-setup.md)

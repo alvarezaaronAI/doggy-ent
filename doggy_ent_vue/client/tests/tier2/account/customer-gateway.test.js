@@ -151,6 +151,48 @@ describe('first-party customer gateway boundary', () => {
     expect(response.headers.has('location')).toBe(false)
     expect(send).toHaveBeenCalledTimes(1)
   })
+  it('asserts pilot origin and address only on the official host and pilot methods', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', env.VITE_API_BASE_URL)
+    vi.stubEnv('VERCEL', '1')
+    vi.stubEnv('VERCEL_ENV', 'production')
+    vi.stubEnv('CUSTOMER_AUTH_LOCATION_ENABLED', 'false')
+    const proof = 'pilot-vercel-proof-fixture-only'
+    getVercelProof.mockReturnValue(proof)
+    const send = vi.fn(async () => Response.json({}))
+    vi.stubGlobal('fetch', send)
+    const official = 'https://chaseandevie.com'
+    const fixture = (host, path, method = 'GET', headers = {}) => new Request(host + path, { method, headers: {
+      'sec-fetch-site': 'same-origin', 'x-real-ip': '198.51.100.7', 'x-shop-google-pilot-origin': 'caller',
+      'x-shop-verified-google-pilot': '1', ...headers,
+    } })
+    vi.stubEnv('CUSTOMER_GOOGLE_PILOT_TRANSPORT', '')
+    const off = proxy(fixture(official, '/api/customer-auth/readiness'))
+    expect(off.headers.get('x-middleware-rewrite')).toBe(env.VITE_API_BASE_URL + '/api/customer-auth/readiness')
+    expect(off.headers.has('x-middleware-request-x-shop-auth-client-ip')).toBe(false)
+    expect(off.headers.has('x-middleware-request-x-shop-google-pilot-origin')).toBe(false)
+    expect(send).not.toHaveBeenCalled()
+    expect(getVercelProof).not.toHaveBeenCalled()
+    vi.stubEnv('CUSTOMER_GOOGLE_PILOT_TRANSPORT', 'true')
+    for (const [method, path, headers] of [
+      ['GET', '/api/customer-auth/readiness'],
+      ['POST', '/api/customer-auth/sign-in/social'],
+      ['GET', '/api/customer-auth/callback/google', {
+        'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document',
+      }],
+    ]) {
+      await proxy(fixture(official, path, method, headers))
+      const outgoing = send.mock.lastCall[1].headers
+      expect(outgoing.get('x-shop-google-pilot-origin')).toBe(official)
+      expect(outgoing.get('x-shop-auth-client-ip')).toBe('198.51.100.7')
+      expect(outgoing.get('x-shop-auth-country-proof')).toBe(proof)
+      expect(outgoing.has('x-shop-verified-google-pilot')).toBe(false)
+    }
+    await proxy(fixture('https://other-shop.vercel.app', '/api/customer-auth/sign-in/social', 'POST'))
+    expect(send.mock.lastCall[1].headers.has('x-shop-google-pilot-origin')).toBe(false)
+    expect(send.mock.lastCall[1].headers.has('x-shop-auth-country-proof')).toBe(false)
+    const unrelated = proxy(fixture(official, '/api/customer-auth/get-session'))
+    expect(unrelated.headers.has('x-middleware-request-x-shop-google-pilot-origin')).toBe(false)
+  })
   it('allows only a top-level cross-site Google GET and preserves only customer and state cookies', () => {
     const path = '/api/customer-auth/callback/google'
     const navigation = { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' }
