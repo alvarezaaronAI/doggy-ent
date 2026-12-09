@@ -8,6 +8,7 @@ import AccountTextField from './AccountTextField.vue'
 import AccountFormErrors from './AccountFormErrors.vue'
 import AccountPasswordGuidance from './AccountPasswordGuidance.vue'
 import AccountVerificationResend from './AccountVerificationResend.vue'
+import googleButton from '../../../assets/images/google-sign-in-button.png'
 import { useAccountEntry } from '../composables/useAccountEntry.js'
 import { accountRedirectQuery } from '../utils/accountNavigation.js'
 
@@ -17,19 +18,23 @@ const props = defineProps({
   redirect: String,
   prefill: Object,
   prepareVerification: Function,
+  prepareGoogle: Function,
+  googleStatus: String,
 })
 const emit = defineEmits(['authenticated', 'close'])
 const redirectQuery = computed(() => accountRedirectQuery(props.redirect))
 const checkout = computed(() => redirectQuery.value.redirect === '/checkout')
+const backTo = computed(() => checkout.value ? (props.googleStatus === 'not-completed' ? '/checkout?google=guest' : '/checkout') : '/#shop')
 const {
   creating, form, fullName, review, message, loading, accountCreated, verificationPending,
   credentialsRejected, needsEmailVerification, verificationCallback, errors, fieldStates,
-  touch, submit, edit, switchMode,
+  googleAvailable, googleBusy, googleError, continueWithGoogle, touch, submit, edit, switchMode,
 } = useAccountEntry({
   creating: props.startCreating,
   redirect: props.redirect,
   prefill: props.prefill,
   prepareVerification: props.prepareVerification,
+  prepareGoogle: props.prepareGoogle,
   onSuccess: (target, details) => emit('authenticated', target, details),
 })
 const title = computed(() => {
@@ -47,7 +52,7 @@ const signInLabel = computed(() => verificationPending.value ? 'Already verified
 const shell = computed(() => props.inDialog ? CommerceDialog : AccountShell)
 const shellProps = computed(() => props.inDialog
   ? { busy: loading.value, focusTitleOnChange: true }
-  : { subtitle: subtitle.value, showNav: false, backTo: checkout.value ? '/checkout' : '/#shop', backLabel: checkout.value ? 'Back to checkout' : 'Back to the shop' })
+  : { subtitle: subtitle.value, showNav: false, backTo: backTo.value, backLabel: checkout.value ? 'Back to checkout' : 'Back to the shop' })
 const summary = ref(null)
 
 async function submitForm() { await submit(); await nextTick(); summary.value?.focus() }
@@ -57,6 +62,15 @@ async function submitForm() { await submit(); await nextTick(); summary.value?.f
   <component :is="shell" :title="title" v-bind="shellProps" v-on="inDialog ? { close: () => emit('close') } : {}">
     <div :class="{ 'account-ui account-entry-dialog': inDialog }">
       <p v-if="inDialog && subtitle" class="mb-6 text-sm leading-relaxed text-stone-600">{{ subtitle }}</p>
+      <p v-if="googleStatus === 'complete'" class="mb-5 text-sm" role="status">Checking your sign-in...</p>
+      <p v-else-if="googleStatus === 'not-completed'" class="auth-alert mb-5" role="status">Google sign-in wasn’t completed. Try again or sign in with your email.</p>
+      <div v-if="googleAvailable && !review && !accountCreated && googleStatus !== 'complete'" class="mb-5 space-y-4">
+        <button type="button" class="mx-auto flex min-h-11 max-w-full items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60" :disabled="loading" :aria-busy="googleBusy" @click="continueWithGoogle">
+          <img :src="googleButton" width="180" height="40" alt="Sign in with Google" class="max-w-full" />
+        </button>
+        <p v-if="googleError" class="auth-alert" role="alert">{{ googleError }}</p>
+        <div class="flex items-center gap-3 text-xs text-stone-600"><span class="h-px flex-1 bg-stone-200" aria-hidden="true"></span>or use email<span class="h-px flex-1 bg-stone-200" aria-hidden="true"></span></div>
+      </div>
       <template v-if="creating">
         <ol v-if="!accountCreated" class="auth-progress" aria-label="Create account progress"><li :aria-current="!review ? 'step' : undefined" :class="{ 'is-current': !review }"><span>1</span>Your details</li><li :aria-current="review ? 'step' : undefined" :class="{ 'is-current': review }"><span>2</span>Review &amp; create</li></ol>
         <form v-if="!accountCreated" novalidate class="space-y-5" :aria-busy="loading" @submit.prevent="submitForm">
@@ -111,7 +125,7 @@ async function submitForm() { await submit(); await nextTick(); summary.value?.f
         </div>
         <div class="mt-6 border-t border-stone-200 pt-4 text-center"><p class="text-sm text-stone-600">New to Chase &amp; Evie?</p><button v-if="inDialog" type="button" class="auth-link" :disabled="loading" @click="switchMode(true)">Create an account</button><RouterLink v-else class="auth-link" :to="{ path: '/account/create', query: redirectQuery }">Create an account</RouterLink></div>
         <div class="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 border-t border-stone-100 pt-5 text-xs text-stone-600"><span class="inline-flex items-center gap-2"><Package :size="16" aria-hidden="true" />Order history</span><span class="inline-flex items-center gap-2"><ShieldCheck :size="16" aria-hidden="true" />Your bag stays with you</span></div>
-        <p class="auth-hint mt-4 text-center"><button v-if="inDialog" type="button" class="underline underline-offset-4" :disabled="loading" @click="emit('close')">Continue as a guest</button><RouterLink v-else :to="checkout ? '/checkout' : '/#shop'" class="underline underline-offset-4">{{ checkout ? 'Continue as a guest' : 'Keep shopping' }}</RouterLink>. An account is always optional.</p>
+        <p class="auth-hint mt-4 text-center"><button v-if="inDialog" type="button" class="underline underline-offset-4" :disabled="loading" @click="emit('close')">Continue as a guest</button><RouterLink v-else :to="backTo" class="underline underline-offset-4">{{ checkout ? 'Continue as a guest' : 'Keep shopping' }}</RouterLink>. An account is always optional.</p>
       </template>
     </div>
   </component>

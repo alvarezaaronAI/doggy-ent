@@ -1,5 +1,11 @@
 # Doggy Ent Project Handoff
 
+## Google Sign-In Production Candidate (2026-12-09)
+
+See [production OAuth preflight](docs/work-checkpoints/2026-12-09-google-production-candidate.md).
+Google sign-in is not activated. The candidate preserves the deployed
+storefront password-reset fix and does not take the full `dev-main` diff.
+
 ## Shared Customer Account Entry (2026-12-01, Local)
 
 The storefront account pages and checkout popup now mount the same Vue

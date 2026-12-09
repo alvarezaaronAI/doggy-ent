@@ -6,7 +6,7 @@ import { cartFingerprint, newCheckoutRecovery, saveCheckoutRecovery } from '../.
 import { getReceiptAccess } from '../../../src/domains/checkout/utils/receiptAccess.js'
 
 const api = vi.hoisted(() => ({ get: vi.fn(), finalize: vi.fn(), cancel: vi.fn(), create: vi.fn(), push: vi.fn(), preview: vi.fn() }))
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: api.push }) }))
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: api.push, currentRoute: { value: { query: {} } } }) }))
 vi.mock('../../../src/domains/checkout/api/checkout.api.js', () => ({
   submitCheckout: vi.fn(), submitCheckoutPreview: api.preview,
   fetchCheckoutShippingOptions: vi.fn().mockResolvedValue({ options: [{ method: 'standard', price: 5.99 }] }),

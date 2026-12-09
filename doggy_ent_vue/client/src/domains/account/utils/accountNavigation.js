@@ -12,3 +12,18 @@ export function accountRedirectQuery(value) {
   const redirect = safeAccountReturn(value)
   return redirect ? { redirect } : {}
 }
+
+const googleReturnKey = 'doggy-ent-google-return:v1'
+
+export function rememberGoogleReturn(target) {
+  try { sessionStorage.setItem(googleReturnKey, JSON.stringify({ target, expires: Date.now() + 10 * 60_000 })) }
+  catch { /* The OAuth state still carries the return. */ }
+}
+
+export function takeGoogleReturn() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(googleReturnKey) || 'null')
+    sessionStorage.removeItem(googleReturnKey)
+    return saved?.expires > Date.now() ? safeAccountReturn(saved.target) : ''
+  } catch { return '' }
+}

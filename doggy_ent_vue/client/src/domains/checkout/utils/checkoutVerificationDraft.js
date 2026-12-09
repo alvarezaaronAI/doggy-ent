@@ -2,6 +2,7 @@ import { cartFingerprint } from './checkoutRecovery.js'
 
 const draftStorage = 'doggy-ent-checkout-verification-draft:v1'
 const handoffStorage = 'doggy-ent-checkout-verification-handoff:v1'
+const googleDraftStorage = 'doggy-ent-checkout-google-draft:v1'
 const lifetimeMs = 30 * 60 * 1000
 const maxRecordSize = 8192
 const addressFields = ['address1', 'address2', 'city', 'state', 'zip', 'country']
@@ -21,7 +22,7 @@ export function checkoutVerificationCallback(key) {
   return validKey(key) ? '/checkout#draft=' + key : '/checkout'
 }
 
-export async function prepareCheckoutVerificationDraft({ customer, email, cart, method }, now = Date.now()) {
+export async function prepareCheckoutVerificationDraft({ customer, email, cart, method, google = false }, now = Date.now()) {
   if (!cart.length) return null
   try {
     const key = crypto.getRandomValues(new Uint8Array(32))
@@ -32,16 +33,19 @@ export async function prepareCheckoutVerificationDraft({ customer, email, cart, 
       cart: await cartFingerprint(cart), method: shippingMethod(method),
     }
     const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await cipherKey(key), encoder.encode(JSON.stringify(data)))
+    const keyValue = hex(key)
     const record = JSON.stringify({
       id: await keyId(key), expires, iv: hex(iv),
       sealed: btoa(String.fromCharCode(...new Uint8Array(ciphertext))),
+      ...(google && { key: keyValue }),
     })
     if (record.length > maxRecordSize) return null
     return {
-      key: hex(key),
+      key: keyValue,
       save() {
         try {
-          localStorage.setItem(draftStorage, record)
+          if (google) sessionStorage.setItem(googleDraftStorage, record)
+          else localStorage.setItem(draftStorage, record)
           return true
         } catch { return false }
       },
@@ -77,29 +81,32 @@ export function applyCheckoutVerificationDetails(customer, initial, saved) {
   return addressUnchanged
 }
 
-export async function takeCheckoutVerificationDraft(profile, cart, now = Date.now()) {
-  if (!profile?.emailVerified || !profile?.email) return null
+export async function takeCheckoutVerificationDraft(profile, cart, now = Date.now(), { google = false, guest = false } = {}) {
+  const guestReturn = google && guest && !profile
+  if (!guestReturn && (!profile?.emailVerified || !profile?.email)) return null
   try {
-    const keyValue = sessionStorage.getItem(handoffStorage)
-    if (!validKey(keyValue)) return null
-    const raw = localStorage.getItem(draftStorage)
+    const storage = google ? sessionStorage : localStorage
+    const draftKey = google ? googleDraftStorage : draftStorage
+    const raw = storage.getItem(draftKey)
     if (!raw || raw.length > maxRecordSize) return null
     const record = JSON.parse(raw)
+    const keyValue = google ? record.key : sessionStorage.getItem(handoffStorage)
+    if (!validKey(keyValue)) return null
     const key = bytes(keyValue)
     if (record.id !== await keyId(key)) return null
     if (!Number.isSafeInteger(record.expires) || record.expires > now + lifetimeMs
       || !/^[\da-f]{24}$/.test(record.iv) || typeof record.sealed !== 'string') return null
     const clear = () => {
-      if (localStorage.getItem(draftStorage) !== raw) return false
-      localStorage.removeItem(draftStorage)
-      sessionStorage.removeItem(handoffStorage)
+      if (storage.getItem(draftKey) !== raw) return false
+      storage.removeItem(draftKey)
+      if (!google) sessionStorage.removeItem(handoffStorage)
       return true
     }
     if (record.expires <= now) { clear(); return null }
     const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(record.iv) },
       await cipherKey(key), Uint8Array.from(atob(record.sealed), char => char.charCodeAt(0)))
     const draft = JSON.parse(new TextDecoder().decode(plaintext))
-    if (draft.expires !== record.expires || draft.email !== normalizeEmail(profile.email)
+    if (draft.expires !== record.expires || (!guestReturn && draft.email !== normalizeEmail(profile.email))
       || !cart.length || draft.cart !== await cartFingerprint(cart) || !clear()) return null
     return { customer: allowedDetails(draft.customer), method: shippingMethod(draft.method) }
   } catch { return null }
