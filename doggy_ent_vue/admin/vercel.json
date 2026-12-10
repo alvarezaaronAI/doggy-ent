@@ -4,7 +4,7 @@
   "installCommand": "npm ci && npm --prefix ../client ci",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "ignoreCommand": "case \"$(git rev-parse HEAD^1):$(git show -s --format=%s HEAD)\" in '86b4fedc2767354610f8296bdb94c22db95951f5:feat(auth): release Google sign-in (#115)'|'5240a6c2f5cfc89b615908632a92792ed3bfda6c:feat(auth): deploy private Google sign-in pilot') exit 0 ;; *) exit 1 ;; esac",
+  "ignoreCommand": "sh ./ignore-build.sh",
   "git": {
     "deploymentEnabled": {
       "feat/verified-customer-signup": false,
@@ -13,6 +13,8 @@
       "refactor/shared-account-entry": false,
       "release/google-sign-in": false,
       "release/google-sign-in-pilot": false,
+      "fix/admin-vercel-build-guard": false,
+      "fix/admin-vercel-build-guard-dev": false,
       "dev-main": false
     }
   },

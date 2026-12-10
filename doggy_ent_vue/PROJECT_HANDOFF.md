@@ -1,5 +1,11 @@
 # Doggy Ent Project Handoff
 
+## Admin Vercel Build Guard
+
+See the [Admin build guard checkpoint](docs/work-checkpoints/2026-12-09-admin-vercel-build-guard.md).
+The failed Admin attempt did not replace its live artifact. This repair
+changes deployment configuration only; it does not turn on Google sign-in.
+
 ## Official-Domain Google Pilot
 
 [Private test and production checks](docs/work-checkpoints/2026-12-09-google-sign-in-pilot.md).
