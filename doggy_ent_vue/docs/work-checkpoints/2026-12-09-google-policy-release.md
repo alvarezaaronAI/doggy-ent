@@ -25,3 +25,19 @@
   the button unavailable until that gate clears.
 - No OAuth test account, purchases, or production email runs. Read-only
   browser checks may confirm public discovery and the shared form.
+
+## Google Domain Ownership
+
+- On December 10, 2026, the owner approved adding one apex TXT record for
+  Google ownership verification. Added it in Vercel and confirmed all
+  prior DNS records were preserved. Keep this record in place.
+- Search Console reported **Ownership verified** by DNS and opened the
+  `chaseandevie.com` domain property with the account that manages the
+  production Google Auth Platform project.
+- Audience still showed **External / Testing** with **Publish app**
+  available. Publishing the OAuth app and reviewing/publishing its
+  branding are separate from proving domain ownership. Neither was done.
+- The public auth readiness check succeeded without advertising Google.
+  No deployment, credential, customer account, or payment change.
+  Next: finish Google publishing and branding, then enable the matching
+  Vercel and Railway settings and run a real sign-in and checkout return.

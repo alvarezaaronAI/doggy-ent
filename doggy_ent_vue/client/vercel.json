@@ -41,6 +41,7 @@
       "feat/blueprint-google-release": false,
       "release/admin-blueprint-google": false,
       "docs/blueprint-google-release-evidence": false,
+      "docs/google-domain-verification": false,
       "dev-main": false
     }
   },
