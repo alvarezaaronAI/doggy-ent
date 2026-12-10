@@ -73,6 +73,16 @@ describe('private Blueprint coverage', () => {
     expect(page.widgets.find(widget => widget.title === 'Stripe payment & refunds')?.region).toBe('main')
   })
 
+  it('distinguishes configurable Home sections from the initial storefront layout', () => {
+    const home = coverage.pages.find(page => page.id === 'home')
+    expect(home.widgets.filter(widget => widget.hiddenByDefault).map(widget => widget.title)).toEqual([
+      'Brand promises', 'Shopping help',
+    ])
+    expect(home.widgets.filter(widget => widget.region === 'main' && !widget.hiddenByDefault).slice(0, 4).map(widget => widget.title)).toEqual([
+      'Hero', 'Featured treat', 'Treat collection', 'Product cards',
+    ])
+  })
+
   it('links mapped routes to the correct Blueprint without treating coverage as health', () => {
     const pages = new Map(coverage.pages.map(page => [page.id, page.maps.map(map => map.id)]))
     expect(pages.get('account-verify-email')).toEqual([account.id])

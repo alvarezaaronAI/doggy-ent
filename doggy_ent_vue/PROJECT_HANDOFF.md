@@ -1,5 +1,10 @@
 # Doggy Ent Project Handoff
 
+## Blueprint Storefront Previews
+
+See the [storefront previews checkpoint](docs/work-checkpoints/2026-12-10-blueprint-storefront-previews.md)
+for the visual page cards, map navigation, verification and release status.
+
 ## Blueprint Page Layout Coverage
 
 See the [page-layout checkpoint](docs/work-checkpoints/2026-12-10-blueprint-page-layout.md)

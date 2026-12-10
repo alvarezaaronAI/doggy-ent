@@ -49,6 +49,9 @@
       "feat/blueprint-coverage-page-layout": false,
       "release/admin-blueprint-page-layout": false,
       "docs/blueprint-page-layout-release": false,
+      "feat/blueprint-storefront-previews": false,
+      "release/admin-blueprint-previews": false,
+      "docs/blueprint-preview-release": false,
       "dev-main": false
     }
   },
