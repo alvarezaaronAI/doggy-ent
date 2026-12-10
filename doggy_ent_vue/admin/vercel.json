@@ -49,6 +49,9 @@
       "fix/blueprint-dropdown-contrast": false,
       "release/admin-blueprint-dropdown": false,
       "docs/blueprint-dropdown-release": false,
+      "feat/blueprint-coverage-page-layout": false,
+      "release/admin-blueprint-page-layout": false,
+      "docs/blueprint-page-layout-release": false,
       "dev-main": false
     }
   },

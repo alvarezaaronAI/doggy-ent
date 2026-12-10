@@ -1,5 +1,11 @@
 # Doggy Ent Project Handoff
 
+## Blueprint Page Layout Coverage
+
+See the [page-layout checkpoint](docs/work-checkpoints/2026-12-10-blueprint-page-layout.md)
+for the grouped Coverage pages, Vue widget cards, exact map links and Admin
+release evidence. This view is a source-based layout, not live page data.
+
 ## Blueprint Dropdown Readability
 
 The owner narrowed the request to dropdown contrast only. See
