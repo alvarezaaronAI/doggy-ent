@@ -39,6 +39,8 @@
       "fix/admin-vercel-build-guard": false,
       "fix/admin-vercel-build-guard-dev": false,
       "feat/google-policy-pages": false,
+      "release/google-sign-in-policies": false,
+      "feat/publish-google-policies": false,
       "dev-main": false
     }
   },

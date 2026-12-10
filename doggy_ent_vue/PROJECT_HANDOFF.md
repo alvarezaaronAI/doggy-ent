@@ -1,5 +1,11 @@
 # Doggy Ent Project Handoff
 
+## Approved Policies And Public Google Release
+
+The owner approved the prelaunch Privacy and Terms wording and requested
+publication. See [this release checkpoint](docs/work-checkpoints/2026-12-09-google-policy-release.md)
+for the official-domain release and separate Google activation checks.
+
 ## Prelaunch Privacy And Terms
 
 The owner selected Chase & Evie Co. as the public operator name. See the

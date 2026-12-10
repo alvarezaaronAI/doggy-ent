@@ -12,11 +12,16 @@ async function render(pageKey, page = POLICY_PAGES[pageKey]) {
   return renderToString(createSSRApp(PolicyContent, { pageKey, page }).use(router))
 }
 
-describe('draft public information pages', () => {
-  it.each(Object.keys(POLICY_PAGES))('%s renders a draft, contact and navigable peer pages without a customer form', async key => {
+describe('public information pages', () => {
+  it.each(Object.keys(POLICY_PAGES))('%s renders status, contact and navigable peer pages without a customer form', async key => {
     const html = await render(key)
-    expect(html).toContain('Draft for review.')
-    expect(html).toContain('Not yet an effective policy.')
+    if (key === 'privacy' || key === 'terms') {
+      expect(html).toContain('Effective December 9, 2026')
+      expect(html).not.toContain('Draft for review.')
+    } else {
+      expect(html).toContain('Draft for review.')
+      expect(html).toContain('Not yet an effective policy.')
+    }
     expect(html).toContain(`mailto:${POLICY_BUSINESS.email}`)
     expect(html).toContain('aria-current="page"')
     for (const page of Object.values(POLICY_PAGES)) expect(html).toContain(`href="${page.path}"`)
@@ -45,7 +50,7 @@ describe('draft public information pages', () => {
     const html = await render('privacy', { ...POLICY_PAGES.privacy, effectiveOn: 'December 10, 2026' })
     expect(html).toContain('Effective December 10, 2026')
     expect(html).not.toContain('Draft for review.')
-    expect(await render('terms')).toContain('Draft for review.')
+    expect(await render('cookies')).toContain('Draft for review.')
   })
   it('does not collect fake optional tracking consent or promise a refund deadline', async () => {
     const cookies = await render('cookies')
@@ -79,20 +84,20 @@ it.each([true, false])('draft metadata restores previous title and robots on exi
   if (existing) node = element()
   const document = { title: 'Shop', querySelector: () => node, createElement: element, head: { append(value) { node = value } } }
   vi.stubGlobal('document', document)
-  const page = ref(POLICY_PAGES.privacy)
+  const page = ref({ ...POLICY_PAGES.privacy, effectiveOn: null })
   const renderer = createRenderer({ createElement: () => ({}), insert() {}, remove() {}, setElementText() {}, patchProp() {} })
   const app = renderer.createApp({ setup() { usePolicyMetadata(computed(() => page.value)); return () => h('div') } })
   app.mount({})
   expect(node.content).toBe('noindex, nofollow')
   expect(document.title).toContain('Privacy')
-  page.value = POLICY_PAGES.terms
+  page.value = { ...POLICY_PAGES.terms, effectiveOn: null }
   await nextTick()
   expect(document.title).toContain('Terms')
   page.value = { ...POLICY_PAGES.terms, effectiveOn: 'December 10, 2026' }
   await nextTick()
   expect(document.title).toBe('Terms | Chase & Evie Co.')
   expect(node?.content || null).toBe(existing ? 'index, follow' : null)
-  page.value = POLICY_PAGES.privacy
+  page.value = { ...POLICY_PAGES.privacy, effectiveOn: null }
   await nextTick()
   expect(node.content).toBe('noindex, nofollow')
   app.unmount()
