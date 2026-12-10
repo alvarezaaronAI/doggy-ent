@@ -1,5 +1,12 @@
 # Doggy Ent Project Handoff
 
+## Policy And Google Blueprint
+
+See the [Admin Blueprint checkpoint](docs/work-checkpoints/2026-12-09-blueprint-google-release.md)
+for both maps, the simulation checks and Admin-only rollout status. The
+storefront policies were published separately; a Blueprint replay never
+enables Google, sends email or records real activity.
+
 ## Approved Policies And Public Google Release
 
 The owner approved the prelaunch Privacy and Terms wording and requested

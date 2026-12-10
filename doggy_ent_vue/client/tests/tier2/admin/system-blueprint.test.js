@@ -9,6 +9,7 @@ import social from '../../../src/domains/admin/blueprint/data/account-social-sig
 import wallets from '../../../src/domains/admin/blueprint/data/checkout-wallets.json'
 import startup from '../../../src/domains/admin/blueprint/data/storefront-startup.json'
 import giving from '../../../src/domains/admin/blueprint/data/giving-campaign.json'
+import guide from '../../../src/domains/admin/blueprint/data/storefront-guide.json'
 import { maps } from '../../../src/domains/admin/blueprint/blueprintMaps.js'
 import schema from '../../../src/domains/admin/blueprint/data/blueprint.schema.json'
 import { getBlueprintLayout, pointOnBlueprintPath, projectBlueprintPoint, viewAngles } from '../../../src/domains/admin/blueprint/blueprintGeometry.js'
@@ -144,7 +145,19 @@ describe('scenario semantics', () => {
     expect(checkout.indexOf('session-result')).toBeLessThan(checkout.indexOf('return-checkout'))
     const cancel = steps(social, 'google-cancel')
     expect(cancel).not.toContain('save-session')
-    expect(cancel.slice(-3)).toEqual(['check-guest', 'dispatch', 'guest-result'])
+    expect(cancel.slice(-5)).toEqual(['check-guest', 'forward-auth', 'dispatch', 'api-response', 'guest-result'])
+  })
+
+  it('separates published policy reading, unavailable Google and a blocked callback from session creation', () => {
+    expect(steps(social, 'google-privacy-disclosure')).toEqual(['read-policy'])
+    expect(steps(guide, 'privacy-request').at(-1)).toBe('email-handoff')
+    expect(steps(guide, 'read-terms')).not.toContain('email-handoff')
+    const release = steps(social, 'google-policy-release')
+    expect(release).toEqual(['brand-links', 'entry-logic', 'request-auth', 'forward-auth', 'api-response', 'auth-response'])
+    expect(steps(social, 'google-gateway-mismatch')).toEqual(['callback', 'forward-auth'])
+    expect(social.edges.callback.to).toBe('web-gateway')
+    expect(social.edges['forward-auth'].to).toBe('gateway')
+    expect(social.scenarios.find(item => item.id === 'google-gateway-mismatch').failure).toBe('gateway')
   })
 
   it('models both wallets on the same verified path, with no confirmation on cancellation or stale pricing', () => {
