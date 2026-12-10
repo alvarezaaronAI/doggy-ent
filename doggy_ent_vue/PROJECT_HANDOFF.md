@@ -1,5 +1,11 @@
 # Doggy Ent Project Handoff
 
+## Blueprint Dropdown Readability
+
+The owner narrowed the request to dropdown contrast only. See
+the [dropdown checkpoint](docs/work-checkpoints/2026-12-10-blueprint-dropdown-contrast.md)
+for the scoped changes, browser checks, and Admin release evidence.
+
 ## Policy And Google Blueprint
 
 See the [Admin Blueprint checkpoint](docs/work-checkpoints/2026-12-09-blueprint-google-release.md)

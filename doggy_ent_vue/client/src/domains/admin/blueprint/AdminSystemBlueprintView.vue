@@ -4,6 +4,7 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, watch }
 import AdminPageHeader from '../components/AdminPageHeader.vue'
 import BlueprintCanvas from './BlueprintCanvas.vue'
 import BlueprintInspector from './BlueprintInspector.vue'
+import BlueprintSelect from './BlueprintSelect.vue'
 import { mapGroups, maps } from './blueprintMaps.js'
 import { useBlueprintIncidents } from './useBlueprintIncidents'
 import { useBlueprintPlayback } from './useBlueprintPlayback'
@@ -25,7 +26,7 @@ const groups = computed(() => {
     if (!result.has(item.group)) result.set(item.group, [])
     result.get(item.group).push(item)
   }
-  return result
+  return [...result]
 })
 const selectedScenario = computed(() => map.value.scenarios.find(item => item.id === scenarioId.value))
 const {
@@ -99,26 +100,11 @@ onBeforeUnmount(() => clearInterval(refreshTimer))
       </div>
       <BlueprintCoverage v-if="coverageOpened" v-show="mode === 'coverage'" @open-map="openMap" />
       <template v-if="mode !== 'coverage'">
-      <div class="grid gap-1 border-t border-emerald-100/15 px-3 pt-3 text-xs sm:px-5">
-        <label for="blueprint-map" class="font-semibold">Blueprint map</label>
-        <select
-          id="blueprint-map" ref="mapSelector" v-model="mapId"
-          class="min-h-11 w-full rounded-md border border-[#50695e] bg-[#22342d] px-2 text-sm text-[#eff5f1] sm:max-w-sm"
-        >
-          <optgroup v-for="[name, options] in mapGroups" :key="name" :label="name">
-            <option v-for="item in options" :key="item.id" :value="item.id">{{ item.title }}</option>
-          </optgroup>
-        </select>
+      <div class="border-t border-emerald-100/15 px-3 pt-3 sm:px-5">
+        <BlueprintSelect id="blueprint-map" ref="mapSelector" v-model="mapId" label="Blueprint map" :groups="mapGroups" class="sm:max-w-sm" />
       </div>
       <section v-if="!monitoring" aria-label="Simulation library" class="flex flex-wrap items-end gap-2 px-3 py-3 sm:px-5">
-        <div class="grid min-w-0 grow gap-1 text-xs sm:max-w-sm">
-          <label for="blueprint-scenario" class="font-semibold">Simulation library</label>
-          <select id="blueprint-scenario" v-model="scenarioId" class="min-h-11 w-full rounded-md border border-[#50695e] bg-[#22342d] px-2 text-sm text-[#eff5f1]">
-            <optgroup v-for="[name, options] in groups" :key="name" :label="name">
-              <option v-for="option in options" :key="option.id" :value="option.id">{{ option.title }}</option>
-            </optgroup>
-          </select>
-        </div>
+        <BlueprintSelect id="blueprint-scenario" v-model="scenarioId" label="Simulation library" :groups="groups" class="grow sm:max-w-sm" />
         <div ref="replayControls" class="flex flex-wrap gap-1.5">
           <button ref="runButton" type="button" class="blueprint-command blueprint-primary" @click="start(selectedScenario)">
             <Play :size="15" aria-hidden="true" /> {{ scenario ? 'Restart simulation' : 'Run simulation' }}
