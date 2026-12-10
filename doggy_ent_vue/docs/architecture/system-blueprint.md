@@ -74,6 +74,11 @@ account, and Admin. It covers the source inventory, including configuration
 branches that may be disabled or only available in local development or
 Stripe Sandbox. It is not an inventory of live settings or a health check.
 
+The map, simulation, and Coverage filter dropdowns share the Blueprint
+palette and an opaque option list. Their grouping and selection behavior
+stay the same across desktop and mobile. The rest of the workspace,
+including the canvas, does not change when a dropdown is restyled.
+
 For added, renamed, or removed service files, run
 `node client/scripts/sync-blueprint-services.mjs --write` from the application
 root and review the diff. The test compares the committed file list to source

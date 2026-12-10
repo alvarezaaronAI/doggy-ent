@@ -46,6 +46,9 @@
       "docs/blueprint-google-release-evidence": false,
       "docs/google-domain-verification": false,
       "docs/google-public-activation": false,
+      "fix/blueprint-dropdown-contrast": false,
+      "release/admin-blueprint-dropdown": false,
+      "docs/blueprint-dropdown-release": false,
       "dev-main": false
     }
   },

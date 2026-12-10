@@ -2,11 +2,17 @@
 import { ArrowUpRight, Search } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { blueprintCatalogue as catalogue } from './blueprintCatalogue.js'
+import BlueprintSelect from './BlueprintSelect.vue'
 
 const emit = defineEmits(['open-map'])
 const categories = { pages: 'Pages', services: 'Services', integrations: 'Integrations' }
 const category = ref('pages')
 const filter = ref('all')
+const coverageOptions = [['', [
+  { id: 'all', title: 'All entries' },
+  { id: 'covered', title: 'Mapped' },
+  { id: 'missing', title: 'Not mapped' },
+]]]
 const query = ref('')
 const mappedCount = computed(() => catalogue[category.value].filter(entry => entry.maps.length).length)
 const filtered = computed(() => {
@@ -39,14 +45,7 @@ const filtered = computed(() => {
           <input id="blueprint-coverage-search" v-model="query" type="search" class="w-full min-w-0 bg-transparent text-sm text-[#eff5f1]">
         </div>
       </div>
-      <div class="grid gap-1 text-xs">
-        <label for="blueprint-coverage-filter" class="font-semibold">Coverage</label>
-        <select id="blueprint-coverage-filter" v-model="filter" class="min-h-11 rounded-md border border-[#50695e] bg-[#22342d] px-2 text-sm text-[#eff5f1]">
-          <option value="all">All entries</option>
-          <option value="covered">Mapped</option>
-          <option value="missing">Not mapped</option>
-        </select>
-      </div>
+      <BlueprintSelect id="blueprint-coverage-filter" v-model="filter" label="Coverage" :groups="coverageOptions" class="w-32" />
     </div>
     <p role="status" class="mb-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-emerald-100/75">
       <span>{{ filtered.length }} of {{ catalogue[category].length }} {{ categories[category].toLowerCase() }} shown</span>
