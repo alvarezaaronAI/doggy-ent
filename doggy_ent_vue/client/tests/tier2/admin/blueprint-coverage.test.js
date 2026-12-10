@@ -31,6 +31,48 @@ describe('private Blueprint coverage', () => {
     expect(coverage.services).toHaveLength(services.length)
   })
 
+  it('gives each routed page a layout with real Vue files and exact graph links', () => {
+    const byMap = new Map(maps.map(map => [map.id, map]))
+    for (const page of coverage.pages) {
+      expect(page.widgets.some(widget => widget.region === 'main'), page.id).toBe(true)
+      expect(new Set(page.widgets.map(widget => widget.id)).size).toBe(page.widgets.length)
+      for (const widget of page.widgets) {
+        expect(widget.title && widget.description, page.id).toBeTruthy()
+        expect(['header', 'navigation', 'main', 'aside', 'footer', 'overlay']).toContain(widget.region)
+        expect(widget.file).toMatch(/^client\/src\/.+[.]vue$/)
+        expect(existsSync(resolve(process.cwd(), '..', widget.file)), widget.file).toBe(true)
+        if (widget.mapId) {
+          const node = byMap.get(widget.mapId)?.nodes[widget.nodeId]
+          expect(node).toMatchObject({ file: widget.file, kind: 'vue' })
+        }
+      }
+    }
+  })
+
+  it('preserves Checkout form order and shares the account form and its map', () => {
+    const checkout = coverage.pages.find(page => page.id === 'checkout')
+    const accountPage = coverage.pages.find(page => page.id === 'account-sign-in')
+    expect(checkout.widgets.filter(widget => widget.region === 'main').map(widget => widget.title)).toEqual([
+      'Contact & sign-in', 'Shipping address', 'Delivery method', 'Payment', 'Place order',
+    ])
+    expect(checkout.sidebar).toBe('summary')
+    expect(checkout.widgets.find(widget => widget.title === 'Order summary & promo')).toMatchObject({
+      region: 'aside', mapId: 'checkout-rules', nodeId: 'summary',
+    })
+    const shared = checkout.widgets.find(widget => widget.title === 'Shared account form')
+    expect(shared).toMatchObject({ region: 'overlay', mapId: 'account-social-sign-in', nodeId: 'entry' })
+    expect(accountPage.widgets.find(widget => widget.title === shared.title)).toMatchObject({
+      file: shared.file, mapId: shared.mapId, nodeId: shared.nodeId, region: 'main',
+    })
+  })
+
+  it('keeps the staff navigation separate from an order detail sidebar', () => {
+    const page = coverage.pages.find(entry => entry.id === 'admin-order-detail')
+    expect(page.widgets.find(widget => widget.title === 'Admin navigation')?.region).toBe('navigation')
+    expect(page.widgets.find(widget => widget.title === 'Order summary')?.region).toBe('aside')
+    expect(page.widgets.find(widget => widget.title === 'Stripe payment & refunds')?.region).toBe('main')
+  })
+
   it('links mapped routes to the correct Blueprint without treating coverage as health', () => {
     const pages = new Map(coverage.pages.map(page => [page.id, page.maps.map(map => map.id)]))
     expect(pages.get('account-verify-email')).toEqual([account.id])

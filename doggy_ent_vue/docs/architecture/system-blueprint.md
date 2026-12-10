@@ -67,6 +67,15 @@ with retry. The normal storefront behavior is unchanged.
 actual route tables, including the private Blueprint route. Service files
 are inventoried from client/server `services/` directories; the Integrations
 category names the current external providers and hosting/data boundaries.
+Pages are grouped by Storefront, Account, and Admin. Select a page to see
+source-based widget cards in their header, navigation, main content, sidebar,
+footer, or conditional region. Checkout places its summary above the form
+on narrow screens and beside it on wide screens. Home uses the bundled
+default section order, not unpublished or live CMS configuration. Opening a
+card shows its Vue source and, for mapped widgets, opens the exact graph
+node. Page search also matches widget names and paths. This is source
+documentation, not a live screenshot or a complete component tree.
+
 Click a map name next to a covered entry to open its replay library.
 **Not mapped** means no current map documents the entry, not that it is down.
 The simulation library groups maps into Storefront and checkout, Customer

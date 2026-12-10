@@ -20,6 +20,7 @@ const perspective = ref(0)
 const runButton = ref(null)
 const replayControls = ref(null)
 const mapSelector = ref(null)
+const mapHeading = ref(null)
 const groups = computed(() => {
   const result = new Map()
   for (const item of map.value.scenarios) {
@@ -46,10 +47,15 @@ const outgoing = computed(() => links('from', 'to'))
 const selectedNode = computed(() => map.value.nodes[selected.value])
 let refreshTimer
 
-function openMap(id) {
+function openMap(id, nodeId) {
   mapId.value = id
   mode.value = 'simulation'
-  void nextTick(() => mapSelector.value?.focus())
+  void nextTick(() => {
+    if (nodeId && map.value.nodes[nodeId]) {
+      selected.value = nodeId
+      mapHeading.value?.focus()
+    } else mapSelector.value?.focus()
+  })
 }
 
 watch(finished, complete => {
@@ -83,7 +89,7 @@ onBeforeUnmount(() => clearInterval(refreshTimer))
       <header class="flex flex-wrap items-center justify-between gap-3 px-3 pt-4 pb-3 sm:px-5">
         <div>
           <span class="text-xs text-emerald-100/75">Blueprint / Schema v{{ map.schemaVersion }}</span>
-          <h2>{{ map.title }}</h2>
+          <h2 v-if="mode !== 'coverage'" ref="mapHeading" tabindex="-1">{{ map.title }}</h2>
         </div>
         <span class="rounded border border-emerald-100/25 px-2 py-1 text-xs">{{ props.simulationOnly ? 'Simulation only' : 'Private development' }}</span>
       </header>
