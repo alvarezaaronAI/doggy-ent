@@ -12,6 +12,8 @@ enables Google, sends email or records real activity.
 The owner approved the prelaunch Privacy and Terms wording and requested
 publication. See [this release checkpoint](docs/work-checkpoints/2026-12-09-google-policy-release.md)
 for the official-domain release and separate Google activation checks.
+Google Search Console confirmed ownership of `chaseandevie.com` by DNS.
+Google Cloud is still in Testing and the storefront button remains off.
 
 ## Prelaunch Privacy And Terms
 
