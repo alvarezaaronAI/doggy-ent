@@ -10,6 +10,8 @@
       "refactor/shared-account-entry": false,
       "release/google-sign-in": false,
       "release/google-sign-in-pilot": false,
+      "fix/admin-vercel-build-guard": false,
+      "fix/admin-vercel-build-guard-dev": false,
       "dev-main": false
     }
   },
