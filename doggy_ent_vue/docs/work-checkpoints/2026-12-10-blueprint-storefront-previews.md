@@ -24,6 +24,15 @@ Date: 2026-12-10 (Pacific). Task branch: `feat/blueprint-storefront-previews`.
   frame, Checkout summary stacked on narrow and aligned on wide previews,
   direct node selection and related-map focus worked, filename search matched
   without displaying the filename, and Sign in was centered and inert.
-- Release only the Admin UI against the current protected Admin baseline.
-  Keep storefront, Railway, data and provider configuration untouched.
-  Record the integrated PR and deployment verification before close-out.
+- [PR #134](https://github.com/alvarezaaronAI/doggy-ent/pull/134) merged into
+  `dev-main` at `4bc1938`; both [GitHub Quality jobs](https://github.com/alvarezaaronAI/doggy-ent/actions/runs/48624792517)
+  passed on the exact feature commit `433575e`.
+- The scoped Admin build passed from release branch
+  `release/admin-blueprint-previews` at `d12e2bb`, based on `bb7b11f`.
+  Promoted `dpl_GjxMJF9NYXDjEuYDxvb2TBU9TNCz` to the standard
+  [Admin Blueprint URL](https://doggy-ent-admin.vercel.app/admin/system-blueprint).
+- Verified the deployed Coverage bundle and hero image. Anonymous access
+  still redirects to Vercel Authentication. Rollback target:
+  `dpl_E1BzgJfN6hNzB4MxBpxHyf2PWfbu`.
+- Storefront stayed on `dpl_58u6GH3HthJRSWrTVUKvuNHagAJo`.
+  Railway, data, provider settings and the original email worktree were untouched.
