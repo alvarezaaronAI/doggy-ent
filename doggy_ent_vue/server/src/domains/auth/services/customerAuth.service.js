@@ -41,7 +41,7 @@ import { deliverCustomerPasswordReset, isCustomerResetVerification, isEligibleCu
 import { customerVerificationLink, customerVerificationStart, requiresCustomerEmailVerification } from '../utils/customerVerification.js'
 import { customerPasswordResetLink } from '../utils/customerPasswordReset.js'
 import {
-  allowsGooglePilotRequest,
+  allowsGoogleRequest,
   CUSTOMER_GOOGLE_PILOT_HEADER,
   getCustomerGoogleConfig,
   googleOwnsEmail,
@@ -90,7 +90,7 @@ export const customerAuth = betterAuth({
       if (ctx.path === '/sign-in/social') guardGoogleStart(ctx, google)
       const googleCallback = ctx.path === '/callback/google'
         || (ctx.path === '/callback/:id' && ctx.params?.id === 'google')
-      if (googleCallback && !allowsGooglePilotRequest(google, ctx.headers?.get(CUSTOMER_GOOGLE_PILOT_HEADER))) {
+      if (googleCallback && !allowsGoogleRequest(google, ctx.headers?.get(CUSTOMER_GOOGLE_PILOT_HEADER))) {
         throw new APIError('NOT_FOUND')
       }
       if (ctx.path === '/link-social') throw new APIError('NOT_FOUND')
@@ -237,8 +237,8 @@ export const customerAuth = betterAuth({
             },
           })
 
-          const verifiedPilot = user.emailVerified && google?.pilot?.email === user.email?.trim().toLowerCase()
-          if (!customerVerificationStart && !verifiedPilot) {
+          // Google verifies the address; enabling sign-in does not enable welcome sends.
+          if (!customerVerificationStart && !user.emailVerified) {
             await queueEmail(buildWelcomeEmail(user))
             await queueEmail(buildAccountCreatedEmail(user))
           }

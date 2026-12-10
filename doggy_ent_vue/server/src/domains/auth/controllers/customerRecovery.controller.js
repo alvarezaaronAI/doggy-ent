@@ -1,11 +1,11 @@
 import { getCustomerRecoveryReadiness } from '../services/customerRecovery.service.js'
-import { allowsGooglePilotRequest, CUSTOMER_GOOGLE_PILOT_HEADER, getCustomerGoogleConfig } from '../utils/customerGoogle.js'
+import { allowsGoogleRequest, CUSTOMER_GOOGLE_PILOT_HEADER, getCustomerGoogleConfig } from '../utils/customerGoogle.js'
 
 export function getCustomerRecoveryReadinessController(req, res) {
   res.set('Cache-Control', 'no-store')
   const readiness = getCustomerRecoveryReadiness()
   const google = getCustomerGoogleConfig()
-  return res.json(allowsGooglePilotRequest(google, req.headers?.[CUSTOMER_GOOGLE_PILOT_HEADER])
+  return res.json(allowsGoogleRequest(google, req.headers?.[CUSTOMER_GOOGLE_PILOT_HEADER])
     ? { ...readiness, googleSignInOrigin: google.origin } : readiness)
 }
 
