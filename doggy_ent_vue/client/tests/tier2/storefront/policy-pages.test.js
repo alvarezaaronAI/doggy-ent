@@ -29,6 +29,24 @@ describe('draft public information pages', () => {
     expect(html).not.toContain('<script>')
     expect(html).not.toContain('<img src=x')
   })
+  it('renders the Google disclosure and links to the privacy policy from the terms', async () => {
+    const privacy = await render('privacy')
+    expect(privacy).toContain('id="google-sign-in"')
+    expect(privacy).toContain('unique Google account identifier')
+    expect(privacy).toContain('do not access your Gmail')
+    expect(privacy).toContain('Better Auth Infrastructure receives authentication events')
+    expect(privacy).toContain('access, correct or delete information')
+    const terms = await render('terms')
+    expect(terms).toContain('test order does not create a real purchase')
+    expect(terms).toContain('Nothing in these terms limits rights')
+    expect(terms).toMatch(/href="\/privacy"[^>]*>Privacy Policy</)
+  })
+  it('shows an approved effective date only on the relevant page', async () => {
+    const html = await render('privacy', { ...POLICY_PAGES.privacy, effectiveOn: 'December 10, 2026' })
+    expect(html).toContain('Effective December 10, 2026')
+    expect(html).not.toContain('Draft for review.')
+    expect(await render('terms')).toContain('Draft for review.')
+  })
   it('does not collect fake optional tracking consent or promise a refund deadline', async () => {
     const cookies = await render('cookies')
     expect(cookies).toContain('No optional tracking choice is being collected.')
@@ -70,6 +88,13 @@ it.each([true, false])('draft metadata restores previous title and robots on exi
   page.value = POLICY_PAGES.terms
   await nextTick()
   expect(document.title).toContain('Terms')
+  page.value = { ...POLICY_PAGES.terms, effectiveOn: 'December 10, 2026' }
+  await nextTick()
+  expect(document.title).toBe('Terms | Chase & Evie Co.')
+  expect(node?.content || null).toBe(existing ? 'index, follow' : null)
+  page.value = POLICY_PAGES.privacy
+  await nextTick()
+  expect(node.content).toBe('noindex, nofollow')
   app.unmount()
   expect(document.title).toBe('Shop')
   expect(node?.content || null).toBe(existing ? 'index, follow' : null)
