@@ -27,7 +27,7 @@ const integrations = [
   { id: 'better-auth-dashboard', name: 'Better Auth dashboard', files: ['server/src/domains/auth/services/customerAuth.service.js'] },
   { id: 'postgres', name: 'Prisma / PostgreSQL', files: ['server/prisma/schema.prisma'] },
   { id: 'vercel-storefront', name: 'Vercel storefront hosting', files: ['client/vercel.json'] },
-  { id: 'vercel-customer-gateway', name: 'Vercel customer API gateway', files: ['client/runtime/customerGateway.js'] },
+  { id: 'vercel-customer-gateway', name: 'Vercel customer API gateway', files: ['client/proxy.js', 'client/runtime/customerGateway.js'] },
   { id: 'vercel-admin', name: 'Vercel protected Admin and API gateway', files: ['admin/vercel.json', 'admin/runtime/gateway.js'] },
   { id: 'railway', name: 'Railway API hosting', files: ['server/package.json', 'server/src/server.js'] },
 ]

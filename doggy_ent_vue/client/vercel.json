@@ -38,6 +38,8 @@
       "feat/google-policy-pages": false,
       "release/google-sign-in-policies": false,
       "feat/publish-google-policies": false,
+      "feat/blueprint-google-release": false,
+      "release/admin-blueprint-google": false,
       "dev-main": false
     }
   },

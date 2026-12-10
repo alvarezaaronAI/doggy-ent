@@ -77,6 +77,10 @@ describe('private Blueprint coverage', () => {
       expect(pageMaps(page)).toContain('checkout-wallets')
     }
     expect(integrationMaps('google-oauth')).toEqual(['account-social-sign-in'])
+    expect(integrationMaps('vercel-customer-gateway')).toContain('account-social-sign-in')
+    for (const page of ['policy-privacy', 'policy-terms']) {
+      expect(pageMaps(page)).toEqual(expect.arrayContaining(['account-social-sign-in', 'storefront-guide']))
+    }
     expect(integrationMaps('better-auth')).toContain('account-social-sign-in')
     expect(integrationMaps('stripe')).toContain('checkout-wallets')
     expect(integrationMaps('stripe')).not.toContain('account-social-sign-in')

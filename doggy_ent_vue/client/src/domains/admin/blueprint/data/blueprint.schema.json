@@ -18,7 +18,7 @@
   "$defs": {
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
     "text": { "type": "string", "minLength": 1, "maxLength": 240 },
-    "file": { "type": "string", "pattern": "^(client/src|client/runtime|server/src|server/prisma)/([A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+[.](vue|js|prisma)$" },
+    "file": { "type": "string", "pattern": "^(client/proxy[.]js|(client/src|client/runtime|server/src|server/prisma)/([A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+[.](vue|js|prisma))$" },
     "position": {
       "type": "array", "minItems": 2, "maxItems": 2,
       "prefixItems": [{ "type": "integer", "minimum": 0 }, { "type": "integer", "minimum": 0 }]

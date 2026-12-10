@@ -26,11 +26,21 @@ account recovery and staff access maps cover password reset and the optional
 Better Auth dashboard connection.
 
 The [customer sign-in map](../../client/src/domains/admin/blueprint/data/account-social-sign-in.json)
-follows the shared Vue form through conditional Google readiness, Better Auth
-OAuth, verified session creation, and return to account or checkout. Replays
-include Google cancellation and the same-tab guest return. Apple sign-in is
+follows the shared Vue form through the Vercel customer gateway and Railway
+auth ingress to Better Auth OAuth, verified session creation, and return to
+account or checkout. Replays include cancellation, same-tab guest return, and
+a mode mismatch that stops a callback before it reaches OAuth. The release
+replay distinguishes published documents and Google Cloud setup from the
+independent Vercel and Railway enablement gates. It is a dated release record,
+not a live readiness check. Apple sign-in is
 a deferred design walkthrough using existing boundaries for reference, not
 a provider, endpoint, or implemented replay of an Apple request.
+
+The [shop information map](../../client/src/domains/admin/blueprint/data/storefront-guide.json)
+shows the effective Privacy Policy and preview Terms alongside the four
+remaining information drafts. It models reading the Google disclosure
+without starting OAuth and handing off a privacy request to the shopper's
+mail app without sending it. Coverage links Privacy and Terms to both maps.
 
 The [Stripe wallet map](../../client/src/domains/admin/blueprint/data/checkout-wallets.json)
 has separate Apple Pay and Google Pay replays in the same checkout
