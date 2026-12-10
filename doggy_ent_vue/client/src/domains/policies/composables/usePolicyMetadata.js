@@ -1,26 +1,35 @@
 import { onMounted, onUnmounted, watch } from 'vue'
 
 export function usePolicyMetadata(page) {
-  let previousTitle, robots, previousRobots, ownsRobots = false
-  let stop
+  let previousTitle, robots, previousRobots, draftRobots, stop
+  function restoreRobots() {
+    draftRobots?.remove()
+    draftRobots = null
+    if (robots && previousRobots != null) robots.setAttribute('content', previousRobots)
+    else robots?.removeAttribute('content')
+  }
   onMounted(() => {
     previousTitle = document.title
     robots = document.querySelector('meta[name="robots"]')
     previousRobots = robots?.getAttribute('content')
-    if (!robots) {
-      robots = document.createElement('meta')
-      robots.name = 'robots'
-      document.head.append(robots)
-      ownsRobots = true
-    }
-    robots.content = 'noindex, nofollow'
-    stop = watch(page, value => { document.title = `${value.label} | Chase & Evie Co. | Draft` }, { immediate: true })
+    stop = watch(page, value => {
+      document.title = `${value.label} | Chase & Evie Co.${value.effectiveOn ? '' : ' | Draft'}`
+      if (value.effectiveOn) {
+        restoreRobots()
+        return
+      }
+      if (!robots && !draftRobots) {
+        draftRobots = document.createElement('meta')
+        draftRobots.name = 'robots'
+        document.head.append(draftRobots)
+      }
+      const tag = robots || draftRobots
+      tag.setAttribute('content', 'noindex, nofollow')
+    }, { immediate: true })
   })
   onUnmounted(() => {
     stop?.()
     if (previousTitle != null) document.title = previousTitle
-    if (ownsRobots) robots?.remove()
-    else if (robots && previousRobots != null) robots.setAttribute('content', previousRobots)
-    else robots?.removeAttribute('content')
+    restoreRobots()
   })
 }

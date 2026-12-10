@@ -1,29 +1,71 @@
 export const POLICY_BUSINESS = Object.freeze({
-  name: 'Chase and Evie Co',
+  name: 'Chase & Evie Co.',
   email: 'info.chasenevie@gmail.com',
   reviewedOn: 'October 20, 2026',
 })
 
 export const POLICY_PAGES = Object.freeze({
   privacy: {
-    path: '/privacy', label: 'Privacy', title: 'Your information, explained',
-    introduction: 'A draft overview of the information used to run your account, purchases and support.',
+    path: '/privacy', label: 'Privacy', title: 'Privacy Policy',
+    reviewedOn: 'December 9, 2026', effectiveOn: null,
+    introduction: 'This policy explains how Chase & Evie Co. handles information when you visit chaseandevie.com, use a shop account, or contact us.',
     sections: [
-      { id: 'information', title: 'Information used by the shop', paragraphs: ['The current application stores account name, email and verification state, optional profile details, delivery/contact details, order items and totals, promo use, and customer support messages. You may also choose to save a pet nickname, breed and mixed-breed selection, life stage, size, optional current weight and its last-update date, protein preferences, treat purposes, birthday month/day and a private pet photo in your account. Weight can be edited or cleared. Pet birthdays do not include a year and cannot be changed once saved. Sign-in records can include IP address and browser information for session security.'], bullets: ['Passwords are handled by the authentication system as hashes, not readable profile fields.', 'Stripe handles payment entry. Shop order records retain payment references and order totals, not a card-number form response.', 'Optional marketing preferences are separate from account access and essential security messages.'] },
-      { id: 'purpose', title: 'Why information is used', paragraphs: ['Account information supports sign-in and owned order history. Checkout information supports pricing, delivery and order records. Support messages help investigate an order. Optional preferences should be used only for a clearly explained purpose. Creating an account or buying a product is not marketing permission.', 'Limited account activity records when a pet profile is added, changed, archived, restored or removed, including how long the profile was present, and when a private pet photo is changed or removed. This supports account security and later review of possible misuse, not automatic fraud decisions. Archive keeps the details for later; removing pet details deletes the active pet record and its photo. Dated activity can remain without keeping a copy of the removed name, photo or preferences. Retention periods and verified privacy-request handling still need approval.'] },
-      { id: 'providers', title: 'Services involved', paragraphs: ['The application integrates Better Auth for accounts, Stripe for payments, Railway for the API/database and Vercel for the storefront. Resend email and Shippo shipping integrations exist behind server-side controls. Provider settings, hosting logs, international transfers, contractual roles and actual production data flows still need business review.'] },
-      { id: 'choices', title: 'Your choices and questions', paragraphs: ['Signed-in customers can review their profile, stored address and marketing preference in their account, and edit or remove optional pet details. You can also choose to save treats to your wishlist; the shop stores the product and saved date with your account, and you can remove them at any time. Saving does not reserve stock, lock a price or sign you up for marketing. Pet details and wishlists are not required to shop or check out. Contact the shop for an access, correction or deletion question. A verified request-handling process, retention schedule and applicable regional rights must be finalized before this notice becomes effective. No automatic data-export or complete account-deletion service is promised here.'] },
-      { id: 'approval', title: 'Still awaiting approval', bullets: ['Registered legal entity, operating address and selling regions.', 'Retention periods, backup deletion and required accounting records.', 'Actual provider disclosures, privacy-request procedure and any regional opt-out requirements.', 'Whether a loyalty/data incentive programme will exist and its separate notice.'] },
+      { id: 'information', title: 'Information we collect', bullets: [
+        'Account details: your name, email address, verification status and the profile details you choose to save. If you use a shop password, we store a password hash, not the readable password.',
+        'Optional pet and wishlist details: information you enter about your pet, a private pet photo you upload, saved products and the dates you save them. Pet birthday fields use the month and day, not a birth year.',
+        'Checkout and support: information you enter during checkout, including delivery and contact details, and any messages you send us. An interrupted payment can leave a checkout recovery record with those details even if no order is placed. For placed orders we keep the order details, amounts, promotions and payment reference. Card entry goes to Stripe; we do not receive the full card number.',
+        'Site and sign-in activity: IP address, browser or device information, session data, and activity or error records used to run and protect the site.',
+      ] },
+      { id: 'google-sign-in', title: 'When you sign in with Google', paragraphs: [
+        'Google sign-in is optional. If you choose it, Google shares basic identity information such as your name, email address, whether Google has verified that address, and a unique Google account identifier. Google can also return a profile picture URL and, for some work or school accounts, an organization domain. We do not save the picture URL in your shop account. We use the organization domain only to help verify the email address.',
+        'We store your name, email address, verification status and Google account identifier in the shop account database to create and recognize your account, sign you in and protect access to account information. A verified email can also help us show you eligible guest orders made with that address. We use Google tokens during sign-in but do not keep them in the shop account record. We do not access your Gmail, Google Drive, contacts or calendar, or use Google sign-in information for advertising.',
+        'When our hosted monitoring is enabled, Better Auth Infrastructure receives authentication events. These can include your name and email, shop account or session IDs, sign-in method and available browser, network or approximate location information. We use the Better Auth dashboard to monitor and troubleshoot authentication. You can choose to create an email-password account instead, or shop as a guest. Using Google does not subscribe you to marketing.',
+      ] },
+      { id: 'purpose', title: 'How we use information', paragraphs: [
+        'We use information to run accounts, show your own orders and saved details, process checkout and delivery when applicable, answer support questions, and keep the site secure. We may also use records to troubleshoot errors, prevent misuse and meet legal obligations.',
+        'Removing a pet from your account deletes the active pet profile and photo; archiving keeps them. Limited activity records can remain without keeping a copy of the removed name, photo or preferences. Marketing preferences are separate from sign-in, security messages and order communications.',
+      ] },
+      { id: 'providers', title: 'Who processes information', paragraphs: [
+        'Vercel hosts the storefront. Railway hosts the API and database. Better Auth handles account authentication and sign-in monitoring. Depending on what you do, Stripe handles payments, Resend delivers emails, and Shippo or a carrier receives information needed for shipping. Google handles the Google sign-in step when you choose it.',
+        'These services receive information relevant to their role. We may also disclose information when required by law or to protect the security of the site or its users.',
+      ] },
+      { id: 'storage', title: 'Cookies, storage and tracking', paragraphs: [
+        'We use cookies and browser storage for sign-in, your bag and checkout. Remembering checkout details on your device is optional. We do not install cross-site advertising trackers in the shop application or change these functions in response to browser Do Not Track signals. External service providers may process information under their own privacy policies.',
+      ], links: [{ path: '/cookies', label: 'Cookies & storage' }] },
+      { id: 'retention', title: 'How long we keep information', paragraphs: [
+        'How long we keep a record depends on what it is needed for. Account details support your account while you use it. Some records may need to remain for security, transactions, disputes, legal obligations or backup recovery, even after you remove optional details or make a deletion request.',
+      ] },
+      { id: 'choices', title: 'Your choices and privacy requests', paragraphs: [
+        'You can view and update your profile, change your marketing preference, remove saved products and edit or delete optional pet details in your account. You can clear local shop information in your browser. To revoke the Google connection, remove it in your Google Account. Sign out of the shop separately. Revoking the connection does not itself delete your shop account or any information we already received.',
+        'Contact us at the address below to ask to access, correct or delete information, including information from Google. We may ask for enough information to verify that the request is yours. We handle requests under applicable law; some records may need to be kept for the reasons described above.',
+      ] },
+      { id: 'children-and-changes', title: 'Children and changes to this policy', paragraphs: [
+        'The shop is not directed to children under 13. Please contact us if you believe a child has provided personal information through the site.',
+        'We will post updates on this page and revise the effective date. If we change how we use information from Google, we will explain the new use and ask for permission before using that information in a new way.',
+      ] },
     ],
   },
   terms: {
-    path: '/terms', label: 'Terms', title: 'Shopping with Chase and Evie',
-    introduction: 'Draft shopping terms for review, not an effective contract.',
+    path: '/terms', label: 'Terms', title: 'Terms of Service',
+    reviewedOn: 'December 9, 2026', effectiveOn: null,
+    introduction: 'These terms cover browsing chaseandevie.com and using a Chase & Evie Co. account during the store preview.',
     sections: [
-      { id: 'shop', title: 'Products and checkout', paragraphs: ['Product pages show sizes, availability and product information. Checkout calculates the order total on the server. Products marked as testing are not for sale. Guest checkout remains available; an account is optional.'] },
-      { id: 'account', title: 'Your account', paragraphs: ['Use an email you control and keep sign-in details private. Your account gives access to your own linked orders and optional saved treats. Older guest-order matching requires verified email ownership. Rewards and customer review submission are not fully available services yet.'] },
-      { id: 'giving', title: 'Campaign contributions', paragraphs: ['Eligible purchases may generate a contribution funded by the business, at no additional charge to the customer. The active campaign rule determines eligibility. Generated contributions are not proof of funds already paid to a partner.'] },
-      { id: 'approval', title: 'Terms still to be agreed', bullets: ['Business identity, supported markets and governing jurisdiction.', 'Order acceptance, cancellation, pricing errors and payment/refund treatment.', 'Delivery, returns, damaged goods and consumer-rights wording.', 'Appropriate limitations, dispute process and policy-change procedure reviewed by qualified counsel.'] },
+      { id: 'site', title: 'The store preview', paragraphs: [
+        'You can browse the catalog and use the account features that are available. Products or checkouts marked as tests are not offers for sale. A listing or bag does not reserve stock, and a test order does not create a real purchase. These preview terms do not set shipping, cancellation or return terms for future sales.',
+      ] },
+      { id: 'account', title: 'Your account', paragraphs: [
+        'An account is optional. Use an email you control and keep your sign-in details private. Only access your own account or order information. If you suspect someone else has used your account, contact us using the address below.',
+        'When Google sign-in is available, you can choose it instead of signing in by email. It does not automatically connect an existing email-password account. Your Google account remains subject to Google\'s terms. Our Privacy Policy explains what we receive and how we use it.',
+      ], links: [{ path: '/privacy', label: 'Privacy Policy' }] },
+      { id: 'use', title: 'Using the site responsibly', paragraphs: [
+        'Do not impersonate another person, interfere with the site, attempt to access information that is not yours, or submit content you do not have permission to share. We may restrict access when needed to protect the site, customers or their accounts.',
+      ] },
+      { id: 'giving', title: 'Giving campaigns', paragraphs: [
+        'A campaign may describe how qualifying purchases would generate a contribution funded by the shop. A preview or displayed contribution is not proof a payment was made to a partner.',
+      ] },
+      { id: 'changes', title: 'Updates and consumer rights', paragraphs: [
+        'We may update the site and these terms as we prepare for launch. We will post changes here with the applicable date. Nothing in these terms limits rights that cannot be waived under applicable law.',
+      ] },
     ],
   },
   cookies: {

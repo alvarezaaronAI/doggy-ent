@@ -38,6 +38,7 @@
       "feat/public-google-sign-in": false,
       "fix/admin-vercel-build-guard": false,
       "fix/admin-vercel-build-guard-dev": false,
+      "feat/google-policy-pages": false,
       "dev-main": false
     }
   },

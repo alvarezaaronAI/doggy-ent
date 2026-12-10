@@ -1,5 +1,12 @@
 # Doggy Ent Project Handoff
 
+## Prelaunch Privacy And Terms
+
+The owner selected Chase & Evie Co. as the public operator name. See the
+[policy review checkpoint](docs/work-checkpoints/2026-12-09-google-policy-pages.md).
+The two documents and shared Google sign-in disclosure are ready for review.
+They are not effective yet and Google Cloud has not been changed.
+
 ## Admin Vercel Build Guard
 
 See the [Admin build guard checkpoint](docs/work-checkpoints/2026-12-09-admin-vercel-build-guard.md).
