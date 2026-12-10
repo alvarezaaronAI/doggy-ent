@@ -2,6 +2,13 @@
 
 Updated: 2026-10-23. **Drafts, not legal advice or a compliance guarantee.** Owner approved drafts and supplied Chase and Evie Co and temporary public contact info.chasenevie@gmail.com. Registered entity, operating location and markets remain unconfirmed. No mailing address, refund deadline or delivery promise was invented.
 
+2026-12-09: the owner confirmed Chase & Evie Co. as the public operator
+name. The [policy checkpoint](../work-checkpoints/2026-12-09-google-policy-pages.md)
+tracks the new Privacy Policy and prelaunch Terms language for Google
+sign-in. Each page may carry a separately approved effective date; without
+one it still renders the draft banner and noindex metadata. This is not
+approval of the wording, a legal structure, future sales terms, or release.
+
 Local 2026-10-25 follow-up retires the floating information-only StorageNotice in favour of the existing footer link and draft page. Its revision utility/composable are removed; no new notice preference is stored and old revision values are inert. This was acknowledgment, not accept/reject consent. Stripe initialization is now deferred through its pure loader until real payment controls mount; ordinary browsing/editor imports no longer initialize it. This supersedes the eager-init and popup descriptions below, not the outstanding production/provider/jurisdiction review. [Current scope and evidence](../work-checkpoints/2026-10-25-error-pages-storage.md).
 
 ## Created Pages

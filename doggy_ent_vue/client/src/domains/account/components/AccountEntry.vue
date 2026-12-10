@@ -68,6 +68,12 @@ async function submitForm() { await submit(); await nextTick(); summary.value?.f
         <button type="button" class="mx-auto flex min-h-11 max-w-full items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60" :disabled="loading" :aria-busy="googleBusy" @click="continueWithGoogle">
           <img :src="googleButton" width="180" height="40" alt="Sign in with Google" class="max-w-full" />
         </button>
+        <p class="text-center text-xs leading-relaxed text-stone-600">
+          Google shares basic account details to sign you in.
+          <RouterLink :to="{ path: '/privacy', hash: '#google-sign-in' }" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center gap-1 underline underline-offset-4">
+            Google sign-in privacy <ExternalLink :size="12" aria-hidden="true" /><span class="sr-only"> (opens in a new tab)</span>
+          </RouterLink>
+        </p>
         <p v-if="googleError" class="auth-alert" role="alert">{{ googleError }}</p>
         <div class="flex items-center gap-3 text-xs text-stone-600"><span class="h-px flex-1 bg-stone-200" aria-hidden="true"></span>or use email<span class="h-px flex-1 bg-stone-200" aria-hidden="true"></span></div>
       </div>

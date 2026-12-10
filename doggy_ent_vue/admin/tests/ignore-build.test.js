@@ -41,6 +41,7 @@ test('only reviewed merge parent and subject pairs skip the Admin build in a sha
   assert.equal(ignore([repairParent, taskParent], repairSubject), 0)
   assert.equal(ignore(['86b4fedc2767354610f8296bdb94c22db95951f5', taskParent], 'feat(auth): release Google sign-in (#115)'), 0)
   assert.equal(ignore(['5240a6c2f5cfc89b615908632a92792ed3bfda6c', taskParent], 'feat(auth): deploy private Google sign-in pilot'), 0)
+  assert.equal(ignore(['8ac4e571d5160b45de4fe2319890855a4d884d0d', taskParent], 'feat(auth): release Google sign-in policies'), 0)
   assert.equal(ignore([taskParent, repairParent], repairSubject), 1)
   assert.equal(ignore([repairParent], repairSubject), 1)
   assert.equal(ignore([repairParent, taskParent], 'fix(admin): update dashboard'), 1)
