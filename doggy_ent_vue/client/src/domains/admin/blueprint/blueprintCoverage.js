@@ -22,11 +22,12 @@ const integrations = [
   { id: 'resend', name: 'Resend email', files: ['server/src/domains/emails/services/emailProvider.service.js'] },
   { id: 'shippo', name: 'Shippo tracking', files: ['server/src/domains/shipping/services/shippo.service.js'] },
   { id: 'better-auth', name: 'Better Auth customer engine', files: ['server/src/domains/auth/services/customerAuth.service.js'] },
+  { id: 'google-oauth', name: 'Google customer sign-in', files: ['server/src/domains/auth/utils/customerGoogle.js'] },
   { id: 'better-auth-admin', name: 'Better Auth staff engine', files: ['server/src/domains/auth/services/adminAuth.service.js'] },
   { id: 'better-auth-dashboard', name: 'Better Auth dashboard', files: ['server/src/domains/auth/services/customerAuth.service.js'] },
   { id: 'postgres', name: 'Prisma / PostgreSQL', files: ['server/prisma/schema.prisma'] },
   { id: 'vercel-storefront', name: 'Vercel storefront hosting', files: ['client/vercel.json'] },
-  { id: 'vercel-customer-gateway', name: 'Vercel customer API gateway', files: ['client/runtime/customerGateway.js'] },
+  { id: 'vercel-customer-gateway', name: 'Vercel customer API gateway', files: ['client/proxy.js', 'client/runtime/customerGateway.js'] },
   { id: 'vercel-admin', name: 'Vercel protected Admin and API gateway', files: ['admin/vercel.json', 'admin/runtime/gateway.js'] },
   { id: 'railway', name: 'Railway API hosting', files: ['server/package.json', 'server/src/server.js'] },
 ]
