@@ -22,7 +22,7 @@ const home = [
   widget('Announcement bar', 'app/layouts/PromoStrip', 'Store announcement above the main navigation.', 'header'),
   widget('Storefront header', 'app/layouts/SiteHeader', 'Main navigation, search, account and shopping bag.', 'header'),
   ...createDefaultStorefrontContent().sections.flatMap(({ type, visible }) => [
-    { ...sections[type], ...(visible ? {} : { condition: 'Hidden by default' }) },
+    { ...sections[type], ...(visible ? {} : { hiddenByDefault: true, condition: 'Hidden by default' }) },
     ...(type === 'collection' ? [{
       ...mapped('Product cards', 'storefront-to-order', 'card'), condition: 'Repeated inside Treat collection',
     }] : []),
