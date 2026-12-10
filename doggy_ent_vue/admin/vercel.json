@@ -43,6 +43,7 @@
       "feat/publish-google-policies": false,
       "feat/blueprint-google-release": false,
       "release/admin-blueprint-google": false,
+      "docs/blueprint-google-release-evidence": false,
       "dev-main": false
     }
   },
