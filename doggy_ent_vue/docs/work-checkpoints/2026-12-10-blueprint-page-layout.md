@@ -22,3 +22,17 @@
   opening its only matched card, Checkout summary placement, Admin order
   columns, and a card-to-node jump. Services still lists its original
   inventory. This is responsive browser QA, not a physical iPhone test.
+
+## Admin Release
+
+- [PR #132](https://github.com/alvarezaaronAI/doggy-ent/pull/132) merged to
+  `dev-main` at `08a2832899496cdfd5f3f7b409be1459b05d6bdd`. The exact
+  head passed both [GitHub Quality jobs](https://github.com/alvarezaaronAI/doggy-ent/actions/runs/48622070230).
+- Built `release/admin-blueprint-page-layout` at `bb7b11f` from the
+  previous Admin release source `79bbee7`, adding only Coverage layout
+  files and preview guards.
+- Promoted `dpl_E1BzgJfN6hNzB4MxBpxHyf2PWfbu` to the regular protected
+  Admin alias. Confirmed it serves the new Coverage layout bundle and
+  still redirects unsigned viewers to Vercel Authentication. Rollback:
+  `dpl_BMAvCnyTSvEcAFaYtqrajn46QGGx`.
+- No storefront, API, auth, database or provider changes.
