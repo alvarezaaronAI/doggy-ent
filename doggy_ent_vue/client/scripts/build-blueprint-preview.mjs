@@ -16,6 +16,15 @@ function staticBlueprintBoundary() {
   const allowed = new Set([
     join(client, 'src/domains/admin/components/AdminPageHeader.vue'),
     join(client, 'src/domains/admin/utils/adminWorkspace.formatters.js'),
+    ...[
+      'brand/labrador-pair-template.webp',
+      'brand/campaign-black-lab-template.webp',
+      'brand/labrador-monogram-v1.webp',
+      'brand/galleries/chicken-pack-angle-v1.webp',
+      'brand/galleries/beef-pack-angle-v1.webp',
+      'brand/galleries/lamb-pack-angle-v1.webp',
+      'google-sign-in-button.png',
+    ].map(file => join(client, 'src/assets/images', file)),
   ])
   return {
     name: 'isolated-blueprint-preview',

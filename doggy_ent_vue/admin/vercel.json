@@ -18,6 +18,7 @@
       "release/admin-blueprint-google": false,
       "release/admin-blueprint-dropdown": false,
       "release/admin-blueprint-page-layout": false,
+      "release/admin-blueprint-previews": false,
       "dev-main": false
     }
   },
