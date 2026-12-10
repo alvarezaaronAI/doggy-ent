@@ -4,6 +4,7 @@
   "installCommand": "npm ci && npm --prefix ../client ci",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "ignoreCommand": "sh ./ignore-build.sh",
   "git": {
     "deploymentEnabled": {
       "feat/verified-customer-signup": false,
@@ -35,6 +36,8 @@
       "docs/google-pilot-release-evidence": false,
       "docs/prelaunch-ui-release-policy": false,
       "feat/public-google-sign-in": false,
+      "fix/admin-vercel-build-guard": false,
+      "fix/admin-vercel-build-guard-dev": false,
       "dev-main": false
     }
   },
