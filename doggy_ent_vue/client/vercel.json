@@ -14,6 +14,7 @@
       "release/admin-signin-feedback": false,
       "release/admin-manual-receipt-draft": false,
       "release/admin-blueprint-google": false,
+      "release/admin-blueprint-dropdown": false,
       "dev-main": false
     }
   },
