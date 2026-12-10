@@ -7,7 +7,7 @@ export const POLICY_BUSINESS = Object.freeze({
 export const POLICY_PAGES = Object.freeze({
   privacy: {
     path: '/privacy', label: 'Privacy', title: 'Privacy Policy',
-    reviewedOn: 'December 9, 2026', effectiveOn: null,
+    reviewedOn: 'December 9, 2026', effectiveOn: 'December 9, 2026',
     introduction: 'This policy explains how Chase & Evie Co. handles information when you visit chaseandevie.com, use a shop account, or contact us.',
     sections: [
       { id: 'information', title: 'Information we collect', bullets: [
@@ -47,7 +47,7 @@ export const POLICY_PAGES = Object.freeze({
   },
   terms: {
     path: '/terms', label: 'Terms', title: 'Terms of Service',
-    reviewedOn: 'December 9, 2026', effectiveOn: null,
+    reviewedOn: 'December 9, 2026', effectiveOn: 'December 9, 2026',
     introduction: 'These terms cover browsing chaseandevie.com and using a Chase & Evie Co. account during the store preview.',
     sections: [
       { id: 'site', title: 'The store preview', paragraphs: [
