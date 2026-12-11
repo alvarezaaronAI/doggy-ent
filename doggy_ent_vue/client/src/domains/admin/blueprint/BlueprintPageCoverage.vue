@@ -65,17 +65,14 @@ function openWidget(widget) {
           <h3 id="blueprint-page-layout-title" class="mt-1 text-base font-semibold">{{ page.name }}</h3>
         </div>
       </div>
-      <div
-        v-if="areas.length" class="layout-frame" :class="{ 'layout-entry': accountEntry }"
-        :data-surface="page.group === 'Admin' ? 'admin' : 'shop'"
-      >
-        <div class="layout-regions" :class="{ 'layout-home': page.id === 'home' }">
+      <div v-if="areas.length" class="layout-frame" :class="{ 'layout-entry': accountEntry }">
+        <div class="layout-regions">
           <section v-for="area in areas" :key="area.region" :class="`layout-region layout-${area.region}`" :aria-label="area.label">
-            <h4 :class="['overlay', 'optional'].includes(area.region) ? 'mb-2 text-xs font-semibold' : 'sr-only'">{{ area.label }}</h4>
+            <h4 class="mb-1.5 text-xs font-semibold text-[#bfd8ca]">{{ area.label }}</h4>
             <ul class="layout-cards">
               <li v-for="widget in area.widgets" :key="widget.id" class="min-w-0">
                 <BlueprintPreviewCard
-                  :widget="widget" :page="page" :selected="activeWidget === widget.id"
+                  :widget="widget" :selected="activeWidget === widget.id"
                   :aria-expanded="widget.mapId ? undefined : openedWidget === widget.id"
                   :aria-controls="openedWidget === widget.id ? `blueprint-layout-widget-${widget.id}` : undefined"
                   @click="openWidget(widget)"
@@ -107,27 +104,17 @@ function openWidget(widget) {
 <style scoped>
 .layout-frame {
   container: page-layout / inline-size;
-  position:relative; isolation:isolate; overflow:hidden;
-  border:1px solid #779586; border-radius:8px; background:#f8f5ee; color:#35443b;
+  border:1px solid #4b6659; border-radius:8px; padding:clamp(10px, 2%, 20px);
+  background-color:#15231d;
+  background-image:radial-gradient(#365146 1px, transparent 1px);
+  background-size:16px 16px;
 }
-.layout-frame[data-surface="shop"]::before {
-  content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
-  background:url('../../../assets/images/brand/labrador-monogram-v1.webp') repeat;
-  background-size:220px; opacity:.065;
-}
-.layout-frame[data-surface="admin"] { background:#f1f5f2; color:#24382f; }
-.layout-regions { --layout-gutter:12px; display:grid; reading-flow:grid-rows; gap:12px; padding:0 var(--layout-gutter) var(--layout-gutter); }
-.layout-regions:not(:has(.layout-header)) { padding-top:var(--layout-gutter); }
+.layout-regions { display:grid; reading-flow:grid-rows; gap:12px; }
 .layout-region { min-width:0; }
 .layout-cards { display:grid; min-width:0; gap:8px; }
-.layout-header, .layout-footer { margin-inline:calc(-1 * var(--layout-gutter)); }
-.layout-header .layout-cards { gap:0; }
-.layout-header :deep(.preview-card:focus-visible), .layout-footer :deep(.preview-card:focus-visible) { outline-offset:-2px; }
-.layout-overlay, .layout-optional { border-top:1px dashed #aab9b0; padding-top:10px; }
+.layout-overlay, .layout-optional { border-top:1px dashed #57776a; padding-top:12px; }
 .layout-entry .layout-main { width:min(100%, 390px); justify-self:center; padding-block:12px; }
-.layout-home .layout-main li:has(.preview-hero) { margin-inline:calc(-1 * var(--layout-gutter)); }
 @container page-layout (min-width: 620px) {
-  .layout-regions { --layout-gutter:18px; gap:14px; }
   .layout-regions:has(.layout-aside) { grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); }
   .layout-regions:has(.layout-navigation) { grid-template-columns:minmax(0, 1fr) minmax(0, 2.4fr); }
   .layout-regions:has(.layout-navigation):has(.layout-aside) { grid-template-columns:minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1.25fr); }

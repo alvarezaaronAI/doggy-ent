@@ -52,6 +52,9 @@
       "feat/blueprint-storefront-previews": false,
       "release/admin-blueprint-previews": false,
       "docs/blueprint-preview-release": false,
+      "fix/blueprint-preview-palette": false,
+      "release/admin-blueprint-palette": false,
+      "docs/blueprint-palette-release": false,
       "dev-main": false
     }
   },
