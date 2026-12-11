@@ -35,6 +35,7 @@ export const ADMIN_NAVIGATION = Object.freeze([
         icon: 'notifications',
       },
       { label: 'Reports', to: '/admin/reports', icon: 'reports' },
+      { label: 'Batch Planner', to: '/admin/batch-planner', icon: 'products' },
       ...(SYSTEM_BLUEPRINT_AVAILABLE ? [
         { label: 'System Blueprint', to: '/admin/system-blueprint', icon: 'blueprint' },
       ] : []),

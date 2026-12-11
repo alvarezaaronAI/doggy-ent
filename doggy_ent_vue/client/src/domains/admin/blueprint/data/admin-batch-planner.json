@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "admin-batch-planner",
+  "title": "Meat receipts and batch planning",
+  "pages": ["/admin/batch-planner"],
+  "integrations": ["postgres"],
+  "nodes": {
+    "receipts": {"name":"Meat receipts","kind":"vue","file":"client/src/domains/admin/components/production/AdminMeatReceipts.vue","description":"Save the supplier, lot, net weight and cost of a package. Receiving meat does not create sellable bags.","desktop":[0,0],"compact":[0,0],"related":[]},
+    "form": {"name":"Yield and actual batch","kind":"vue","file":"client/src/domains/admin/components/production/AdminBatchForm.vue","description":"Estimate bag count or raw weight needed without writing. Submit measured weights and SKU quantities only after reviewing the actual batch.","desktop":[0,1],"compact":[0,1],"related":["client/src/domains/admin/composables/useAdminBatchPlanner.js"]},
+    "service": {"name":"Protected batch posting","kind":"server","file":"server/src/domains/production/services/batchPlanner.service.js","description":"The staff route validates receipt balances and SKUs, allocates real costs, and checks the request ID before writing.","desktop":[1,0],"compact":[1,1],"related":["server/src/domains/production/routes/batchPlanner.routes.js"]},
+    "db": {"name":"Raw lots and finished inventory","kind":"database","file":"server/src/domains/production/repositories/batchPlanner.repository.js","description":"Consume the receipt weights, add actual bags to existing stock and store the cost snapshots in one transaction. Failed posts change neither side.","desktop":[2,0],"compact":[1,2],"related":["server/prisma/schema.prisma"]},
+    "history": {"name":"Posted batches and current stock","kind":"vue","file":"client/src/domains/admin/components/production/AdminBatchHistory.vue","description":"Compare posted costs and output with current stock. Catalog sales value is not actual sales or profit.","desktop":[2,1],"compact":[0,3],"related":[]}
+  },
+  "edges": {
+    "receive":{"from":"receipts","to":"service","kind":"flow","bend":null},
+    "post":{"from":"form","to":"service","kind":"flow","bend":null},
+    "save":{"from":"service","to":"db","kind":"storage","bend":null},
+    "saved":{"from":"db","to":"service","kind":"return","bend":"parallel"},
+    "show":{"from":"service","to":"history","kind":"return","bend":null},
+    "review":{"from":"service","to":"form","kind":"return","bend":"parallel"}
+  },
+  "scenarios": [
+    {"id":"receive-and-post","group":"Batch planning","title":"Receive meat and post actual bags","outcome":"The posted batch records the raw lots and adds only the counted SKU quantities.","steps":[
+      {"text":"Record a supplier package in Meat receipts.","edges":["receive","save","saved"]},
+      {"text":"Compare planned yield with measured output. Review and post the actual bags.","edges":["post","save","saved","show"]}
+    ]},
+    {"id":"meat-stock-changed","group":"Batch planning","title":"Review a batch after stock changes","outcome":"If another batch consumed the meat, the losing submission cannot leave partial stock or cost changes.","steps":[
+      {"text":"Two staff members prepare batches from the same open receipt.","edges":["post","save"]},
+      {"text":"The receipt balance no longer covers the second batch. Refresh and review the quantities before posting again.","edges":["review"]}
+    ]}
+  ]
+}

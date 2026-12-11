@@ -32,6 +32,7 @@
   "server/src/domains/payments/services/stripeOrderFinancial.service.js",
   "server/src/domains/pets/services/petPhoto.service.js",
   "server/src/domains/pets/services/pets.service.js",
+  "server/src/domains/production/services/batchPlanner.service.js",
   "server/src/domains/products/services/productImages.service.js",
   "server/src/domains/products/services/products.service.js",
   "server/src/domains/promos/services/promos.service.js",

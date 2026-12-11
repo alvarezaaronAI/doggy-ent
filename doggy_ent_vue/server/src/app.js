@@ -18,6 +18,7 @@ import authRoutes from './domains/auth/routes/auth.routes.js'
 import customerRecoveryRoutes from './domains/auth/routes/customerRecovery.routes.js'
 import accountRoutes from './domains/account/routes/account.routes.js'
 import adminCustomersRoutes from './domains/customers/routes/adminCustomers.routes.js'
+import batchPlannerRoutes from './domains/production/routes/batchPlanner.routes.js'
 import adminEmailDeliveryRoutes from './domains/emails/routes/adminEmailDelivery.routes.js'
 import adminEmailTemplateRoutes from './domains/emails/routes/adminEmailTemplate.routes.js'
 import shippingRoutes from './domains/shipping/routes/shipping.routes.js'
@@ -114,6 +115,7 @@ app.use('/api/admin/campaigns', campaignsRoutes)
 app.use('/api/campaigns', campaignsRoutes)
 app.use('/api/admin/orders', ordersRoutes)
 app.use('/api/admin/customers', adminCustomersRoutes)
+app.use('/api/admin/batch-planner', batchPlannerRoutes)
 app.use('/api/admin/notifications', adminEmailDeliveryRoutes)
 app.use('/api/admin/email-templates', adminEmailTemplateRoutes)
 app.use('/api/account', accountRoutes)

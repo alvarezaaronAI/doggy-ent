@@ -18,6 +18,10 @@ export function isAllowedApiRequest(path, method) {
   const parts = path.split('/').slice(1)
   if (parts[0] !== 'api' || parts.some(part => part === '.' || part === '..')) return false
   const read = method === 'GET' || method === 'HEAD'
+  if (parts[1] === 'admin' && parts[2] === 'batch-planner') {
+    return read && path === '/api/admin/batch-planner'
+      || method === 'POST' && ['/api/admin/batch-planner/receipts', '/api/admin/batch-planner/batches'].includes(path)
+  }
   if (parts[1] === 'admin' && parts[2] === 'payments') {
     return read && ['/api/admin/payments/environment', '/api/admin/payments/tax', '/api/admin/payments/recovery'].includes(path)
       || method === 'POST' && /^\/api\/admin\/payments\/orders\/[A-Za-z0-9-]{1,128}\/sync$/.test(path)
