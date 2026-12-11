@@ -88,7 +88,84 @@ model ProductVariant {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product      Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
+  batchOutputs ProductionBatchOutput[]
+}
+
+enum RawMeatKind {
+  CHICKEN
+  BEEF
+  LAMB
+}
+
+model RawMeatReceipt {
+  id              String                 @id @db.Uuid
+  requestHash     String                 @db.Char(64)
+  meat            RawMeatKind
+  supplier        String                 @db.VarChar(120)
+  lot             String                 @db.VarChar(80)
+  receivedOn      DateTime               @db.Date
+  receivedMg      Int
+  remainingMg     Int
+  purchaseCents   Int
+  postedById      String
+  createdAt       DateTime               @default(now())
+  inputs          ProductionBatchInput[]
+
+  @@index([meat, receivedOn])
+  @@index([createdAt, id])
+}
+
+model ProductionBatch {
+  id                    String                  @id @db.Uuid
+  requestHash           String                  @db.Char(64)
+  meat                  RawMeatKind
+  productName           String
+  finishedMg            Int
+  retainedMg            Int
+  retainedCostCents     Int
+  packedMg              Int
+  inputMg               Int
+  meatCostCents         Int
+  packagingCents        Int
+  laborCents            Int
+  otherCents            Int
+  postedById            String
+  createdAt             DateTime                @default(now())
+  inputs                ProductionBatchInput[]
+  outputs               ProductionBatchOutput[]
+
+  @@index([createdAt, id])
+  @@index([meat, createdAt, id])
+}
+
+model ProductionBatchInput {
+  batchId    String         @db.Uuid
+  receiptId  String         @db.Uuid
+  usedMg     Int
+  costCents  Int
+  batch      ProductionBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  receipt    RawMeatReceipt  @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+
+  @@id([batchId, receiptId])
+  @@index([receiptId])
+}
+
+model ProductionBatchOutput {
+  id                String          @id @default(cuid())
+  batchId           String          @db.Uuid
+  variantId         String?
+  sku               String
+  size              String
+  bags              Int
+  packedMg          Int
+  costCents         Int
+  catalogPriceCents Int
+  batch             ProductionBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  variant           ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@unique([batchId, sku])
+  @@index([variantId])
 }
 
 model Order {

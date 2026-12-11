@@ -1,5 +1,11 @@
 # Doggy Ent Project Handoff
 
+## Batch Planner
+
+See the [batch planner checkpoint](docs/work-checkpoints/2026-12-11-admin-batch-planner.md)
+for the first inventory and costing workflow, verification and release gates.
+The production database has not been migrated for this feature.
+
 ## Blueprint Wireframe Styling
 
 Coverage page layouts keep the original dark dotted grid. Cards show names

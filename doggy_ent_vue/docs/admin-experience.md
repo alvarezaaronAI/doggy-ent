@@ -19,6 +19,16 @@ Coverage is searchable by page, source service, or integration. Mapped
 entries open their map in the same workspace. Use the simulation library
 to trace a scenario or its modeled failure without changing operational data.
 
+## Batch Planner
+
+Operations > Batch Planner receives raw packages by supplier and lot,
+estimates whole bags from expected yield, and records actual packed output
+against existing stock-tracked SKUs. The planner can also calculate the
+raw weight needed to make a target number of bags. A reviewed batch post
+updates raw and finished stock together. Prices are read-only. Recent
+batches show the cost per SKU, input lots and the actual measured yield
+used to inform later planning. No live provider costs are implied.
+
 ## Stripe Payment On An Order (2026-12-02, Sandbox QA)
 
 Show verified payment status, captured, settled refunded, pending refund, and

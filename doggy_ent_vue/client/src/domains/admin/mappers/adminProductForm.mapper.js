@@ -90,6 +90,8 @@ export function mapProductToAdminProductForm(product) {
     eighteenOzPrice: eighteenOzVariant?.price ?? '',
     sixOzQuantity: sixOzVariant?.quantity ?? '',
     eighteenOzQuantity: eighteenOzVariant?.quantity ?? '',
+    sixOzExpectedQuantity: sixOzVariant?.quantity,
+    eighteenOzExpectedQuantity: eighteenOzVariant?.quantity,
     sixOzLowStockThreshold:
       sixOzVariant?.lowStockThreshold
       ?? PRODUCT_VARIANT_DEFAULTS.SIX_OZ_LOW_STOCK_THRESHOLD,
@@ -128,6 +130,7 @@ export function buildAdminProductPayload(form) {
         size: PRODUCT_VARIANT_SIZES.SIX_OZ,
         price: Number(form.sixOzPrice),
         quantity: Number(form.sixOzQuantity),
+        ...(Number.isSafeInteger(form.sixOzExpectedQuantity) && { expectedQuantity: form.sixOzExpectedQuantity }),
         lowStockThreshold: Number(form.sixOzLowStockThreshold),
         sku: form.sixOzSku,
       },
@@ -135,6 +138,7 @@ export function buildAdminProductPayload(form) {
         size: PRODUCT_VARIANT_SIZES.EIGHTEEN_OZ,
         price: Number(form.eighteenOzPrice),
         quantity: Number(form.eighteenOzQuantity),
+        ...(Number.isSafeInteger(form.eighteenOzExpectedQuantity) && { expectedQuantity: form.eighteenOzExpectedQuantity }),
         lowStockThreshold: Number(form.eighteenOzLowStockThreshold),
         sku: form.eighteenOzSku,
       },

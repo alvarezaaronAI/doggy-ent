@@ -55,30 +55,47 @@ export async function createProduct(productInput) {
 }
 
 export async function updateProductById(productId, productInput) {
-  const existingProduct = await prisma.product.findUnique({
-    where: {
-      id: productId,
-    },
-    include: {
-      variants: true,
-    },
-  })
-
-  if (!existingProduct) {
-    return null
+  await assertMediaImagesExist([productInput.image])
+  const conflict = message => Object.assign(new Error(message), { statusCode: 409 })
+  try {
+    const updated = await prisma.$transaction(async tx => {
+      const existing = await tx.product.findUnique({ where: { id: productId }, include: { variants: true } })
+      if (!existing) return null
+      const bySize = new Map(existing.variants.map(variant => [variant.size, variant]))
+      const submitted = new Map(productInput.variants.map(variant => [variant.size, variant]))
+      const normalized = normalizeProductInput({ ...productInput, variants: productInput.variants.map(variant => ({
+        ...variant, isActive: variant.isActive ?? bySize.get(variant.size)?.isActive,
+      })) })
+      const data = buildProductMutationData(normalized)
+      const linked = await tx.productVariant.findMany({
+        where: { productId, batchOutputs: { some: {} } }, select: { id: true, size: true, sku: true, inventory: true },
+      })
+      if (!linked.length) {
+        await tx.productVariant.deleteMany({ where: { productId } })
+      } else {
+        const nextBySize = new Map(data.variants.create.map(variant => [variant.size, variant]))
+        for (const variant of linked) {
+          const next = nextBySize.get(variant.size)
+          if (!next || next.sku !== variant.sku) throw conflict('A SKU with batch history cannot be removed or renamed in Products.')
+          if (next.inventory !== variant.inventory && submitted.get(variant.size)?.expectedQuantity !== variant.inventory) {
+            throw conflict('Stock changed since you opened this product. Reload before changing inventory.')
+          }
+        }
+        // Keep production-linked variants anchored to their original history.
+        data.variants = {
+          update: data.variants.create.filter(row => bySize.has(row.size))
+            .map(row => ({ where: { id: bySize.get(row.size).id }, data: row })),
+          create: data.variants.create.filter(row => !bySize.has(row.size)),
+          deleteMany: { id: { in: existing.variants.filter(row => !nextBySize.has(row.size)).map(row => row.id) } },
+        }
+      }
+      return tx.product.update({ where: { id: productId }, data, include: { variants: true } })
+    }, { isolationLevel: 'Serializable' })
+    return updated ? mapProductWithDisplayPrice(updated) : null
+  } catch (error) {
+    if (error.code === 'P2034') throw conflict('Stock changed while you were saving. Reload the product and try again.')
+    throw error
   }
-
-  const normalizedProduct = normalizeProductInput({ ...productInput, variants: productInput.variants.map(variant => ({
-    ...variant, isActive: variant.isActive ?? existingProduct.variants.find(existing => existing.size === variant.size)?.isActive,
-  })) })
-  await assertMediaImagesExist([normalizedProduct.image])
-
-  const updatedProduct = await prisma.$transaction(async tx => {
-    await tx.productVariant.deleteMany({ where: { productId } })
-    return tx.product.update({ where: { id: productId }, data: buildProductMutationData(normalizedProduct), include: { variants: true } })
-  })
-
-  return mapProductWithDisplayPrice(updatedProduct)
 }
 
 export async function decrementProductInventory({

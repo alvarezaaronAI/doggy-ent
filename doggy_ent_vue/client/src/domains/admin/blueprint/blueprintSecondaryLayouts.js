@@ -136,6 +136,11 @@ export const secondaryLayouts = {
       'Edits the product description, options, pricing, inventory and visibility.', 'overlay'),
     mapped('Product filters & library', 'admin-catalogue', 'products'),
   ],
+  'admin-batch-planner': [
+    mapped('Meat receipts', 'admin-batch-planner', 'receipts'),
+    mapped('Yield and actual batch', 'admin-batch-planner', 'form'),
+    mapped('Posted batches and current stock', 'admin-batch-planner', 'history'),
+  ],
   'admin-website': [
     source('Draft controls & section picker', 'domains/admin/views/AdminWebsiteView.vue',
       'Shows draft status and actions, then selects a page and section to edit.'),

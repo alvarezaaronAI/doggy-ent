@@ -75,6 +75,17 @@ test('customer session controls use the existing staff gateway family', () => {
   assert.equal(plan.headers.get('cookie'), 'doggy-admin.session_token=fixture-admin')
 })
 
+test('Batch Planner forwards only its staff workspace and the two posting commands', () => {
+  const path = '/api/admin/batch-planner'
+  for (const method of ['GET', 'HEAD']) assert.ok(isAllowedApiRequest(path, method))
+  for (const resource of ['receipts', 'batches']) {
+    assert.ok(isAllowedApiRequest(path + '/' + resource, 'POST'))
+    for (const method of ['GET', 'PATCH', 'PUT', 'DELETE']) assert.equal(isAllowedApiRequest(path + '/' + resource, method), false)
+  }
+  assert.equal(isAllowedApiRequest(path + '/batches/fixture', 'POST'), false)
+  assert.equal(isAllowedApiRequest(path, 'POST'), false)
+})
+
 test('routing helper overrides upstream headers, preserves streaming body ownership and disables cache', async () => {
   Object.assign(process.env, env)
   const request = new Request('https://admin.example.test/api/auth/login', { method: 'POST', body: '{"fixture":true}', headers: { 'content-type': 'application/json' } })

@@ -55,6 +55,7 @@
       "fix/blueprint-preview-palette": false,
       "release/admin-blueprint-palette": false,
       "docs/blueprint-palette-release": false,
+      "feat/admin-batch-planner": false,
       "dev-main": false
     }
   },
