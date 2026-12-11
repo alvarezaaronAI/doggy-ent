@@ -31,10 +31,23 @@ is allocated across packed bags by count. Retained unpacked output has a
 recorded weight and cost but is not sellable and cannot yet be reused as an
 input. Discarded weight equals finished minus packed minus retained.
 
-The planner uses measured yield from the latest posted batch of the selected
-meat as a starting point only. Its planning cost conservatively assigns
-the full estimate to whole bags. Catalog sales value assumes those bags
-sell at the current list price, not net sales or business profit.
+`BatchYieldWeighIn` tracks a batch without posting inventory. Staff record the
+net raw weight, meat type, and an optional lot or batch reference before work
+starts. They find the saved row later and record the net finished weight before
+packing. Zero is a valid finished measurement. Start and finish record their
+own timestamp and staff ID. An unconfirmed start can be retried in the same
+browser tab after reloading. A completed record cannot be overwritten in v1.
+
+For each meat, the planner computes two separate rates, each from its five most
+recent records: completed weigh-ins (finished divided by raw) and posted batches
+(packed plus retained divided by raw). The ratio is calculated from summed
+weights, not an average of batch percentages. Unfinished weigh-ins do not count.
+The planner defaults to usable yield when it exists and otherwise to the
+before-packing rate. Staff can choose either measured rate or enter their own.
+Planning uses the exact measured ratio rather than the rounded display value.
+Before-packing estimates show how many bags the batch could make before packing
+loss and do not project a margin. Catalog sales value is not net sales or
+business profit.
 
 ## Release Boundaries
 
@@ -44,5 +57,6 @@ accounting/valuation policy, or a replacement for the existing availability
 counter. Products preserves batch-linked SKU IDs and rejects stale absolute
 stock edits. Manual inventory edits are not posted production records. Read limits:
 first 100 open receipts, first 200 eligible SKUs, and
-the latest 25 receipts and batches. The route requires the existing staff
-gateway and active staff session; costs never enter storefront responses.
+the latest 25 receipts and batches. The weigh-in screen lists up to 100 unfinished
+records and the latest 25 completed records. The route requires the existing
+staff gateway and active staff session; costs never enter storefront responses.

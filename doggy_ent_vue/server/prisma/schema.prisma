@@ -98,6 +98,21 @@ enum RawMeatKind {
   LAMB
 }
 
+model BatchYieldWeighIn {
+  id           String      @id @db.Uuid
+  meat         RawMeatKind
+  reference    String      @db.VarChar(80)
+  rawMg        Int
+  finishedMg   Int?
+  openedById   String
+  closedById   String?
+  createdAt    DateTime    @default(now())
+  measuredAt   DateTime?
+
+  @@index([meat, measuredAt, id])
+  @@index([measuredAt, createdAt, id])
+}
+
 model RawMeatReceipt {
   id              String                 @id @db.Uuid
   requestHash     String                 @db.Char(64)

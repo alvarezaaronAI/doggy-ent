@@ -138,6 +138,7 @@ export const secondaryLayouts = {
   ],
   'admin-batch-planner': [
     mapped('Meat receipts', 'admin-batch-planner', 'receipts'),
+    mapped('Before and after weigh-ins', 'admin-batch-planner', 'weigh-ins'),
     mapped('Yield and actual batch', 'admin-batch-planner', 'form'),
     mapped('Posted batches and current stock', 'admin-batch-planner', 'history'),
   ],

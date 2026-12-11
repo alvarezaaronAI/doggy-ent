@@ -11,6 +11,22 @@ function requestId(body) {
   return body.requestId
 }
 
+export function readWeighInStart(body) {
+  const key = requestId(body)
+  const { meat, rawMg } = body
+  const reference = typeof body.reference === 'string' ? body.reference.trim() : ''
+  if (!MEATS.includes(meat) || !integer(rawMg, 1, MAX_WEIGHT_MG) || reference.length > 80) {
+    throw batchError('Choose a meat type and enter a positive raw net weight.')
+  }
+  return { key, meat, rawMg, reference }
+}
+
+export function readWeighInFinish(id, body) {
+  if (typeof id !== 'string' || !uuid(id)) throw batchError('Weigh-in not found.', 404)
+  if (!integer(body?.finishedMg, 0, MAX_WEIGHT_MG)) throw batchError('Enter the finished net weight, or 0 if there was no output.')
+  return body.finishedMg
+}
+
 export function readReceipt(body) {
   const key = requestId(body)
   const { meat, receivedOn, receivedMg, purchaseCents } = body

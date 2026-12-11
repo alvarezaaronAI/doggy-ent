@@ -1,15 +1,17 @@
 <script setup>
-import { ClipboardList, History, PackagePlus, RefreshCw } from '@lucide/vue'
+import { ClipboardList, History, PackagePlus, RefreshCw, Scale } from '@lucide/vue'
 import { onMounted, reactive } from 'vue'
 import AdminPageHeader from '../components/AdminPageHeader.vue'
 import AdminBatchForm from '../components/production/AdminBatchForm.vue'
 import AdminBatchHistory from '../components/production/AdminBatchHistory.vue'
+import AdminBatchWeighIns from '../components/production/AdminBatchWeighIns.vue'
 import AdminMeatReceipts from '../components/production/AdminMeatReceipts.vue'
 import { useAdminBatchPlanner } from '../composables/useAdminBatchPlanner.js'
 
 const workspace = reactive(useAdminBatchPlanner())
 const views = [
   { id: 'receipts', title: 'Meat receipts', icon: PackagePlus },
+  { id: 'weigh-ins', title: 'Weigh-ins', icon: Scale },
   { id: 'planner', title: 'Batch planner', icon: ClipboardList },
   { id: 'history', title: 'Posted batches', icon: History },
 ]
@@ -42,6 +44,7 @@ onMounted(workspace.refresh)
 
     <template v-if="workspace.data">
       <AdminMeatReceipts v-if="workspace.tab === 'receipts'" :workspace="workspace" />
+      <AdminBatchWeighIns v-else-if="workspace.tab === 'weigh-ins'" :workspace="workspace" />
       <AdminBatchForm v-else-if="workspace.tab === 'planner'" :workspace="workspace" />
       <AdminBatchHistory v-else :workspace="workspace" />
     </template>

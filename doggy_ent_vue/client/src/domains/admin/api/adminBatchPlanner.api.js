@@ -18,3 +18,5 @@ const post = (path, body) => request(path, {
 export const loadBatchWorkspace = () => request('')
 export const receiveMeat = body => post('/receipts', body)
 export const postBatch = body => post('/batches', body)
+export const startWeighIn = body => post('/weigh-ins', body)
+export const finishWeighIn = (id, body) => post('/weigh-ins/' + encodeURIComponent(id) + '/finish', body)

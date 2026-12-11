@@ -9,7 +9,8 @@
     "form": {"name":"Yield and actual batch","kind":"vue","file":"client/src/domains/admin/components/production/AdminBatchForm.vue","description":"Estimate bag count or raw weight needed without writing. Submit measured weights and SKU quantities only after reviewing the actual batch.","desktop":[0,1],"compact":[0,1],"related":["client/src/domains/admin/composables/useAdminBatchPlanner.js"]},
     "service": {"name":"Protected batch posting","kind":"server","file":"server/src/domains/production/services/batchPlanner.service.js","description":"The staff route validates receipt balances and SKUs, allocates real costs, and checks the request ID before writing.","desktop":[1,0],"compact":[1,1],"related":["server/src/domains/production/routes/batchPlanner.routes.js"]},
     "db": {"name":"Raw lots and finished inventory","kind":"database","file":"server/src/domains/production/repositories/batchPlanner.repository.js","description":"Consume the receipt weights, add actual bags to existing stock and store the cost snapshots in one transaction. Failed posts change neither side.","desktop":[2,0],"compact":[1,2],"related":["server/prisma/schema.prisma"]},
-    "history": {"name":"Posted batches and current stock","kind":"vue","file":"client/src/domains/admin/components/production/AdminBatchHistory.vue","description":"Compare posted costs and output with current stock. Catalog sales value is not actual sales or profit.","desktop":[2,1],"compact":[0,3],"related":[]}
+    "history": {"name":"Posted batches and current stock","kind":"vue","file":"client/src/domains/admin/components/production/AdminBatchHistory.vue","description":"Compare posted costs and output with current stock. Catalog sales value is not actual sales or profit.","desktop":[2,1],"compact":[0,3],"related":[]},
+    "weigh-ins": {"name":"Before and after weigh-ins","kind":"vue","file":"client/src/domains/admin/components/production/AdminBatchWeighIns.vue","description":"Save raw net weight first and finish the record after production. These measurements update estimated yield, not inventory.","desktop":[0,2],"compact":[0,2],"related":[]}
   },
   "edges": {
     "receive":{"from":"receipts","to":"service","kind":"flow","bend":null},
@@ -17,9 +18,14 @@
     "save":{"from":"service","to":"db","kind":"storage","bend":null},
     "saved":{"from":"db","to":"service","kind":"return","bend":"parallel"},
     "show":{"from":"service","to":"history","kind":"return","bend":null},
-    "review":{"from":"service","to":"form","kind":"return","bend":"parallel"}
+    "review":{"from":"service","to":"form","kind":"return","bend":"parallel"},
+    "measure":{"from":"weigh-ins","to":"service","kind":"flow","bend":null}
   },
   "scenarios": [
+    {"id":"learn-measured-yield","group":"Batch planning","title":"Use before and after weights to improve the estimate","outcome":"Only completed weigh-ins contribute to the historical estimate. Recording the weights does not move stock.","steps":[
+      {"text":"Save the raw net weight before starting the batch.","edges":["measure","save","saved"]},
+      {"text":"Save the finished weight. Yield planner reads recent completed measurements for the same meat.","edges":["measure","save","saved","review"]}
+    ]},
     {"id":"receive-and-post","group":"Batch planning","title":"Receive meat and post actual bags","outcome":"The posted batch records the raw lots and adds only the counted SKU quantities.","steps":[
       {"text":"Record a supplier package in Meat receipts.","edges":["receive","save","saved"]},
       {"text":"Compare planned yield with measured output. Review and post the actual bags.","edges":["post","save","saved","show"]}

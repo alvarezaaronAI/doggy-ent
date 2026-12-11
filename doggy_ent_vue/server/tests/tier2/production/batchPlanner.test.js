@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { calculateBatchPlan, centsFromDollars, receiptUseCost, splitBatchCents, weightInMg } from '../../../../shared/operations/batchEconomics.js'
+import { calculateBatchPlan, centsFromDollars, receiptUseCost, splitBatchCents, summarizeMeasuredYield, weightInMg } from '../../../../shared/operations/batchEconomics.js'
 import { readBatch, readReceipt } from '../../../src/domains/production/validators/batchPlanner.validator.js'
 
 describe('batch costing and request validation', () => {
@@ -18,6 +18,21 @@ describe('batch costing and request validation', () => {
     expect([300, 200, 100].map(remainingMg => receiptUseCost({ ...receipt, remainingMg }, 100))).toEqual([33, 34, 33])
     expect(splitBatchCents(100, [1, 1, 1, 0])).toEqual([34, 33, 33, 0])
     expect([weightInMg('Infinity', 'g'), weightInMg(1, 'kg'), centsFromDollars('1.001')]).toEqual([null, null, null])
+  })
+  it('learns a weighted yield without using unfinished or impossible records', () => {
+    const estimate = summarizeMeasuredYield([
+      { rawMg: 10000, finishedMg: 5000 }, { rawMg: 30000, finishedMg: 9000 },
+      { rawMg: 90000, finishedMg: null }, { rawMg: 10000, finishedMg: 20000 },
+    ])
+    expect(estimate).toEqual({ samples: 2, rawMg: 40000, finishedMg: 14000, percent: 35 })
+    expect(summarizeMeasuredYield([{ rawMg: 10000, finishedMg: 0 }])).toMatchObject({ samples: 1, percent: 0 })
+    expect(summarizeMeasuredYield([{ rawMg: 10000, finishedMg: null }])).toBeNull()
+  })
+  it('uses the exact measured ratio at a whole-bag boundary rather than the display percentage', () => {
+    const measurement = summarizeMeasuredYield([{ rawMg: 3000000, finishedMg: 1000000 }])
+    expect(measurement.percent).toBe(33.33)
+    expect(calculateBatchPlan({ inputMg: 3000000, yieldPercent: measurement.percent, fillMg: 1000000, targetBags: 1, measurement }))
+      .toEqual({ finishedMg: 1000000, bags: 1, leftoverMg: 0, requiredMg: 3000000 })
   })
   it('rejects duplicates, invalid dates, unconfirmed posts and unbalanced weights', () => {
     const requestId = randomUUID(), receiptId = randomUUID()

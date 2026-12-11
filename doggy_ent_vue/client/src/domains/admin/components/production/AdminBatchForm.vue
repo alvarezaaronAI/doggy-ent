@@ -1,6 +1,6 @@
 <script setup>
 import { ClipboardCheck, Plus, Trash2 } from '@lucide/vue'
-import { dollarsFromCents as money, meatLabel, ounces, pounds } from '../../composables/useAdminBatchPlanner.js'
+import { dollarsFromCents as money, MEAT_OPTIONS, meatLabel, ounces, pounds } from '../../composables/useAdminBatchPlanner.js'
 defineProps({ workspace: { type: Object, required: true } })
 </script>
 
@@ -42,8 +42,13 @@ defineProps({ workspace: { type: Object, required: true } })
         <section class="min-w-0 space-y-3" aria-labelledby="batch-plan-title">
           <h2 id="batch-plan-title" class="admin-section-title">Yield planner</h2>
           <div class="grid gap-3 sm:grid-cols-2">
+            <label v-if="!workspace.activeMeat" class="admin-field">Estimate for
+              <select v-model="workspace.batch.planMeat">
+                <option v-for="type in MEAT_OPTIONS" :key="type" :value="type">{{ meatLabel(type) }}</option>
+              </select>
+            </label>
             <label class="admin-field">Expected yield (%)
-              <input v-model="workspace.batch.yield" type="number" min="0.01" max="100" step="any" />
+              <input v-model="workspace.batch.yield" type="number" min="0" max="100" step="any" @input="workspace.yieldBasis = null" />
             </label>
             <label class="admin-field">Weight per bag
               <input v-model="workspace.batch.fill" type="number" min="0.0001" step="any" />
@@ -55,20 +60,33 @@ defineProps({ workspace: { type: Object, required: true } })
               <input v-model="workspace.batch.target" type="number" min="1" max="10000" step="1" />
             </label>
           </div>
-          <p v-if="workspace.measured" class="admin-muted">Last measured usable yield: {{ workspace.measured }}%</p>
+          <dl v-if="workspace.yieldProfile?.usable || workspace.yieldProfile?.beforePacking" class="grid gap-2">
+            <template v-for="[basis, name] in [['usable', 'Usable yield'], ['beforePacking', 'Yield before packing']]" :key="basis">
+              <div v-if="workspace.yieldProfile[basis]" class="flex flex-wrap items-center justify-between gap-2">
+                <dt class="admin-muted">{{ name }}</dt>
+                <dd class="flex flex-wrap items-center gap-2">
+                  <strong>{{ workspace.yieldProfile[basis].percent }}%</strong>
+                  <span class="admin-muted">({{ workspace.yieldProfile[basis].samples }} {{ workspace.yieldProfile[basis].samples === 1 ? 'batch' : 'batches' }})</span>
+                  <span v-if="workspace.yieldBasis === basis" class="admin-muted">In use</span>
+                  <button v-else class="admin-button" type="button" :aria-label="'Use ' + name.toLowerCase()" @click="workspace.useMeasuredYield(basis)">Use rate</button>
+                </dd>
+              </div>
+            </template>
+          </dl>
+          <p v-else class="admin-muted">No completed weigh-ins for this meat yet.</p>
           <dl class="grid gap-2 border-y border-[#d6e2d9] py-3">
-            <div v-if="workspace.requiredMg" class="flex flex-wrap justify-between gap-2"><dt>Raw meat for target</dt><dd class="font-semibold">{{ pounds(workspace.requiredMg) }} / {{ ounces(workspace.requiredMg) }}</dd></div>
+            <div v-if="workspace.requiredMg" class="flex flex-wrap justify-between gap-2"><dt>{{ workspace.yieldBasis === 'beforePacking' ? 'Raw meat for target (before packing loss)' : 'Raw meat for target' }}</dt><dd class="font-semibold">{{ pounds(workspace.requiredMg) }} / {{ ounces(workspace.requiredMg) }}</dd></div>
             <template v-if="workspace.plan">
               <div class="flex flex-wrap justify-between gap-2"><dt>Expected finished weight</dt><dd>{{ ounces(workspace.plan.finishedMg) }}</dd></div>
-              <div class="flex flex-wrap justify-between gap-2"><dt>Whole bags / leftover</dt><dd class="font-semibold">{{ workspace.plan.bags }} bags / {{ ounces(workspace.plan.leftoverMg) }}</dd></div>
+              <div class="flex flex-wrap justify-between gap-2"><dt>{{ workspace.yieldBasis === 'beforePacking' ? 'Estimated max. bags before packing loss' : 'Whole bags / leftover' }}</dt><dd class="font-semibold">{{ workspace.plan.bags }} bags / {{ ounces(workspace.plan.leftoverMg) }}</dd></div>
               <div class="flex flex-wrap justify-between gap-2"><dt>Estimated batch cost <span v-if="!workspace.completeCosts" class="admin-muted">(partial)</span></dt><dd>{{ money(workspace.plan.prospectiveCostCents) }}</dd></div>
-              <div v-if="workspace.plan.bags" class="flex flex-wrap justify-between gap-2"><dt>Cost per full bag <span class="admin-muted">(no leftover credit)</span></dt><dd>{{ money(workspace.plan.prospectiveCostCents / workspace.plan.bags) }}</dd></div>
+              <div v-if="workspace.plan.bags && workspace.yieldBasis !== 'beforePacking'" class="flex flex-wrap justify-between gap-2"><dt>Cost per full bag <span class="admin-muted">(no leftover credit)</span></dt><dd>{{ money(workspace.plan.prospectiveCostCents / workspace.plan.bags) }}</dd></div>
               <template v-if="workspace.plan.catalogSalesCents !== null">
-                <div class="flex flex-wrap justify-between gap-2"><dt>Catalog sales if all bags sell</dt><dd>{{ money(workspace.plan.catalogSalesCents) }}</dd></div>
-                <div v-if="workspace.completeCosts" class="flex flex-wrap justify-between gap-2"><dt>After batch cost, before selling expenses</dt><dd :class="{ 'font-semibold text-red-700': workspace.plan.catalogSalesCents < workspace.plan.prospectiveCostCents }">{{ money(workspace.plan.catalogSalesCents - workspace.plan.prospectiveCostCents) }}</dd></div>
+                <div class="flex flex-wrap justify-between gap-2"><dt>{{ workspace.yieldBasis === 'beforePacking' ? 'Catalog sales ceiling' : 'Catalog sales if all estimated bags sell' }}</dt><dd>{{ money(workspace.plan.catalogSalesCents) }}</dd></div>
+                <div v-if="workspace.completeCosts && workspace.yieldBasis !== 'beforePacking'" class="flex flex-wrap justify-between gap-2"><dt>After batch cost, before selling expenses</dt><dd :class="{ 'font-semibold text-red-700': workspace.plan.catalogSalesCents < workspace.plan.prospectiveCostCents }">{{ money(workspace.plan.catalogSalesCents - workspace.plan.prospectiveCostCents) }}</dd></div>
               </template>
             </template>
-            <div v-else-if="!workspace.requiredMg" class="admin-muted">No yield estimate yet.</div>
+            <div v-else-if="!workspace.requiredMg" class="admin-muted">{{ workspace.batch.yield !== '' && Number(workspace.batch.yield) === 0 ? '0% yield: no bags projected.' : 'No yield estimate yet.' }}</div>
           </dl>
         </section>
       </div>

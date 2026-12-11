@@ -24,20 +24,34 @@ const variantFields = {
   id: true, sku: true, size: true, price: true, inventory: true, productId: true,
   product: { select: { name: true, protein: true } },
 }
+export const weighInFields = {
+  id: true, meat: true, reference: true, rawMg: true, finishedMg: true, createdAt: true, measuredAt: true,
+}
 
 export function createBatchPlannerStore(db = prisma) {
   return {
-    workspace: () => db.$transaction([
-      db.rawMeatReceipt.findMany({ where: { remainingMg: { gt: 0 } }, orderBy: [{ receivedOn: 'asc' }, { id: 'asc' }], take: 101, select: receiptFields }),
-      db.productionBatch.findMany({ orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], take: 25, select: batchFields }),
-      db.productVariant.findMany({ where: stockedVariant, orderBy: { sku: 'asc' }, take: 201, select: variantFields }),
-      db.rawMeatReceipt.findMany({ orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], take: 25, select: receiptFields }),
-      ...MEATS.map(meat => db.productionBatch.findFirst({ where: { meat }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-        select: { meat: true, inputMg: true, packedMg: true, retainedMg: true } })),
-    ], { isolationLevel: 'RepeatableRead' }),
+    async workspace() {
+      const [receipts, batches, variants, recentReceipts, pending, finished, ...samples] = await db.$transaction([
+        db.rawMeatReceipt.findMany({ where: { remainingMg: { gt: 0 } }, orderBy: [{ receivedOn: 'asc' }, { id: 'asc' }], take: 101, select: receiptFields }),
+        db.productionBatch.findMany({ orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], take: 25, select: batchFields }),
+        db.productVariant.findMany({ where: stockedVariant, orderBy: { sku: 'asc' }, take: 201, select: variantFields }),
+        db.rawMeatReceipt.findMany({ orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], take: 25, select: receiptFields }),
+        db.batchYieldWeighIn.findMany({ where: { measuredAt: null }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: 101, select: weighInFields }),
+        db.batchYieldWeighIn.findMany({ where: { measuredAt: { not: null } }, orderBy: [{ measuredAt: 'desc' }, { id: 'asc' }], take: 25, select: weighInFields }),
+        ...MEATS.map(meat => db.productionBatch.findMany({ where: { meat }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          take: 5, select: { inputMg: true, packedMg: true, retainedMg: true } })),
+        ...MEATS.map(meat => db.batchYieldWeighIn.findMany({ where: { meat, measuredAt: { not: null } }, orderBy: [{ measuredAt: 'desc' }, { id: 'asc' }],
+          take: 5, select: { rawMg: true, finishedMg: true } })),
+      ], { isolationLevel: 'RepeatableRead' })
+      return { receipts, batches, variants, recentReceipts, pending, finished,
+        samples: MEATS.map((meat, index) => ({ meat, posted: samples[index], trials: samples[index + MEATS.length] })) }
+    },
     transaction: work => db.$transaction(tx => work({
       priorReceipt: id => tx.rawMeatReceipt.findUnique({ where: { id } }),
       addReceipt: data => tx.rawMeatReceipt.create({ data, select: receiptFields }),
+      priorWeighIn: id => tx.batchYieldWeighIn.findUnique({ where: { id }, select: { ...weighInFields, openedById: true } }),
+      addWeighIn: data => tx.batchYieldWeighIn.create({ data, select: weighInFields }),
+      closeWeighIn: (id, data) => tx.batchYieldWeighIn.update({ where: { id, measuredAt: null }, data, select: weighInFields }),
       priorBatch: id => tx.productionBatch.findUnique({ where: { id }, select: { ...batchFields, requestHash: true, postedById: true } }),
       receipts: ids => tx.rawMeatReceipt.findMany({ where: { id: { in: ids } }, select: receiptFields }),
       variants: ids => tx.productVariant.findMany({ where: { ...stockedVariant, id: { in: ids } }, select: variantFields }),
