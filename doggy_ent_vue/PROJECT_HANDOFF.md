@@ -1,5 +1,11 @@
 # Doggy Ent Project Handoff
 
+## Blueprint Wireframe Styling
+
+Coverage page layouts keep the original dark dotted grid. Cards show names
+and descriptions without images or source filenames. See the
+[wireframe checkpoint](docs/work-checkpoints/2026-12-10-blueprint-wireframe.md).
+
 ## Blueprint Storefront Previews
 
 See the [storefront previews checkpoint](docs/work-checkpoints/2026-12-10-blueprint-storefront-previews.md)
