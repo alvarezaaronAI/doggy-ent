@@ -75,15 +75,19 @@ test('customer session controls use the existing staff gateway family', () => {
   assert.equal(plan.headers.get('cookie'), 'doggy-admin.session_token=fixture-admin')
 })
 
-test('Batch Planner forwards only its staff workspace and the two posting commands', () => {
+test('Batch Planner forwards only its staff workspace and explicit posting commands', () => {
   const path = '/api/admin/batch-planner'
   for (const method of ['GET', 'HEAD']) assert.ok(isAllowedApiRequest(path, method))
-  for (const resource of ['receipts', 'batches']) {
+  for (const resource of ['receipts', 'batches', 'weigh-ins']) {
     assert.ok(isAllowedApiRequest(path + '/' + resource, 'POST'))
     for (const method of ['GET', 'PATCH', 'PUT', 'DELETE']) assert.equal(isAllowedApiRequest(path + '/' + resource, method), false)
   }
   assert.equal(isAllowedApiRequest(path + '/batches/fixture', 'POST'), false)
   assert.equal(isAllowedApiRequest(path, 'POST'), false)
+  const finish = path + '/weigh-ins/31c4fdb0-1234-4818-b8a8-b5a27fb18146/finish'
+  assert.equal(isAllowedApiRequest(finish, 'POST'), true)
+  assert.equal(isAllowedApiRequest(finish, 'GET'), false)
+  assert.equal(isAllowedApiRequest(path + '/weigh-ins/not-a-uuid/finish', 'POST'), false)
 })
 
 test('routing helper overrides upstream headers, preserves streaming body ownership and disables cache', async () => {

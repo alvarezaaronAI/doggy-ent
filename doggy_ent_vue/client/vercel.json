@@ -56,6 +56,7 @@
       "release/admin-blueprint-palette": false,
       "docs/blueprint-palette-release": false,
       "feat/admin-batch-planner": false,
+      "feat/batch-yield-weigh-ins": false,
       "dev-main": false
     }
   },

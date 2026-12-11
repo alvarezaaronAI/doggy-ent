@@ -20,7 +20,8 @@ export function isAllowedApiRequest(path, method) {
   const read = method === 'GET' || method === 'HEAD'
   if (parts[1] === 'admin' && parts[2] === 'batch-planner') {
     return read && path === '/api/admin/batch-planner'
-      || method === 'POST' && ['/api/admin/batch-planner/receipts', '/api/admin/batch-planner/batches'].includes(path)
+      || method === 'POST' && (['/api/admin/batch-planner/receipts', '/api/admin/batch-planner/batches', '/api/admin/batch-planner/weigh-ins'].includes(path)
+        || /^\/api\/admin\/batch-planner\/weigh-ins\/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\/finish$/.test(path))
   }
   if (parts[1] === 'admin' && parts[2] === 'payments') {
     return read && ['/api/admin/payments/environment', '/api/admin/payments/tax', '/api/admin/payments/recovery'].includes(path)

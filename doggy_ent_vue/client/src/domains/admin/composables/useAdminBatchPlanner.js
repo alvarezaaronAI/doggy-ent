@@ -1,6 +1,6 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { calculateBatchPlan, centsFromDollars, receiptUseCost, WEIGHT_UNITS, weightInMg } from '../../../../../shared/operations/batchEconomics.js'
-import { loadBatchWorkspace, postBatch, receiveMeat } from '../api/adminBatchPlanner.api.js'
+import { finishWeighIn, loadBatchWorkspace, postBatch, receiveMeat, startWeighIn } from '../api/adminBatchPlanner.api.js'
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 })
@@ -15,28 +15,57 @@ function today() {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
 }
 const newReceipt = () => ({ meat: 'CHICKEN', supplier: '', lot: '', receivedOn: today(), weight: '', unit: 'lb', paid: '' })
-const batchSettings = () => ({ fill: '', fillUnit: 'oz', target: '', yield: '', finished: '', finishedUnit: 'oz',
+const batchSettings = () => ({ planMeat: 'CHICKEN', fill: '', fillUnit: 'oz', target: '', yield: '', finished: '', finishedUnit: 'oz',
   retained: '', packaging: '', labor: '', other: '', confirm: false })
 let rowKey = 0
 const inputRow = () => ({ key: ++rowKey, receiptId: '', amount: '', unit: 'lb' })
 const outputRow = () => ({ key: ++rowKey, variantId: '', bags: '', weight: '', unit: 'oz' })
-const canEditAfter = new Set([400, 409, 422])
+const canEditAfter = new Set([400, 404, 409, 422])
+const weighRetryKey = 'shop.admin.pending-weigh-in'
+
+function readWeighRetry() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(weighRetryKey) || 'null')
+    if (saved?.kind === 'weigh-start' && typeof saved.body?.requestId === 'string') return saved
+  } catch { /* Storage may be unavailable in this browser. */ }
+  return null
+}
+
+function saveWeighRetry(operation) {
+  try {
+    if (operation) sessionStorage.setItem(weighRetryKey, JSON.stringify(operation))
+    else sessionStorage.removeItem(weighRetryKey)
+  } catch { /* The same open view still retains the request in memory. */ }
+}
 
 export function useAdminBatchPlanner() {
-  const tab = ref('receipts'), loading = ref(false), saving = ref(false)
+  const pending = ref(readWeighRetry())
+  const tab = ref(pending.value ? 'weigh-ins' : 'receipts'), loading = ref(false), saving = ref(false)
   const loadError = ref(''), actionError = ref(''), message = ref('')
-  const pending = ref(null)
   const data = ref(null)
   const receipt = reactive(newReceipt())
   const batch = reactive(batchSettings())
+  const weighIn = reactive({ meat: 'CHICKEN', reference: '', weight: '', unit: 'lb' })
+  const finish = reactive({ id: null, weight: '', unit: 'oz' })
   const inputs = ref([inputRow()]), outputs = ref([outputRow()])
   const receipts = computed(() => data.value?.receipts || [])
   const variants = computed(() => data.value?.variants || [])
   const activeMeat = computed(() => receipts.value.find(row => row.id === inputs.value[0].receiptId)?.meat)
   const productId = computed(() => variants.value.find(row => row.id === outputs.value[0].variantId)?.productId)
-  const measured = computed(() => {
-    const match = data.value?.lastByMeat.find(row => row.meat === activeMeat.value)
-    return match ? Math.min(100, Math.round((match.packedMg + match.retainedMg) / match.inputMg * 10000) / 100) : null
+  const planningMeat = computed(() => activeMeat.value || batch.planMeat)
+  const yieldProfile = computed(() => data.value?.yieldByMeat.find(row => row.meat === planningMeat.value))
+  const yieldBasis = ref(null)
+  const recommendedBasis = computed(() => yieldProfile.value?.usable ? 'usable' : 'beforePacking')
+  function useMeasuredYield(basis = recommendedBasis.value) {
+    const measurement = yieldProfile.value?.[basis]
+    batch.yield = measurement?.percent ?? ''
+    yieldBasis.value = measurement ? basis : null
+  }
+  watch(planningMeat, () => useMeasuredYield())
+  watch(yieldProfile, () => {
+    if (yieldBasis.value || batch.yield === '') {
+      useMeasuredYield(yieldProfile.value?.[yieldBasis.value] ? yieldBasis.value : recommendedBasis.value)
+    }
   })
   watch(() => [batch.finished, batch.finishedUnit, batch.retained, batch.packaging, batch.labor, batch.other,
     JSON.stringify(inputs.value), JSON.stringify(outputs.value)], () => { batch.confirm = false })
@@ -54,7 +83,7 @@ export function useAdminBatchPlanner() {
   function pickInput(index) {
     if (index === 0) {
       inputs.value.splice(1)
-      batch.yield = measured.value ?? ''
+      if (activeMeat.value) batch.planMeat = activeMeat.value
     }
   }
 
@@ -77,8 +106,11 @@ export function useAdminBatchPlanner() {
   )))
   const completeCosts = computed(() => ['packaging', 'labor', 'other'].every(key => batch[key] !== '')
     && !Object.values(costs.value).includes(null))
-  const estimate = computed(() => calculateBatchPlan({ inputMg: inputMg.value, yieldPercent: Number(batch.yield),
-    fillMg: weightInMg(batch.fill, batch.fillUnit), targetBags: Number(batch.target) }))
+  const estimate = computed(() => calculateBatchPlan({
+    inputMg: inputMg.value, yieldPercent: batch.yield === '' ? NaN : Number(batch.yield),
+    measurement: yieldProfile.value?.[yieldBasis.value],
+    fillMg: weightInMg(batch.fill, batch.fillUnit), targetBags: Number(batch.target),
+  }))
   const requiredMg = computed(() => estimate.value?.requiredMg)
   const plan = computed(() => {
     if (!estimate.value || !inputValid.value || Object.values(costs.value).includes(null)) return null
@@ -107,7 +139,8 @@ export function useAdminBatchPlanner() {
     try {
       const workspace = await loadBatchWorkspace()
       if (!Array.isArray(workspace.receipts) || !Array.isArray(workspace.variants)
-        || !Array.isArray(workspace.batches) || !Array.isArray(workspace.recentReceipts) || !Array.isArray(workspace.lastByMeat)) {
+        || !Array.isArray(workspace.batches) || !Array.isArray(workspace.recentReceipts) || !Array.isArray(workspace.yieldByMeat)
+        || !Array.isArray(workspace.openWeighIns) || !Array.isArray(workspace.finishedWeighIns)) {
         throw new Error('Unable to read the saved batch workspace.')
       }
       data.value = workspace
@@ -127,25 +160,39 @@ export function useAdminBatchPlanner() {
     message.value = ''
     saving.value = true
     pending.value = operation
+    if (operation.kind === 'weigh-start') saveWeighRetry(operation)
     try {
       if (operation.kind === 'receipt') {
         const result = await receiveMeat(operation.body)
         Object.assign(receipt, newReceipt())
         message.value = result.replayed ? 'Receipt was already saved. Nothing was added twice.' : 'Meat receipt saved.'
+      } else if (operation.kind === 'weigh-start') {
+        await startWeighIn(operation.body)
+        Object.assign(weighIn, { weight: '', reference: '' })
+        message.value = 'Raw weight saved. Record the finished weight when the batch is done.'
+      } else if (operation.kind === 'weigh-finish') {
+        await finishWeighIn(operation.id, operation.body)
+        Object.assign(finish, { id: null, weight: '', unit: 'oz' })
+        message.value = 'Finished weight saved. The completed measurement is now available for planning.'
       } else {
         const result = await postBatch(operation.body)
         Object.assign(batch, batchSettings())
+        yieldBasis.value = null
         inputs.value = [inputRow()]
         outputs.value = [outputRow()]
         tab.value = 'history'
         message.value = result.replayed ? 'Batch was already posted. Stock was not added twice.' : 'Batch posted. Raw and finished stock updated.'
       }
       pending.value = null
+      if (operation.kind === 'weigh-start') saveWeighRetry(null)
       await refresh()
     } catch (error) {
       actionError.value = canEditAfter.has(error.status)
         ? error.message : 'Posting could not be confirmed. Retry this same submission to avoid a duplicate.'
-      if (canEditAfter.has(error.status)) pending.value = null
+      if (canEditAfter.has(error.status)) {
+        pending.value = null
+        if (operation.kind === 'weigh-start') saveWeighRetry(null)
+      }
     } finally { saving.value = false }
   }
 
@@ -167,10 +214,38 @@ export function useAdminBatchPlanner() {
       ...costs.value, inputs: inputSelection.value.map(({ receiptId, usedMg }) => ({ receiptId, usedMg })), outputs: packed } })
   }
 
+  function submitWeighIn() {
+    if (pending.value) return
+    const { weight, unit, ...fields } = weighIn
+    const rawMg = weightInMg(weight, unit)
+    if (!(rawMg > 0)) {
+      actionError.value = 'Enter a positive raw net weight.'
+      return
+    }
+    return send({ kind: 'weigh-start', body: { ...fields, rawMg, requestId: crypto.randomUUID() } })
+  }
+
+  function selectFinish(row) {
+    Object.assign(finish, { id: row.id, weight: '', unit: 'oz' })
+    actionError.value = ''
+  }
+
+  function submitFinish() {
+    if (pending.value || !finish.id) return
+    const finishedMg = weightInMg(finish.weight, finish.unit)
+    const open = data.value?.openWeighIns.find(row => row.id === finish.id)
+    if (finishedMg === null || !open || finishedMg > open.rawMg) {
+      actionError.value = 'Enter a finished net weight no greater than the saved raw weight.'
+      return
+    }
+    return send({ kind: 'weigh-finish', id: finish.id, body: { finishedMg } })
+  }
+
   return {
     tab, loading, saving, loadError, actionError, message, pending, data, receipt, batch, inputs, outputs,
-    receipts, variants, measured, inputValid, inputMg, plan, requiredMg, completeCosts, actual, receiptOptions, skuOptions, pickInput, pickOutput,
+    weighIn, finish, activeMeat, yieldProfile, yieldBasis, useMeasuredYield,
+    receipts, variants, inputValid, inputMg, plan, requiredMg, completeCosts, actual, receiptOptions, skuOptions, pickInput, pickOutput,
     addInput: () => inputs.value.push(inputRow()), addOutput: () => outputs.value.push(outputRow()),
-    refresh, switchTab, submitReceipt, submitBatch, retry: () => pending.value && send(pending.value),
+    refresh, switchTab, submitReceipt, submitBatch, submitWeighIn, selectFinish, submitFinish, retry: () => pending.value && send(pending.value),
   }
 }

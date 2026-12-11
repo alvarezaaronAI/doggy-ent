@@ -20,15 +20,42 @@ export function receiptUseCost(receipt, usedMg) {
   return spentAt(alreadyUsed + usedMg) - spentAt(alreadyUsed)
 }
 
-export function calculateBatchPlan({ inputMg, yieldPercent, fillMg, targetBags }) {
-  if (!(inputMg >= 0 && fillMg > 0 && yieldPercent > 0 && yieldPercent <= 100)) return null
-  const finishedMg = Math.floor(inputMg * yieldPercent / 100)
+export function calculateBatchPlan({ inputMg, yieldPercent, fillMg, targetBags, measurement }) {
+  if (!Number.isSafeInteger(inputMg) || inputMg < 0 || !Number.isSafeInteger(fillMg) || fillMg <= 0) return null
+  let finishedMg, requiredMg = null
+  if (measurement && Number.isSafeInteger(measurement.rawMg) && Number.isSafeInteger(measurement.finishedMg)
+    && measurement.rawMg > 0 && measurement.finishedMg >= 0 && measurement.finishedMg <= measurement.rawMg) {
+    // Keep the exact measured ratio through whole-bag and target-weight calculations.
+    const inWeight = BigInt(measurement.rawMg), outWeight = BigInt(measurement.finishedMg)
+    finishedMg = Number(BigInt(inputMg) * outWeight / inWeight)
+    if (outWeight > 0n && Number.isSafeInteger(targetBags) && targetBags > 0) {
+      requiredMg = Number((BigInt(targetBags) * BigInt(fillMg) * inWeight + outWeight - 1n) / outWeight)
+    }
+  } else {
+    if (!(yieldPercent >= 0 && yieldPercent <= 100)) return null
+    finishedMg = Math.floor(inputMg * yieldPercent / 100)
+    if (yieldPercent > 0 && Number.isSafeInteger(targetBags) && targetBags > 0) {
+      requiredMg = Math.ceil(targetBags * fillMg * 100 / yieldPercent)
+    }
+  }
   const bags = Math.floor(finishedMg / fillMg)
   return {
     finishedMg, bags, leftoverMg: finishedMg - bags * fillMg,
-    requiredMg: Number.isSafeInteger(targetBags) && targetBags > 0
-      ? Math.ceil(targetBags * fillMg * 100 / yieldPercent) : null,
+    requiredMg: Number.isSafeInteger(requiredMg) ? requiredMg : null,
   }
+}
+
+export function summarizeMeasuredYield(samples) {
+  const total = samples.reduce((acc, row) => {
+    if (Number.isSafeInteger(row.rawMg) && Number.isSafeInteger(row.finishedMg)
+      && row.rawMg > 0 && row.finishedMg >= 0 && row.finishedMg <= row.rawMg) {
+      acc.rawMg += row.rawMg
+      acc.finishedMg += row.finishedMg
+      acc.samples++
+    }
+    return acc
+  }, { samples: 0, rawMg: 0, finishedMg: 0 })
+  return total.samples ? { ...total, percent: Math.round(total.finishedMg * 10000 / total.rawMg) / 100 } : null
 }
 
 // Round each share down, then give leftover cents to the largest remainders.

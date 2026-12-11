@@ -4,7 +4,9 @@
 
 See the [batch planner checkpoint](docs/work-checkpoints/2026-12-11-admin-batch-planner.md)
 for the first inventory and costing workflow, verification and release gates.
-The production database has not been migrated for this feature.
+See the [weigh-in checkpoint](docs/work-checkpoints/2026-12-11-batch-yield-weigh-ins.md)
+for the two-stage measurements and meat-specific yield estimates. The
+production database has not been migrated for either change.
 
 ## Blueprint Wireframe Styling
 

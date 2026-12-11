@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto'
-import { MAX_COST_CENTS, receiptUseCost, splitBatchCents } from '../../../../../shared/operations/batchEconomics.js'
-import { createBatchPlannerStore, receiptFields } from '../repositories/batchPlanner.repository.js'
-import { batchError, MEATS, readBatch, readReceipt } from '../validators/batchPlanner.validator.js'
+import { MAX_COST_CENTS, receiptUseCost, splitBatchCents, summarizeMeasuredYield } from '../../../../../shared/operations/batchEconomics.js'
+import { createBatchPlannerStore, receiptFields, weighInFields } from '../repositories/batchPlanner.repository.js'
+import { batchError, MEATS, readBatch, readReceipt, readWeighInFinish, readWeighInStart } from '../validators/batchPlanner.validator.js'
 
 const fingerprint = data => createHash('sha256').update(JSON.stringify(data)).digest('hex')
 const conflict = () => batchError('Stock changed while you were posting. Refresh and review the quantities.', 409)
 const projectReceipt = row => Object.fromEntries(Object.keys(receiptFields).map(key => [key, row[key]]))
+const projectWeighIn = row => Object.fromEntries(Object.keys(weighInFields).map(key => [key, row[key]]))
 
 function checkReplay(row, hash, actorId) {
   if (row.requestHash !== hash || row.postedById !== actorId) throw batchError('This posting reference was already used. Refresh before starting another entry.', 409)
@@ -24,9 +25,43 @@ export function createBatchPlanner(store = createBatchPlannerStore()) {
 
   return {
     async getWorkspace() {
-      const [receipts, batches, variants, recentReceipts, ...lastByMeat] = await store.workspace()
+      const { receipts, batches, variants, recentReceipts, pending, finished, samples } = await store.workspace()
+      const yieldByMeat = samples.map(({ meat, posted, trials }) => ({
+        meat,
+        usable: summarizeMeasuredYield(posted.map(row => ({ rawMg: row.inputMg, finishedMg: row.packedMg + row.retainedMg }))),
+        beforePacking: summarizeMeasuredYield(trials),
+      }))
       return { receipts: receipts.slice(0, 100), moreReceipts: receipts.length > 100,
-        batches, variants: variants.slice(0, 200), moreVariants: variants.length > 200, lastByMeat: lastByMeat.filter(Boolean), recentReceipts }
+        batches, variants: variants.slice(0, 200), moreVariants: variants.length > 200, recentReceipts, yieldByMeat,
+        openWeighIns: pending.slice(0, 100), moreWeighIns: pending.length > 100, finishedWeighIns: finished }
+    },
+    async startWeighIn(body, actorId) {
+      const { key, ...data } = readWeighInStart(body)
+      return write(async tx => {
+        const prior = await tx.priorWeighIn(key)
+        if (prior) {
+          if (prior.openedById !== actorId || Object.keys(data).some(field => prior[field] !== data[field])) {
+            throw batchError('This weigh-in reference was already used.', 409)
+          }
+          return { replayed: true, weighIn: projectWeighIn(prior) }
+        }
+        const weighIn = await tx.addWeighIn({ id: key, ...data, openedById: actorId })
+        return { replayed: false, weighIn }
+      })
+    },
+    async finishWeighIn(id, body, actorId) {
+      const finishedMg = readWeighInFinish(id, body)
+      return write(async tx => {
+        const prior = await tx.priorWeighIn(id)
+        if (!prior) throw batchError('Weigh-in not found.', 404)
+        if (prior.measuredAt) {
+          if (prior.finishedMg !== finishedMg) throw batchError('A different finish weight is already saved. Refresh the weigh-ins.', 409)
+          return { replayed: true, weighIn: projectWeighIn(prior) }
+        }
+        if (finishedMg > prior.rawMg) throw batchError('The finished net weight cannot exceed the raw weight.')
+        const weighIn = await tx.closeWeighIn(id, { finishedMg, closedById: actorId, measuredAt: new Date() })
+        return { replayed: false, weighIn }
+      })
     },
     async receive(body, actorId) {
       const { key, data } = readReceipt(body)
