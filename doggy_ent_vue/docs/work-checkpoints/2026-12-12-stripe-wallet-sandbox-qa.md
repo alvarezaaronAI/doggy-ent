@@ -8,10 +8,15 @@
 - The old free tunnel URL could not be reserved again. Registered the exact
   new, temporary checkout host in Chase and Evie Sandbox. Stripe confirmed
   the domain enabled, non-live, and both Apple Pay and Google Pay active.
+- Domain status was not the entire setup: the default Sandbox payment
+  method configuration had Google Pay off. Enabled Google Pay there and
+  read back both wallet preferences as on and available. Apple Pay was
+  already on. This does not affect the live Stripe account.
 - Both Vite builds passed. A fresh loopback PostgreSQL database applied all
   32 migrations. The HTTPS test checkout required separate access, refused
   Admin routes, and reported enabled Sandbox payments. Private Admin was
-  loopback-only and required staff sign-in. Email, automatic receipts,
+  loopback-only and required staff sign-in, verified in the real Admin Orders
+  view. Email, automatic receipts,
   checkout recovery and external fulfillment were off.
 - A temporary Sandbox webhook was registered for refund notifications. Unsigned
   requests were rejected, and a locally signed unrelated fixture was ignored.
@@ -23,13 +28,22 @@
 - Independent QA: 142 server tests and 112 client tests passed for trusted
   payment, wallet/fallback, and automatic refund projection. These tests
   used fixtures, not native wallets or Stripe delivery.
-- Owner has been given the protected checkout for one native wallet order
-  per available device. Apple Pay and Google Pay are not verified end to
-  end until the provider reports each wallet, exactly one matching order is
-  visible in Admin, and a Sandbox refund settles on that order without Sync.
+- The protected checkout accepted a dummy address and quoted USD 13.98 for
+  one bag with standard shipping. Owner received the test link. No native
+  wallet payment or matching order appeared during the test window, so no
+  refund was submitted. Stripe-to-Admin reconciliation for a native wallet
+  is still unverified; do not substitute a card payment as evidence.
 
 ## Release And Cleanup
 
-Do not use the public shop as the test target. Retire the temporary webhook,
-checkout link and fixture when the test window ends. Leave production
-hosting, Stripe settings and data unchanged; Sign in with Apple is out of scope.
+Closed the temporary checkout and both local servers, stopped the fixture
+database, removed the task-only Sandbox webhook and disabled only that
+temporary domain registration. Both wallets remain on in the default
+Sandbox configuration. No production hosting, Stripe settings or data
+were changed. Sign in with Apple remains deferred.
+
+For the next device session, recreate a protected HTTPS checkout and register
+its exact hostname in the Sandbox. Verify one charge per native wallet,
+exactly one matching order per charge, and one settled refund per order in
+Admin via direct signed Stripe delivery without manual Sync. Keep the public
+shop out of the test.
