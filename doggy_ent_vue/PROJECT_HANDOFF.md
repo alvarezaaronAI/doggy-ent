@@ -1,5 +1,12 @@
 # Doggy Ent Project Handoff
 
+## Sandbox Wallet Checkout
+
+See [the wallet QA checkpoint](docs/work-checkpoints/2026-12-12-stripe-wallet-sandbox-qa.md)
+for Apple Pay, Google Pay, and automatic refund reconciliation evidence.
+Sign in with Apple remains deferred. No production account, database,
+deployment, or payment settings were changed.
+
 ## Batch Planner
 
 See the [batch planner checkpoint](docs/work-checkpoints/2026-12-11-admin-batch-planner.md)
