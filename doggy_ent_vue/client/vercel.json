@@ -61,6 +61,7 @@
       "feat/partner-content-studio": false,
       "fix/google-pay-visibility": false,
       "release/google-pay-visibility": false,
+      "docs/google-pay-release-evidence": false,
       "dev-main": false
     }
   },

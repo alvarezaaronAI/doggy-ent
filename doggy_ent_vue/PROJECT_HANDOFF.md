@@ -4,7 +4,9 @@
 
 See [wallet visibility and branding](docs/work-checkpoints/2026-12-16-google-pay-visibility.md)
 and [QA 012](docs/qa/runs/2026-12-16-012-google-pay-visibility.md).
-The public URL uses test payments. An available wallet is not a verified charge.
+The official storefront now shows Google Pay in supported browsers, verified
+in Chrome. The public URL uses test payments. An available wallet is not a
+verified charge. Native Apple Pay label confirmation remains open.
 
 ## Partner Content Studio
 
