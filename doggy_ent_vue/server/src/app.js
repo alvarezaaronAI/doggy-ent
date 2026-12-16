@@ -24,6 +24,14 @@ import supportRoutes from './domains/support/routes/support.routes.js'
 import storefrontRoutes from './domains/storefront/routes/storefront.routes.js'
 import mediaRoutes from './domains/media/routes/media.routes.js'
 import {
+  ADMIN_CONTENT_STUDIO_PATH,
+  PARTNER_CONTENT_STUDIO_PATH,
+  adminContentStudioRoutes,
+  contentStudioNoStore,
+  contentStudioPaths,
+  partnerContentStudioRoutes,
+} from './domains/contentStudio/routes/contentStudio.routes.js'
+import {
   customerAuth,
 } from './domains/auth/services/customerAuth.service.js'
 import { adminAuth } from './domains/auth/services/adminAuth.service.js'
@@ -51,6 +59,8 @@ function normalizeOrigin(origin) {
 const allowedOrigins = new Set(getTrustedAuthOrigins())
 
 app.use(securityHeaders)
+app.use(contentStudioPaths, contentStudioNoStore)
+app.set('trust proxy', 1)
 
 app.use(cors({
   origin(origin, callback) {
@@ -86,11 +96,14 @@ app.all('/api/admin-auth/*splat', (req, res, next) => {
 // Signature verification must receive the exact bytes, before any JSON parser.
 app.post('/api/payments/stripe/webhook', express.raw({ type: 'application/json', limit: '100kb' }), stripeWebhook)
 
+// Studio authenticates and validates the slot before reading its bounded JSON or raster body.
+app.use(ADMIN_CONTENT_STUDIO_PATH, adminContentStudioRoutes)
+app.use(PARTNER_CONTENT_STUDIO_PATH, partnerContentStudioRoutes)
+
 app.use(express.json({
   limit: '100kb',
 }))
 app.use(cookieParser())
-app.set('trust proxy', 1)
 
 app.get('/api/health', async (_req, res) => {
   const development = await getDevelopmentContext()

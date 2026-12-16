@@ -14,6 +14,8 @@
       "fix/admin-vercel-build-guard-dev": false,
       "release/google-sign-in-policies": false,
       "feat/publish-google-policies": false,
+      "release/content-studio-api": false,
+      "release/content-studio-admin": false,
       "dev-main": false
     }
   },
