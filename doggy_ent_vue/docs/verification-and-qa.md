@@ -1,5 +1,11 @@
 # Verification And QA
 
+For Content Studio use [QA run 011](qa/runs/2026-12-15-011-content-studio.md).
+Compare `node client/scripts/sync-content-studio.mjs` against the committed
+allowlist; run client, Admin gateway and server checks. Exercise a fresh
+partner browser separately from the staff session. Confirm access ends on
+revocation and no public media, storefront, order or email write is triggered.
+
 The [signup-to-order QA checkpoint](work-checkpoints/2026-11-29-signup-to-order-qa.md)
 separates browser and disposable Postgres acceptance from actual provider and
 production checks. Do not treat a paid fixture as Stripe acceptance.

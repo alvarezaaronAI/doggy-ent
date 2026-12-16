@@ -1,5 +1,12 @@
 # Doggy Ent Project Handoff
 
+## Partner Content Studio
+
+See the [private content intake checkpoint](docs/work-checkpoints/2026-12-15-partner-content-studio.md)
+for draft-only partner uploads, Admin review, and release boundaries.
+See [QA run 011](docs/qa/runs/2026-12-15-011-content-studio.md) for local
+evidence and remote acceptance steps. No production migration was run.
+
 ## Sandbox Wallet Checkout
 
 See [the wallet QA checkpoint](docs/work-checkpoints/2026-12-12-stripe-wallet-sandbox-qa.md)

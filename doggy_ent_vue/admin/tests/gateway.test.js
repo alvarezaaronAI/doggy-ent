@@ -5,6 +5,26 @@ import proxy from '../proxy.js'
 
 const env = { ADMIN_API_ORIGIN: 'https://api.example.test', ADMIN_GATEWAY_SECRET: 'synthetic-gateway-material-for-tests-only' }
 const original = { ...process.env }
+test('partner invitations and staff sessions never cross studio boundaries', () => {
+  const base = '/api/content-studio'
+  const staff = '/api/admin/content-studio'
+  const headers = { cookie: 'doggy-admin.session_token=staff', 'x-content-invite': 'fixture' }
+  const sent = path => createGatewayPlan(new Request('https://admin.example.test' + path, { headers }), env).headers
+  assert.equal(sent(base).get('cookie'), null)
+  assert.equal(sent(base).get('x-content-invite'), 'fixture')
+  assert.equal(sent(staff).get('x-content-invite'), null)
+  assert.equal(sent(staff).get('cookie'), headers.cookie)
+  assert.equal(sent('/api/admin/orders').get('x-content-invite'), null)
+  for (const path of [base, staff]) {
+    assert.equal(isAllowedApiRequest(path + '/home.hero.desktop/image', 'GET'), true)
+    assert.equal(isAllowedApiRequest(path + '/home.hero.desktop', 'PUT'), true)
+    assert.equal(isAllowedApiRequest(path + '/home.hero.desktop', 'DELETE'), false)
+    assert.equal(isAllowedApiRequest(path + '/home.title/review', 'POST'), path === staff)
+    assert.equal(isAllowedApiRequest(path + '/invite', 'POST'), path === staff)
+    assert.equal(isAllowedApiRequest(path + '/invite', 'DELETE'), path === staff)
+    assert.equal(isAllowedApiRequest(path + '/publish', 'POST'), false)
+  }
+})
 afterEach(() => {
   for (const key of ['ADMIN_API_ORIGIN', 'ADMIN_GATEWAY_SECRET']) {
     if (original[key] === undefined) delete process.env[key]

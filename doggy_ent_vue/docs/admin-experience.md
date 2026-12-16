@@ -1,5 +1,21 @@
 # Admin Experience Requirements
 
+## Content Studio
+
+Catalog & website > Content Studio is for private collection and review, separate
+from Website UI and the public media library. Start with Launch essentials or
+Logos & identity. Full inventory includes sample products and optional copy;
+these are references, not a list of mandatory replacements. Selecting a section
+in the reference opens its checklist. Desktop and mobile can have different
+image targets. Dimensions are export guidance, not hard upload restrictions.
+
+Give the intended collaborator only protected site viewing access, the partner
+page and a separate expiring code. Never share a staff account. One private
+workspace is shared across replacement codes. Use Request edits with a note to
+reopen an approved item. Approval locks the item for the partner; it never
+publishes. Staff export approved text and an image manifest, and download the
+matching approved images individually. Preserve everything not in the handoff.
+
 Staff sign-in failures update a persistent alert so keyboard and assistive
 technology users can receive the message without losing their place.
 Successful sign-in still returns to the requested protected page.
