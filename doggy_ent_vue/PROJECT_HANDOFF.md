@@ -1,5 +1,13 @@
 # Doggy Ent Project Handoff
 
+## Apple Account Linking (Disabled)
+
+[Implementation checkpoint](docs/work-checkpoints/2026-12-16-apple-account-linking.md)
+and [QA 014](docs/qa/runs/2026-12-16-014-apple-account-linking.md). Integration only.
+Existing verified customers must explicitly connect Apple in Profile before
+using the shared sign-in form. No paid enrollment, production switch, account
+change or schema change. This is independent of Apple Pay.
+
 ## Studio Release and Wallet Checks
 
 See the [hosted release checkpoint](docs/work-checkpoints/2026-12-16-studio-release-wallet-qa.md)

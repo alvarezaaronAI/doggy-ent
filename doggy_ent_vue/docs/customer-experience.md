@@ -151,10 +151,14 @@ Standalone sign-in, create, forgot and reset share one centered, bounded white c
 
 When configured for the current host, the same existing sign-in/create form
 offers Google's approved sign-in button above the email form, including in the
-checkout pop-out. The email form and guest path stay visible; no extra card
-or Apple button. The sign-in screen confirms a matching verified session
-before continuing. Checkout keeps a separate short-lived same-tab draft for
-Google; a matching verified shopper with the same bag can recover the details.
+checkout pop-out. The email form and guest path stay visible; no extra card.
+Apple is hidden by default. When eligible and enabled, a verified customer first
+signs in normally and chooses Profile > Sign-in & security > Connect Apple.
+Share the matching verified email. Different relay addresses do not link.
+Only the sign-in mode offers Apple, never registration. The sign-in screen
+confirms a matching verified session before continuing. Checkout keeps a
+short-lived same-tab social draft; a matching verified shopper with the same
+bag can recover the details.
 After cancellation, a shopper can explicitly return as a guest and recover the
 draft if the API confirms there is no session. A mismatched account gets no
 draft details. Apple Pay and Google Pay remain payment-only options.

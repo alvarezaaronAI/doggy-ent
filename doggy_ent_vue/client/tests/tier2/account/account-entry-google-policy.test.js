@@ -5,14 +5,14 @@ import { describe, expect, it, vi } from 'vitest'
 import AccountEntry from '../../../src/domains/account/components/AccountEntry.vue'
 import { POLICY_PAGES } from '../../../src/domains/policies/content/policyPages.js'
 
-const google = vi.hoisted(() => ({ visible: false }))
+const google = vi.hoisted(() => ({ visible: false, apple: false }))
 vi.mock('../../../src/domains/account/composables/useAccountEntry.js', async (importOriginal) => {
   const actual = await importOriginal()
   const { ref } = await import('vue')
   return {
     ...actual,
     useAccountEntry(options) {
-      return { ...actual.useAccountEntry(options), googleAvailable: ref(google.visible) }
+      return { ...actual.useAccountEntry(options), googleAvailable: ref(google.visible), appleAvailable: ref(google.apple) }
     },
   }
 })
@@ -34,6 +34,13 @@ describe('Google sign-in disclosure in the shared account entry', () => {
     expect(html).toContain('alt="Sign in with Google"')
     expect(html).toMatch(/<a [^>]*href="\/privacy#google-sign-in"[^>]*target="_blank"[^>]*rel="noopener"/)
     expect(html).toContain('Google sign-in privacy')
+  })
+  it.each([false, true])('shows Apple only behind the gate (dialog=%s)', async inDialog => {
+    google.apple = false
+    expect(await render(inDialog)).not.toContain('Sign in with Apple')
+    google.apple = true
+    expect(await render(inDialog)).toContain('Sign in with Apple')
+    google.apple = false
   })
   it('leaves the Google notice hidden when Google is not available', async () => {
     google.visible = false

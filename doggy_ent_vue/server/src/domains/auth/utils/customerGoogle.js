@@ -87,8 +87,8 @@ export function guardGoogleStart(ctx, configuration) {
   body.errorCallbackURL = googleReturnUrl(configuration.origin, 'not-completed', target)
 }
 
-export function withoutGoogleTokens(account) {
-  if (account.providerId !== 'google') return
+export function withoutSocialTokens(account) {
+  if (!['google', 'apple'].includes(account.providerId)) return
   return { data: { ...account, accessToken: null, refreshToken: null, idToken: null, accessTokenExpiresAt: null, refreshTokenExpiresAt: null } }
 }
 

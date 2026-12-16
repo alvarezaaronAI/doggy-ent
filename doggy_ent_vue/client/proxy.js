@@ -20,7 +20,7 @@ function getGatewayProof(request, plan) {
   const google = googleGatewayAssertion(request, plan.target.pathname)
   const location = process.env.CUSTOMER_AUTH_LOCATION_ENABLED === 'true'
     && isCustomerAuthEntry(request, plan.target.pathname)
-  if (!google && !location) return
+  if (!google && !location && !plan.apple) return
   const clientIp = ipAddress(request)
   if (!isIP(clientIp ?? '')) return
   try {
@@ -28,7 +28,7 @@ function getGatewayProof(request, plan) {
     if (!/^[\w.-]{20,4096}$/.test(proof)) return
     const hint = location ? request.headers.get('x-vercel-ip-country') : null
     const country = hint !== 'XX' && hint !== 'ZZ' && /^[A-Z]{2}$/.test(hint ?? '') ? hint : null
-    return { clientIp, country, proof, google }
+    return { clientIp, country, proof, google, apple: plan.apple }
   } catch {
     // Login still works if Vercel identity or geolocation is unavailable.
   }
@@ -56,6 +56,22 @@ function googleCallbackResponse(request, upstream) {
   return new Response(null, { status: 303, headers })
 }
 
+function appleCallbackResponse(upstream) {
+  const origin = 'https://chaseandevie.com'
+  const location = upstream?.status === 303 && upstream.headers.get('location')
+  const valid = ['/account/sign-in?apple=complete', '/account/profile?apple=connected', '/account/profile?apple=not-connected']
+    .some(path => location === origin + path)
+  const headers = new Headers({
+    'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer',
+    Location: valid ? location : origin + '/account/sign-in?apple=not-completed',
+    'Set-Cookie': '__Host-shop-apple-state=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=None',
+  })
+  if (valid && location === origin + '/account/sign-in?apple=complete') {
+    for (const cookie of upstream.headers.getSetCookie()) if (isCustomerSessionCookie(cookie)) headers.append('set-cookie', cookie)
+  }
+  return new Response(null, { status: 303, headers })
+}
+
 async function forwardAuth(request, plan, gatewayProof, google) {
   try {
     const headers = new Headers(plan.headers)
@@ -63,6 +79,7 @@ async function forwardAuth(request, plan, gatewayProof, google) {
       // Keep the workload credential out of Vercel rewrite/response headers.
       if (gatewayProof.country) headers.set('x-shop-auth-country', gatewayProof.country)
       if (gatewayProof.google) headers.set(gatewayProof.google.header, gatewayProof.google.origin)
+      if (gatewayProof.apple) headers.set('x-shop-apple-origin', new URL(request.url).origin)
       headers.set('x-shop-auth-client-ip', gatewayProof.clientIp)
       headers.set('x-shop-auth-country-proof', gatewayProof.proof)
     }
@@ -71,8 +88,14 @@ async function forwardAuth(request, plan, gatewayProof, google) {
       redirect: 'manual', signal: AbortSignal.timeout(20000),
     })
     if (google === 'callback') return googleCallbackResponse(request, upstream)
+    if (plan.apple === 'callback') return appleCallbackResponse(upstream)
     const responseHeaders = new Headers({ 'Cache-Control': 'private, no-store' })
     for (const cookie of upstream.headers.getSetCookie()) {
+      if (plan.apple === 'start' && cookie.startsWith('__Secure-better-auth.state=')) {
+        const value = cookie.split(';', 1)[0].slice('__Secure-better-auth.state='.length)
+        responseHeaders.append('set-cookie', '__Host-shop-apple-state=' + value + '; Path=/; Max-Age=600; Secure; HttpOnly; SameSite=None')
+        continue
+      }
       if (isCustomerSessionCookie(cookie) || (google && isGoogleStateCookie(cookie))) responseHeaders.append('set-cookie', cookie)
     }
     if (upstream.status >= 300 && upstream.status < 400) return unavailable()
@@ -83,6 +106,7 @@ async function forwardAuth(request, plan, gatewayProof, google) {
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders })
   } catch {
     // Do not retry a signup or sign-in that may already have reached Railway.
+    if (plan.apple === 'callback') return appleCallbackResponse()
     return google === 'callback' ? googleCallbackResponse(request) : unavailable()
   }
 }
@@ -92,6 +116,8 @@ export default function proxy(request) {
     const plan = createCustomerGatewayPlan(request, process.env)
     if (!plan) return Response.json({ success: false, message: 'API endpoint not found.' }, { status: 404, headers: { 'Cache-Control': 'private, no-store' } })
     const gatewayProof = getGatewayProof(request, plan)
+    if (plan.apple === 'callback' && !gatewayProof) return appleCallbackResponse()
+    if (plan.apple === 'start' && !gatewayProof) return unavailable()
     const google = ({ '/api/customer-auth/sign-in/social': 'start', '/api/customer-auth/callback/google': 'callback' })[plan.target.pathname]
     if (gatewayProof || google) return forwardAuth(request, plan, gatewayProof, google)
     const response = rewrite(plan.target, { request: { headers: plan.headers } })
