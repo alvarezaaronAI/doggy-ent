@@ -1,5 +1,11 @@
 # Doggy Ent Project Handoff
 
+## Google Pay Visibility
+
+See [wallet visibility and branding](docs/work-checkpoints/2026-12-16-google-pay-visibility.md)
+and [QA 012](docs/qa/runs/2026-12-16-012-google-pay-visibility.md).
+The public URL uses test payments. An available wallet is not a verified charge.
+
 ## Partner Content Studio
 
 See the [private content intake checkpoint](docs/work-checkpoints/2026-12-15-partner-content-studio.md)

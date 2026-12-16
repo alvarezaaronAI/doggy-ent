@@ -1,5 +1,15 @@
 # Payment Environments And Launch Controls
 
+## Wallet visibility and branding
+
+The shared Express Checkout Element requests Google Pay with `always` if
+published in Website UI, `never` otherwise. See [Stripe's browser support](https://docs.stripe.com/elements/express-checkout-element#supported-browsers).
+This allows Safari and iOS Chrome to offer Google Pay, not a guarantee of
+eligibility. Apple Pay remains automatic when enabled. The checkout sends a
+fixed shop name to the wallet UI with an explicit test suffix for Sandbox.
+This is display only. It does not select the Stripe account or authorize
+live payments. Confirm the native sheet wording separately on a device.
+
 ## Stripe Order Refund Sync (2026-12-02, Sandbox Only)
 
 The protected per-order sync uses the expected Stripe Sandbox account and the
