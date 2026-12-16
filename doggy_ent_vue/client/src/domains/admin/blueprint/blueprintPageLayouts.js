@@ -78,7 +78,7 @@ export function createBlueprintPageLayouts(pages, maps) {
   return pages.map(page => {
     const isAccountWorkspace = ['account-dashboard', 'account-profile', 'account-pets', 'account-addresses', 'account-orders',
       'account-order-detail', 'account-help', 'account-wishlist', 'account-rewards'].includes(page.id)
-    const isAdminWorkspace = page.group === 'Admin' && !['admin-login', 'admin-not-found'].includes(page.id)
+    const isAdminWorkspace = page.group === 'Admin' && !['admin-login', 'admin-not-found', 'partner-studio'].includes(page.id)
     const content = layouts[page.id] || []
     const chrome = isAdminWorkspace ? adminChrome : page.group === 'Account'
       ? [...accountChrome, ...(isAccountWorkspace ? [accountNavigation] : [])] : []

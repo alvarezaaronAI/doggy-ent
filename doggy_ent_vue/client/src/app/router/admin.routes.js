@@ -16,6 +16,7 @@ export const adminRoutes = [
       { path: '', name: 'admin-dashboard', component: () => import('../../domains/admin/views/AdminDashboardView.vue') },
       { path: 'products', name: 'admin-products', component: () => import('../../domains/admin/views/AdminProductsView.vue') },
       { path: 'website', name: 'admin-website', component: () => import('../../domains/admin/views/AdminWebsiteView.vue') },
+      { path: 'content-studio', name: 'admin-content-studio', component: () => import('../../domains/admin/contentStudio/ContentStudio.vue') },
       { path: 'orders', name: 'admin-orders', component: () => import('../../domains/admin/views/AdminOrdersView.vue') },
       { path: 'orders/:orderId', name: 'admin-order-detail', component: () => import('../../domains/admin/views/AdminOrderDetailView.vue') },
       { path: 'promos', name: 'admin-promos', component: () => import('../../domains/admin/views/AdminPromosView.vue') },
@@ -32,4 +33,6 @@ export const adminRoutes = [
       { path: 'batch-planner', name: 'admin-batch-planner', component: () => import('../../domains/admin/views/AdminBatchPlannerView.vue') },
     ],
   },
+  // Contributor access has its own API and never mounts the staff workspace.
+  { path: '/content-studio', name: 'partner-studio', component: () => import('../../domains/admin/contentStudio/PartnerEntry.vue') },
 ]

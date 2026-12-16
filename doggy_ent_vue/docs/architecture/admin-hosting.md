@@ -1,5 +1,26 @@
 # Separate Vercel Admin
 
+## Private Content Studio
+
+Only the Admin build includes the staff route `/admin/content-studio` and the
+standalone `/content-studio` entry. The partner is not a staff user. Preserve
+site protection and confirm viewer access without granting project management
+or repository access. Staff APIs use the normal session. The Admin gateway
+forwards the partner header only to the narrow `/api/content-studio` routes,
+without cookies or referrer. Keep the hosting gateway requirement enabled.
+The partner credential stays in memory, not a URL, cookie or local storage.
+Only a digest of the current seven-day code is persisted. Revocation does not
+erase drafts or recall already viewed content.
+
+Page references come from the client catalog, not customer, order or live CMS
+queries. Run `node client/scripts/sync-content-studio.mjs --write` after a
+catalog change and review the server allowlist diff. Do not reuse IDs for
+unrelated placements. Private images are normalized WebP derivatives, not
+archives of originals. Keep master artwork separately. The browser accepts
+JPEG, PNG or WebP up to 8 MiB and 20 MP; the gateway payload is limited to
+3 MiB, normalized files to 2 MiB and private image storage to 64 MiB total.
+See the [intake checkpoint](../work-checkpoints/2026-12-15-partner-content-studio.md).
+
 ## Design
 
 One repository and Railway API/database serve two independently built frontends:

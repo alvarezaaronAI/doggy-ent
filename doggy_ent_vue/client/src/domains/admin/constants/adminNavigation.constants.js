@@ -21,6 +21,7 @@ export const ADMIN_NAVIGATION = Object.freeze([
     items: [
       { label: 'Products', to: '/admin/products', icon: 'products' },
       { label: 'Website UI', to: '/admin/website', icon: 'website' },
+      { label: 'Content Studio', to: '/admin/content-studio', icon: 'studio' },
       { label: 'Promos', to: '/admin/promos', icon: 'promos' },
       { label: 'Campaigns', to: '/admin/campaigns', icon: 'campaigns' },
     ],

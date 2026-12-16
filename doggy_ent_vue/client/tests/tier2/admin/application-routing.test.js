@@ -29,6 +29,13 @@ describe('separate route catalogues with unchanged server-owned sessions', () =>
     expect(storefront.getRoutes().some(r => r.name === 'admin-login')).toBe(false)
     expect(combined.resolve('/admin/login').name).toBe('admin-login')
   })
+  it('keeps the standalone partner entrance off the public shop and outside the staff shell', () => {
+    const entry = admin.resolve('/content-studio')
+    expect(entry.name).toBe('partner-studio')
+    expect(entry.matched).toHaveLength(1)
+    expect(admin.resolve('/admin/content-studio').meta.requiresAdminAuth).toBe(true)
+    expect(storefront.resolve('/content-studio').name).toBe('not-found')
+  })
   it.each(['/checkout', '/account/create', '/account/sign-in', '/campaigns/example', '/meet-chase-evie'])('does not expose the public %s route in standalone admin', path => {
     expect(admin.resolve(path).name).toBe('admin-not-found')
     expect(storefront.resolve(path).name).not.toBe('not-found')
