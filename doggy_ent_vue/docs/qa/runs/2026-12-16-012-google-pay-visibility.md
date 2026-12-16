@@ -12,3 +12,9 @@ artifact and isolated scope. No payment or merchant account changes.
 | Device acceptance | Not run. Reopen the official checkout in Safari and Chrome on a supported device. Check the sheet name and cancel before paying. Actual orders and automatic refunds still need isolated wallet acceptance. |
 
 See [scope and rollback](../../work-checkpoints/2026-12-16-google-pay-visibility.md).
+
+Public recheck passed at 390 and 1280 px in fresh Chrome sessions on the
+official site. Stripe rendered the Google Pay control after the quote, inside
+a 56 px express frame. It stayed inert with the contact and shipping details
+empty, with the card form below. Readiness confirmed test payments and the
+canonical Google sign-in origin. No actual device approval, charge or refund.
