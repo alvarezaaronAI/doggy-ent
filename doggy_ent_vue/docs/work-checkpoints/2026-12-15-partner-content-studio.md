@@ -24,7 +24,9 @@ The existing shop already serves wallet checkout in test mode; the exact
 Both wallet domain statuses were active. No real-money activation or native
 wallet charge/refund acceptance. Apple sign-in stays deferred.
 
-## Hosted release outstanding
+## Original hosted release plan
+
+Superseded by the [release checks](2026-12-16-studio-release-wallet-qa.md).
 
 Integrate via a scoped PR to dev-main only. Before any API rollout obtain
 specific approval for the Studio tables, a fresh private backup and confirmed

@@ -1,5 +1,13 @@
 # Doggy Ent Project Handoff
 
+## Studio Release and Wallet Checks
+
+See the [hosted release checkpoint](docs/work-checkpoints/2026-12-16-studio-release-wallet-qa.md)
+and [QA 013](docs/qa/runs/2026-12-16-013-studio-and-wallets.md). Studio is live behind
+the existing Admin protection. The three private tables are installed.
+Payment and planner migrations remain excluded. Device approval and
+end-to-end wallet refunds remain open.
+
 ## Google Pay Visibility
 
 See [wallet visibility and branding](docs/work-checkpoints/2026-12-16-google-pay-visibility.md)
@@ -13,7 +21,7 @@ verified charge. Native Apple Pay label confirmation remains open.
 See the [private content intake checkpoint](docs/work-checkpoints/2026-12-15-partner-content-studio.md)
 for draft-only partner uploads, Admin review, and release boundaries.
 See [QA run 011](docs/qa/runs/2026-12-15-011-content-studio.md) for local
-evidence and remote acceptance steps. No production migration was run.
+evidence and remote acceptance steps before the hosted release.
 
 ## Sandbox Wallet Checkout
 
