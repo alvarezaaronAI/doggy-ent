@@ -18,6 +18,7 @@
   "server/src/domains/checkout/services/checkoutAttempt.service.js",
   "server/src/domains/checkout/services/checkoutCatalog.service.js",
   "server/src/domains/checkout/services/checkoutRecoveryWorker.service.js",
+  "server/src/domains/contentStudio/services/contentStudio.service.js",
   "server/src/domains/customers/services/adminCustomers.service.js",
   "server/src/domains/emails/services/checkoutReceipt.service.js",
   "server/src/domains/emails/services/checkoutReceiptWorker.service.js",

@@ -20,6 +20,8 @@
       "release/admin-blueprint-page-layout": false,
       "release/admin-blueprint-previews": false,
       "release/admin-blueprint-palette": false,
+      "release/content-studio-api": false,
+      "release/content-studio-admin": false,
       "dev-main": false
     }
   },

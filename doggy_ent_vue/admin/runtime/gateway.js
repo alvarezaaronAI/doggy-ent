@@ -18,6 +18,14 @@ export function isAllowedApiRequest(path, method) {
   const parts = path.split('/').slice(1)
   if (parts[0] !== 'api' || parts.some(part => part === '.' || part === '..')) return false
   const read = method === 'GET' || method === 'HEAD'
+  const studio = path.match(/^\/api\/(admin\/)?content-studio(?:\/([a-z0-9][a-z0-9.-]{0,95})(?:\/(image|review))?)?$/)
+  if (studio) {
+    const [, staff, id, action] = studio
+    if (!id) return read
+    if (id === 'invite') return !!staff && !action && ['POST', 'DELETE'].includes(method)
+    if (action === 'review') return !!staff && method === 'POST'
+    return action === 'image' ? read : method === 'PUT'
+  }
   if (parts[1] === 'admin' && parts[2] === 'payments') return read && ['/api/admin/payments/environment', '/api/admin/payments/tax', '/api/admin/payments/recovery'].includes(path)
   if (parts[1] === 'admin') return ADMIN_AREAS.has(parts[2]) && parts.slice(3).every(part => /^[a-zA-Z0-9_-]+$/.test(part))
   if (parts[1] === 'auth' && parts.length === 3) return read ? ['me', 'data-target'].includes(parts[2]) : method === 'POST' && ['login', 'logout'].includes(parts[2])
@@ -48,7 +56,11 @@ export function createGatewayPlan(request, env) {
   // Forward only this application's session, never Vercel/team authentication cookies.
   const cookies = (request.headers.get('cookie') || '').split(';').map(value => value.trim())
     .filter(value => /^(?:__Secure-)?doggy-admin\.[a-z_]+(?:\.\d+)?=/.test(value))
-  if (cookies.length) headers.set('cookie', cookies.join('; '))
+  if (url.pathname.startsWith('/api/content-studio')) {
+    const invitation = request.headers.get('x-content-invite')
+    if (invitation) headers.set('x-content-invite', invitation)
+    headers.delete('referer')
+  } else if (cookies.length) headers.set('cookie', cookies.join('; '))
   headers.set(HEADER, config.secret)
   return { target, headers }
 }

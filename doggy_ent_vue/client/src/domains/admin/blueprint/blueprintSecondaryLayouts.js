@@ -122,6 +122,16 @@ export const secondaryLayouts = {
     productQuickView(),
   ],
 
+  'partner-studio': [
+    mapped('Partner access', 'admin-content-studio', 'entry'),
+    mapped('Page reference', 'admin-content-studio', 'preview'),
+    mapped('Submit replacements', 'admin-content-studio', 'editor', 'aside'),
+  ],
+  'admin-content-studio': [
+    mapped('Partner access', 'admin-content-studio', 'invite', 'overlay'),
+    mapped('Page reference', 'admin-content-studio', 'preview'),
+    mapped('Review submissions', 'admin-content-studio', 'editor', 'aside'),
+  ],
   'admin-login': [
     mapped('Staff sign-in form', 'admin-access-reporting', 'login'),
   ],
