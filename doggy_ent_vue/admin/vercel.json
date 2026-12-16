@@ -68,6 +68,7 @@
       "release/content-studio-api": false,
       "release/content-studio-admin": false,
       "docs/studio-release-wallet-qa": false,
+      "feat/apple-account-linking": false,
       "dev-main": false
     }
   },

@@ -6,6 +6,7 @@ export function isAllowedCustomerRequest(path, method) {
   if (/[\\%]/.test(path) || path.includes('//')) return false
   const read = method === 'GET' || method === 'HEAD'
   if (method === 'POST' && path === '/api/customer-auth/sign-in/social') return true
+  if (method === 'POST' && ['/api/customer-auth/apple/sign-in', '/api/customer-auth/apple/link', '/api/customer-auth/callback/apple'].includes(path)) return true
   if (method === 'GET' && path === '/api/customer-auth/callback/google') return true
   if (read && ['/api/customer-auth/get-session', '/api/customer-auth/readiness'].includes(path)) return true
   if (method === 'POST' && ['/api/customer-auth/sign-in/email', '/api/customer-auth/sign-up/email', '/api/customer-auth/sign-out', '/api/customer-auth/request-password-reset', '/api/customer-auth/reset-password', '/api/customer-auth/send-verification-email', '/api/customer-auth/confirm-email'].includes(path)) return true

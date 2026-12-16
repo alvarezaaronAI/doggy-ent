@@ -68,7 +68,8 @@ API is unconfigured or serves a different host. See [Google setup](https://devel
 and [Better Auth Google configuration](https://better-auth.com/docs/authentication/google).
 
 The gateway exposes the bounded same-origin Google start and exact browser
-navigation callback; no generic OAuth or Apple callback is proxied. Better
+navigation callback; no generic OAuth callback is proxied. The separate
+Apple path below is disabled by default. Better
 Auth owns state and PKCE. Store only the provider binding, not Google tokens
 or the external avatar. Existing email/password accounts are not linked
 automatically. An active customer may use a verified Gmail or matching
@@ -84,7 +85,24 @@ The subsequent field-polish pass uses `useAccountFieldValidation` for blur/submi
 
 Optional Profile pets use existing account authorization, not a new authentication relationship. Schema, ownership and backup evidence: [checkpoint](../work-checkpoints/2026-10-20-customer-auth-experience.md). No new env names are required. Better Auth Infrastructure configuration/base paths below remain; test sign-in/reset providers only with approved inboxes, and retain split-site Safari cookie acceptance as a launch gate.
 
-### Sign In With Apple (Deferred)
+### Sign In With Apple (Activation Deferred)
+
+See the [account-linking checkpoint](../work-checkpoints/2026-12-16-apple-account-linking.md).
+Both gates default off. The storefront requires CUSTOMER_APPLE_TRANSPORT
+and verified hosting identity; the API requires CUSTOMER_APPLE_ENABLED,
+APPLE_SERVICES_ID, APPLE_CLIENT_SECRET and the existing trusted gateway.
+Only the official HTTPS origin is supported. For an eligible review, register
+`https://chaseandevie.com/api/customer-auth/callback/apple`. Keep provider
+credentials server-side. Do not activate as a side effect of an unrelated release.
+
+The gateway accepts only the exact Apple browser form POST, separates its
+short-lived state cookie and passes no browser session on that callback.
+The controller consumes only state and code through Better Auth in memory.
+Do not trust Apple's origin globally or forward arbitrary OAuth parameters.
+Check signed identity, issuer, audience, freshness and the verified matching
+address, and require an explicit binding to an eligible customer. Neither
+implicit linking nor Apple signup is enabled. The existing User/Account tables
+are sufficient. Never persist Apple access, ID or refresh tokens.
 
 - Confirm eligibility before paying. Apple's [web sign-in setup guide](https://developer.apple.com/documentation/signinwithapple/configuring-your-environment-for-sign-in-with-apple)
   requires an existing App Store app that supports Sign in with Apple. There
@@ -95,7 +113,7 @@ Optional Profile pets use existing account authorization, not a new authenticati
   entity and generally a D-U-N-S Number.
 - Once eligible, enable the capability on the primary App ID and associate a
   [web Services ID](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web/)
-  with it. Register the owned test domain and an exact HTTPS return URL
+  with it. Register the owned domain and an exact HTTPS return URL
   supported by the customer gateway. The Google loopback callback cannot be
   reused; Apple does not accept localhost or IP addresses as redirect hosts.
 - The Services ID is the web client ID. Keep the Team ID, Key ID and private
