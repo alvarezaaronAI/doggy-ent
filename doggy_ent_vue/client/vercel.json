@@ -62,6 +62,9 @@
       "fix/google-pay-visibility": false,
       "release/google-pay-visibility": false,
       "docs/google-pay-release-evidence": false,
+      "release/content-studio-api": false,
+      "release/content-studio-admin": false,
+      "docs/studio-release-wallet-qa": false,
       "dev-main": false
     }
   },
