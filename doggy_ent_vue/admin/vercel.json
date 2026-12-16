@@ -62,6 +62,8 @@
       "feat/batch-yield-weigh-ins": false,
       "docs/stripe-wallet-sandbox-qa": false,
       "feat/partner-content-studio": false,
+      "fix/google-pay-visibility": false,
+      "release/google-pay-visibility": false,
       "dev-main": false
     }
   },

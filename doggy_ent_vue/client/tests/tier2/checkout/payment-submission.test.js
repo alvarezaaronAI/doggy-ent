@@ -44,6 +44,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const app of apps) app.unmount()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 async function card(properties = {}) {
@@ -220,9 +221,29 @@ describe('actual wallet confirmation handler with a mocked SDK', () => {
     expect(view.event.paymentFailed).not.toHaveBeenCalled()
   })
 
-  it('keeps an admin-disabled wallet method disabled in the SDK configuration', async () => {
-    const view = await wallet({ applePay: false, googlePay: true })
-    expect(view.elements.create).toHaveBeenCalledWith('expressCheckout', expect.objectContaining({ paymentMethods: expect.objectContaining({ applePay: 'never', googlePay: 'auto', link: 'never' }) }))
+  it.each([
+    [true, true, 'auto', 'always'],
+    [false, true, 'never', 'always'],
+    [true, false, 'auto', 'never'],
+  ])('requests Google Pay across supported browsers and respects Admin switches (Apple: %s, Google: %s)', async (applePay, googlePay, apple, google) => {
+    vi.stubEnv('VITE_STRIPE_PUBLISHABLE_KEY', ['pk', 'test', 'fixture'].join('_'))
+    const view = await wallet({ applePay, googlePay })
+    expect(view.elements.create).toHaveBeenCalledWith('expressCheckout', expect.objectContaining({
+      business: { name: 'Chase & Evie Co. (Test)' },
+      paymentMethods: expect.objectContaining({ applePay: apple, googlePay: google, link: 'never' }),
+    }))
+    expect(provider.createPaymentIntent).not.toHaveBeenCalled()
+  })
+
+  it('keeps the merchant name in normal mode and accepts a Google-only ready signal', async () => {
+    vi.stubEnv('VITE_STRIPE_PUBLISHABLE_KEY', ['pk', 'live', 'fixture'].join('_'))
+    const view = await wallet()
+    expect(view.elements.create).toHaveBeenCalledWith('expressCheckout', expect.objectContaining({
+      business: { name: 'Chase & Evie Co.' },
+    }))
+    view.handlers.ready({ availablePaymentMethods: { applePay: false, googlePay: true } })
+    expect(view.state.available).toBe(true)
+    expect(view.state.message).toBe('')
     expect(provider.createPaymentIntent).not.toHaveBeenCalled()
   })
 
