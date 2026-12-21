@@ -1,5 +1,12 @@
 # Doggy Ent Project Handoff
 
+## Admin accounts
+
+[Invitation and access checkpoint](docs/work-checkpoints/2026-12-21-admin-accounts.md)
+and [QA 015](docs/qa/runs/2026-12-21-015-admin-accounts.md).
+Operations > Admin accounts lists staff and issues one-time, equal-access
+invitations. Integration only. No live accounts, hosting or production changes.
+
 ## Apple Account Linking (Disabled)
 
 [Implementation checkpoint](docs/work-checkpoints/2026-12-16-apple-account-linking.md)

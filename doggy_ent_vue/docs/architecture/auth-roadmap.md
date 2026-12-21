@@ -175,6 +175,32 @@ Admin cookies use a separate `doggy-admin` prefix, path /, no Domain attribute, 
 
 Better Auth does not eliminate Safari third-party cookie restrictions. An owned storefront domain plus same-site API subdomain is still the recommended deployed arrangement. CORS accepts only exact configured origins. Production no longer implicitly trusts localhost; list it explicitly only if deliberately needed.
 
+## Staff Invitations
+
+Bootstrap remains deliberate and native admin signup remains disabled. A
+signed-in active administrator can invite a peer after password confirmation
+(existing bcrypt import or Better Auth hash). The Admin browser creates a
+192-bit random code with Web Crypto and displays it once. It travels in JSON
+only, never in a URL or API response. Only its digest, recipient name/email,
+issuer and expiry are kept in a namespaced Verification row. The row key is
+deterministic per normalized email; revocation uses a fresh UUID per issue.
+Expired codes are refused after 24 hours, independently of expired-row cleanup.
+
+Acceptance checks the email, code, expiry, active issuer and absence of any
+existing user. A conditional delete, ADMIN/ACTIVE creation, credential hash
+and audit event commit together. The code proves possession, not verified
+email ownership. No login cookie is issued by acceptance. Staff never receive
+a customer session or customer reset through the shared user store. Do not
+expose staff proofs through customer APIs or grant admin from a customer edit.
+
+Offboarding is an operator action, not an invitation cancellation. With
+owner approval, a target check, backup and a confirmed second working admin,
+cancel the departing person's pending invitations and remove hosting access.
+In one transaction set only that ADMIN id to DEACTIVATED, revoke all sessions
+for that id, and record the actor and reason. Confirm that existing sessions
+and new sign-ins fail and the remaining admin still works. Review recently
+issued invitations and provisioned peers; never use customer deletion for staff.
+
 ## Deliberate Admin Provisioning
 
 `server/scripts/provision-admin.js` uses existing environment variables and the admin provisioning service/repository. It never runs on startup. The 2026-10-11 audit provisioned only the confirmed loopback local DB; a separately approved, target-confirmed Railway provisioning repair completed on 2026-10-13, as recorded below.

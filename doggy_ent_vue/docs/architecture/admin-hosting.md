@@ -35,6 +35,17 @@ second database or paid password-protection add-on is required for this configur
 Actual activation/source/deployment evidence is in the
 [checkpoint](../work-checkpoints/2026-10-25-vercel-admin-separation.md).
 
+## Admin Accounts Gateway
+
+The staff gateway permits GET /api/admin/accounts, POST /api/admin/accounts/invitations,
+POST /api/admin/accounts/invitations/revoke and POST /api/auth/accept-invitation.
+These paths reject query strings. Unlike legacy CLI-compatible routes, writes
+require a matching Admin Origin and JSON. Production rejects all four when
+ADMIN_GATEWAY_REQUIRED is not true. Include the exact Admin origin in trusted
+server origins. Only acceptance is available without an application session;
+it requires a live invitation. Keep Vercel protection on: grant viewer access
+separately if necessary, not hosting management or repository access.
+
 ## Trust Boundary
 
 1. Vercel Authentication must protect **All Deployments** of the admin project,
