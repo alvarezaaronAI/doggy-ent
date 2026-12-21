@@ -16,6 +16,7 @@ import { stripeWebhook } from './domains/payments/controllers/stripeWebhook.cont
 import { stripeOrderWebhook } from './domains/payments/controllers/stripeOrderFinancial.controller.js'
 import ordersRoutes from './domains/orders/routes/orders.routes.js'
 import authRoutes from './domains/auth/routes/auth.routes.js'
+import adminAccountsRoutes from './domains/auth/routes/adminAccounts.routes.js'
 import customerRecoveryRoutes from './domains/auth/routes/customerRecovery.routes.js'
 import accountRoutes from './domains/account/routes/account.routes.js'
 import adminCustomersRoutes from './domains/customers/routes/adminCustomers.routes.js'
@@ -134,6 +135,7 @@ app.use('/api/admin/batch-planner', batchPlannerRoutes)
 app.use('/api/admin/notifications', adminEmailDeliveryRoutes)
 app.use('/api/admin/email-templates', adminEmailTemplateRoutes)
 app.use('/api/account', accountRoutes)
+app.use(adminAccountsRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api', supportRoutes)
 app.use('/api', shippingRoutes)

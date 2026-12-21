@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "admin-accounts",
+  "title": "Admin accounts and invitations",
+  "pages": ["/admin/accounts", "/admin/login"],
+  "integrations": ["vercel-admin", "railway", "better-auth-admin", "postgres"],
+  "nodes": {
+    "accounts": {"name":"Admin accounts","kind":"vue","file":"client/src/domains/admin/views/AdminAccountsView.vue","description":"The protected Operations page lists staff accounts and lets an active ADMIN issue or cancel invitations.","desktop":[0,0],"compact":[0,0],"related":["client/src/domains/admin/api/adminAccounts.api.js"]},
+    "invitation-form": {"name":"Accept admin invitation","kind":"vue","file":"client/src/domains/admin/components/AdminInvitationForm.vue","description":"At /admin/login?invite=1, the recipient uses a one-time invitation to set up staff credentials. Ordinary sign-in remains separate.","desktop":[0,1],"compact":[0,2],"related":["client/src/domains/admin/views/AdminLoginView.vue"]},
+    "accounts-service": {"name":"Staff account and invitation rules","kind":"server","file":"server/src/domains/auth/services/adminAccounts.service.js","description":"Management requires an active ADMIN session. On the private Admin site, acceptance requires a valid unused invitation rather than an existing staff session.","desktop":[1,0],"compact":[1,0],"related":["server/src/domains/auth/routes/adminAccounts.routes.js","server/src/app/middleware/auth/requireAdminAuth.js"]},
+    "records": {"name":"Staff accounts and invitation state","kind":"database","file":"server/prisma/schema.prisma","description":"Staff accounts and invitation state use existing records. Accepting an invitation consumes it once; cancelled invitations cannot be accepted.","desktop":[2,0],"compact":[1,2],"related":[]}
+  },
+  "edges": {
+    "list":{"from":"accounts","to":"accounts-service","kind":"flow","bend":null},
+    "issue":{"from":"accounts","to":"accounts-service","kind":"flow","bend":"low"},
+    "cancel":{"from":"accounts","to":"accounts-service","kind":"flow","bend":"high"},
+    "read-records":{"from":"accounts-service","to":"records","kind":"flow","bend":null},
+    "save-records":{"from":"accounts-service","to":"records","kind":"storage","bend":"low"},
+    "accounts-result":{"from":"accounts-service","to":"accounts","kind":"return","bend":"parallel"},
+    "accept":{"from":"invitation-form","to":"accounts-service","kind":"flow","bend":null},
+    "accept-result":{"from":"accounts-service","to":"invitation-form","kind":"return","bend":"parallel"}
+  },
+  "scenarios": [
+    {"id":"list-accounts","group":"Admin only","title":"View staff accounts and invitations","outcome":"The protected directory shows staff accounts and invitations.","steps":[
+      {"text":"GET /api/admin/accounts requires an active ADMIN session.","edges":["list","read-records","accounts-result"]}
+    ]},
+    {"id":"issue-invitation","group":"Admin only","title":"Issue an admin invitation","outcome":"An active ADMIN can share the invitation separately. The app does not send email.","steps":[
+      {"text":"POST /api/admin/accounts/invitations requires an active ADMIN session and confirmation of the current admin password before issuing an invitation.","edges":["issue","save-records","accounts-result"]}
+    ]},
+    {"id":"cancel-invitation","group":"Admin only","title":"Cancel an unused invitation","outcome":"The cancelled invitation no longer grants access.","steps":[
+      {"text":"POST /api/admin/accounts/invitations/revoke requires an active ADMIN session and cancels the pending invitation.","edges":["cancel","save-records","accounts-result"]}
+    ]},
+    {"id":"accept-invitation","group":"Invitation acceptance","title":"Accept a one-time invitation","outcome":"The staff account is set up and the invitation cannot be reused. Public staff signup stays disabled.","steps":[
+      {"text":"From /admin/login?invite=1, the form submits to POST /api/auth/accept-invitation.","edges":["accept","read-records"]},
+      {"text":"The server requires a valid unused invitation and consumes it as part of account setup.","edges":["save-records","accept-result"]}
+    ]},
+    {"id":"reject-invitation","group":"Invitation acceptance","title":"Reject a cancelled, expired or used invitation","outcome":"No staff account is created and the form does not grant a session.","failure":"accounts-service","steps":[
+      {"text":"The server checks the invitation and rejects it without changing the staff directory.","edges":["accept","read-records","accept-result"]}
+    ]}
+  ]
+}

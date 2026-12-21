@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
 import map from '../../../src/domains/admin/blueprint/data/storefront-to-order.json'
 import account from '../../../src/domains/admin/blueprint/data/account-verification.json'
+import adminAccounts from '../../../src/domains/admin/blueprint/data/admin-accounts.json'
 import social from '../../../src/domains/admin/blueprint/data/account-social-sign-in.json'
 import wallets from '../../../src/domains/admin/blueprint/data/checkout-wallets.json'
 import startup from '../../../src/domains/admin/blueprint/data/storefront-startup.json'
@@ -66,6 +67,16 @@ describe.each(maps)('versioned blueprint: $id', blueprint => {
 
 describe('scenario semantics', () => {
   const steps = (blueprint, id) => blueprint.scenarios.find(item => item.id === id).steps.flatMap(step => step.edges)
+
+  it('keeps invitation acceptance separate from staff-only management and stops rejected invitations before saving', () => {
+    for (const [id, edge] of [['list-accounts', 'list'], ['issue-invitation', 'issue'], ['cancel-invitation', 'cancel']]) {
+      expect(steps(adminAccounts, id)[0]).toBe(edge)
+      expect(adminAccounts.edges[edge].from).toBe('accounts')
+    }
+    expect(steps(adminAccounts, 'accept-invitation')).toEqual(['accept', 'read-records', 'save-records', 'accept-result'])
+    expect(steps(adminAccounts, 'reject-invitation')).toEqual(['accept', 'read-records', 'accept-result'])
+    expect(adminAccounts.edges.accept.from).toBe('invitation-form')
+  })
 
   it('keeps bag restore and independent content ahead of catalog settlement, with Giving after it', () => {
     const first = steps(startup, 'first-visit')
