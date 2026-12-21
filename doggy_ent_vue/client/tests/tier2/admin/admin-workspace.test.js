@@ -31,13 +31,14 @@ const { useAdminProducts } =
 
 beforeEach(() => vi.clearAllMocks())
 describe('calm admin workspace', () => {
-  it('retains base navigation and lists Batch Planner and Blueprint under Operations', () => {
+  it('retains base navigation and lists staff tools under Operations', () => {
     const items = ADMIN_NAVIGATION.flatMap((group) => group.items)
     const operations = ADMIN_NAVIGATION.find(group => group.label === 'Operations')
-    expect(items).toHaveLength(15 + Number(SYSTEM_BLUEPRINT_AVAILABLE))
+    expect(items).toHaveLength(16 + Number(SYSTEM_BLUEPRINT_AVAILABLE))
     expect(items).toContainEqual({ label: 'Content Studio', to: '/admin/content-studio', icon: 'studio' })
     expect(new Set(items.map((item) => item.to)).size).toBe(items.length)
     expect(operations.items).toContainEqual({ label: 'Batch Planner', to: '/admin/batch-planner', icon: 'products' })
+    expect(operations.items).toContainEqual({ label: 'Admin accounts', to: '/admin/accounts', icon: 'accounts' })
     const blueprint = operations.items.find(item => item.label === 'System Blueprint')
     if (SYSTEM_BLUEPRINT_AVAILABLE) {
       expect(blueprint).toEqual({ label: 'System Blueprint', to: '/admin/system-blueprint', icon: 'blueprint' })

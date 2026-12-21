@@ -73,6 +73,23 @@ describe('private Blueprint coverage', () => {
     expect(page.widgets.find(widget => widget.title === 'Stripe payment & refunds')?.region).toBe('main')
   })
 
+  it('maps Admin accounts and the conditional invitation form without inventing a separate route', () => {
+    const accounts = coverage.pages.find(page => page.id === 'admin-accounts')
+    expect(accounts).toMatchObject({ name: 'Admin accounts', path: '/admin/accounts', group: 'Admin' })
+    expect(accounts.maps.map(map => map.id)).toContain('admin-accounts')
+    expect(accounts.widgets).toContainEqual(expect.objectContaining({
+      region: 'main', mapId: 'admin-accounts', nodeId: 'accounts',
+    }))
+
+    const login = coverage.pages.find(page => page.id === 'admin-login')
+    expect(login.path).toBe('/admin/login')
+    expect(login.maps.map(map => map.id)).toEqual(expect.arrayContaining(['admin-access-reporting', 'admin-accounts']))
+    expect(login.widgets).toContainEqual(expect.objectContaining({
+      mapId: 'admin-accounts', nodeId: 'invitation-form',
+      hiddenByDefault: true, condition: '/admin/login?invite=1',
+    }))
+  })
+
   it('distinguishes configurable Home sections from the initial storefront layout', () => {
     const home = coverage.pages.find(page => page.id === 'home')
     expect(home.widgets.filter(widget => widget.hiddenByDefault).map(widget => widget.title)).toEqual([

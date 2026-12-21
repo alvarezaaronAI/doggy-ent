@@ -7,6 +7,7 @@
   "server/src/domains/account/services/account.service.js",
   "server/src/domains/admin/services/campaigns.service.js",
   "server/src/domains/admin/services/promos.service.js",
+  "server/src/domains/auth/services/adminAccounts.service.js",
   "server/src/domains/auth/services/adminAuth.service.js",
   "server/src/domains/auth/services/adminProvision.service.js",
   "server/src/domains/auth/services/adminRouting.service.js",

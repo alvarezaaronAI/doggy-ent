@@ -1,5 +1,20 @@
 # Admin Experience Requirements
 
+## Admin accounts
+
+Operations > Admin accounts lists staff only. Expand a name for the role,
+join date, most recent retained session and unexpired session count. This
+is not a complete sign-in history or an online indicator.
+
+For a full peer, choose Invite admin. Use a separate unregistered staff email,
+confirm your current admin password, then share the link and one-time code
+privately with the intended recipient. No email is sent. The code is shown
+only until the dialog closes. Cancel a pending invite before replacing a lost
+code. The recipient uses Have an invitation? on the private Admin login,
+sets a new password, then signs in. The new administrator can invite others.
+For content-only collaboration use Content Studio, not this staff invitation.
+Hosting viewer access is separate. See [staff access](architecture/auth-roadmap.md#staff-invitations).
+
 ## Content Studio
 
 Catalog & website > Content Studio is for private collection and review, separate

@@ -57,6 +57,18 @@ const dashboardKey = process.env.BETTER_AUTH_API_KEY
 const google = getCustomerGoogleConfig()
 const apple = getAppleConfig()
 
+async function ignoreNonCustomerSession(ctx) {
+  const { authCookies, internalAdapter, secret } = ctx.context
+  const token = await ctx.getSignedCookie(authCookies.sessionToken.name, secret)
+  if (!token) return
+  const current = await internalAdapter.findSession(token)
+  if (current && !isCustomerRole(current.user)) {
+    // Treat staff sessions as anonymous before native reads, refreshes or mutations.
+    // The session table is shared; do not revoke the staff session here.
+    return { context: { headers: new Headers({ cookie: '' }) } }
+  }
+}
+
 export const customerAuth = betterAuth({
   appName: 'Doggy Ent',
   logger: { disabled: true },
@@ -89,13 +101,14 @@ export const customerAuth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: 'postgresql',
   }),
+  session: { cookieCache: { enabled: false } },
   plugins: dashboardKey ? [
     dash({ apiKey: dashboardKey }),
     customerAuthLocation(),
   ] : [],
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path === '/reset-password') await requireEligibleCustomerReset(ctx)
+      if (ctx.path === '/reset-password' || ctx.path === '/reset-password/:token') await requireEligibleCustomerReset(ctx)
       const action = apple && ctx.headers?.get(appleInternal)
       if (ctx.path === '/sign-in/social' && !(action === 'sign-in' && ctx.body?.provider === 'apple')) guardGoogleStart(ctx, google)
       if (ctx.path === '/link-social' && !(action === 'link' && ctx.body?.provider === 'apple')) throw new APIError('NOT_FOUND')
@@ -106,6 +119,7 @@ export const customerAuth = betterAuth({
       if (googleCallback && !allowsGoogleRequest(google, ctx.headers?.get(CUSTOMER_GOOGLE_PILOT_HEADER))) {
         throw new APIError('NOT_FOUND')
       }
+      return ignoreNonCustomerSession(ctx)
     }),
     after: createAuthMiddleware(async (ctx) => {
       await verifySessionRevocation(ctx)
@@ -213,6 +227,9 @@ export const customerAuth = betterAuth({
     } } },
     session: { create: { before: async session => {
       const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { status: true, role: true, emailVerified: true, createdAt: true } })
+      if (!isCustomerRole(user)) {
+        throw new APIError('UNAUTHORIZED', { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' })
+      }
       if (requiresCustomerEmailVerification(user)) {
         throw new APIError('FORBIDDEN', { code: 'EMAIL_NOT_VERIFIED', message: 'Verify your email before signing in.' })
       }
@@ -262,9 +279,10 @@ export const customerAuth = betterAuth({
 })
 
 export async function getCustomerSessionFromRequest(req) {
-  return customerAuth.api.getSession({
+  const session = await customerAuth.api.getSession({
     headers: fromNodeHeaders(req.headers),
   })
+  return isCustomerRole(session?.user) ? session : null
 }
 
 export async function getCustomerUserFromRequest(req) {
