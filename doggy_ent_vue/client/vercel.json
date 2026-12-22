@@ -20,6 +20,9 @@
       "release/admin-blueprint-palette": false,
       "release/content-studio-api": false,
       "release/content-studio-admin": false,
+      "release/admin-accounts-api": false,
+      "release/admin-accounts-ui": false,
+      "docs/admin-accounts-release": false,
       "dev-main": false
     }
   },

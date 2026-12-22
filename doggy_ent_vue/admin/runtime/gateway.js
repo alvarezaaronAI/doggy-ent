@@ -1,5 +1,11 @@
 const HEADER = 'x-shop-admin-gateway'
 const METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'])
+const ACCOUNT_METHODS = new Map([
+  ['/api/admin/accounts', 'GET'],
+  ['/api/admin/accounts/invitations', 'POST'],
+  ['/api/admin/accounts/invitations/revoke', 'POST'],
+  ['/api/auth/accept-invitation', 'POST'],
+])
 const ADMIN_AREAS = new Set(['promos', 'campaigns', 'orders', 'customers', 'notifications', 'email-templates', 'shipments', 'order-issues', 'internal-issues', 'storefront', 'media'])
 const FORWARDED_HEADERS = ['accept', 'content-type', 'origin', 'referer', 'if-none-match', 'if-modified-since', 'range', 'x-file-name', 'x-media-folder']
 
@@ -18,6 +24,7 @@ export function isAllowedApiRequest(path, method) {
   const parts = path.split('/').slice(1)
   if (parts[0] !== 'api' || parts.some(part => part === '.' || part === '..')) return false
   const read = method === 'GET' || method === 'HEAD'
+  if (ACCOUNT_METHODS.has(path)) return ACCOUNT_METHODS.get(path) === method
   const studio = path.match(/^\/api\/(admin\/)?content-studio(?:\/([a-z0-9][a-z0-9.-]{0,95})(?:\/(image|review))?)?$/)
   if (studio) {
     const [, staff, id, action] = studio
@@ -44,6 +51,7 @@ export function createGatewayPlan(request, env) {
   // The public shop's trusted backend origin must not authorize use of the staff proxy.
   if (origin && origin !== url.origin || fetchSite === 'cross-site' || fetchSite === 'same-site') return null
   if (!isAllowedApiRequest(url.pathname, request.method)) return null
+  if (ACCOUNT_METHODS.has(url.pathname) && (url.search || request.method === 'POST' && origin !== url.origin)) return null
   const config = getGatewayConfig(env)
   const target = new URL(config.origin)
   target.pathname = url.pathname

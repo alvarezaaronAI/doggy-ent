@@ -30,6 +30,7 @@ export const adminRoutes = [
       { path: 'internal-issues', name: 'admin-internal-issues', component: () => import('../../domains/admin/views/AdminInternalIssuesView.vue') },
       ...privateAdminRoutes,
       { path: 'reports', name: 'admin-reports', component: () => import('../../domains/admin/views/AdminReportsView.vue') },
+      { path: 'accounts', name: 'admin-accounts', component: () => import('../../domains/admin/views/AdminAccountsView.vue') },
     ],
   },
   // Contributor access has its own API and never mounts the staff workspace.

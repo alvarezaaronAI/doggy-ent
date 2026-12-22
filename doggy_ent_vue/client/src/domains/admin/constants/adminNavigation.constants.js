@@ -29,6 +29,7 @@ export const ADMIN_NAVIGATION = Object.freeze([
   {
     label: 'Operations',
     items: [
+      { label: 'Admin accounts', to: '/admin/accounts', icon: 'accounts' },
       { label: 'Email templates', to: '/admin/email-templates', icon: 'notifications' },
       {
         label: 'Notifications',

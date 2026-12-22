@@ -91,6 +91,47 @@ test('customer session controls use the existing staff gateway family', () => {
   assert.equal(plan.headers.get('cookie'), 'doggy-admin.session_token=fixture-admin')
 })
 
+const accountEndpoints = [
+  ['GET', '/api/admin/accounts'],
+  ['POST', '/api/admin/accounts/invitations'],
+  ['POST', '/api/admin/accounts/invitations/revoke'],
+  ['POST', '/api/auth/accept-invitation'],
+]
+const adminOrigin = 'https://admin.example.test'
+
+for (const [method, path] of accountEndpoints) {
+  const plan = (pathname, requestMethod, headers) => createGatewayPlan(
+    new Request(adminOrigin + pathname, { method: requestMethod, headers }), env,
+  )
+
+  test(`staff gateway forwards only exact ${method} ${path} without a query`, () => {
+    const headers = method === 'POST' ? { origin: adminOrigin } : {}
+    const allowed = plan(path, method, headers)
+    assert.equal(allowed?.target.href, env.ADMIN_API_ORIGIN + path)
+    assert.equal(allowed.headers.get('x-shop-admin-gateway'), env.ADMIN_GATEWAY_SECRET)
+    for (const variant of [path + '/', path + '/extra', path + '?fixture=1']) {
+      assert.equal(plan(variant, method, headers), null, variant)
+    }
+    for (const other of ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'].filter(value => value !== method)) {
+      assert.equal(plan(path, other, { origin: adminOrigin }), null, other)
+    }
+  })
+
+  if (method === 'POST') {
+    test(`staff gateway requires explicit same-origin evidence for ${path}`, () => {
+      for (const headers of [
+        {},
+        { 'sec-fetch-site': 'same-origin' },
+        { origin: 'null' },
+        { origin: 'https://shop.example.test' },
+        { origin: adminOrigin, 'sec-fetch-site': 'same-site' },
+      ]) assert.equal(plan(path, method, headers), null)
+      const allowed = plan(path, method, { origin: adminOrigin, 'sec-fetch-site': 'same-origin' })
+      assert.equal(allowed?.headers.get('origin'), adminOrigin)
+    })
+  }
+}
+
 test('routing helper overrides upstream headers, preserves streaming body ownership and disables cache', async () => {
   Object.assign(process.env, env)
   const request = new Request('https://admin.example.test/api/auth/login', { method: 'POST', body: '{"fixture":true}', headers: { 'content-type': 'application/json' } })

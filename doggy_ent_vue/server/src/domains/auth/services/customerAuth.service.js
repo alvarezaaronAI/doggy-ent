@@ -40,17 +40,51 @@ import { customerAuthLocation, CUSTOMER_AUTH_RATE_IP_HEADER } from '../utils/cus
 import { deliverCustomerPasswordReset, isCustomerResetVerification, isEligibleCustomerRecovery, requireEligibleCustomerReset } from './customerRecovery.service.js'
 import { customerVerificationLink, customerVerificationStart, requiresCustomerEmailVerification } from '../utils/customerVerification.js'
 import { customerPasswordResetLink } from '../utils/customerPasswordReset.js'
+import {
+  allowsGoogleRequest,
+  CUSTOMER_GOOGLE_PILOT_HEADER,
+  getCustomerGoogleConfig,
+  googleOwnsEmail,
+  googleReturnUrl,
+  guardGoogleStart,
+  matchesGooglePilotAccount,
+  withoutGoogleTokens,
+} from '../utils/customerGoogle.js'
 
 const dashboardKey = process.env.BETTER_AUTH_API_KEY
+const google = getCustomerGoogleConfig()
+
+async function ignoreNonCustomerSession(ctx) {
+  const { authCookies, internalAdapter, secret } = ctx.context
+  const token = await ctx.getSignedCookie(authCookies.sessionToken.name, secret)
+  if (!token) return
+  const current = await internalAdapter.findSession(token)
+  if (current && !isCustomerRole(current.user)) {
+    // Treat staff sessions as anonymous before native reads, refreshes or mutations.
+    // The session table is shared; do not revoke the staff session here.
+    return { context: { headers: new Headers({ cookie: '' }) } }
+  }
+}
 
 export const customerAuth = betterAuth({
   appName: 'Doggy Ent',
   logger: { disabled: true },
-  onAPIError: { onError: error => logOperationalFailure('CUSTOMER_AUTH_FAILED', error) },
+  onAPIError: {
+    onError: error => logOperationalFailure('CUSTOMER_AUTH_FAILED', error),
+    ...(google && { errorURL: googleReturnUrl(google.origin, 'not-completed') }),
+  },
   basePath: '/api/customer-auth',
   secret: getAuthSecret(),
   baseURL: getAuthBaseURL(),
   trustedOrigins: getTrustedAuthOrigins(),
+  ...(google && {
+    socialProviders: { google: {
+      clientId: google.clientId, clientSecret: google.clientSecret, redirectURI: google.redirectURI,
+      accessType: 'online', includeGrantedScopes: false,
+      mapProfileToUser: () => ({ image: null }),
+    } },
+    account: { accountLinking: { enabled: false }, updateAccountOnSignIn: false },
+  }),
   advanced: {
     ...sessionCookieOptions(process.env.NODE_ENV === 'production'),
     ipAddress: { ipAddressHeaders: [CUSTOMER_AUTH_RATE_IP_HEADER] },
@@ -58,13 +92,22 @@ export const customerAuth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: 'postgresql',
   }),
+  session: { cookieCache: { enabled: false } },
   plugins: dashboardKey ? [
     dash({ apiKey: dashboardKey }),
     customerAuthLocation(),
   ] : [],
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path === '/reset-password') await requireEligibleCustomerReset(ctx)
+      if (ctx.path === '/reset-password' || ctx.path === '/reset-password/:token') await requireEligibleCustomerReset(ctx)
+      if (ctx.path === '/sign-in/social') guardGoogleStart(ctx, google)
+      const googleCallback = ctx.path === '/callback/google'
+        || (ctx.path === '/callback/:id' && ctx.params?.id === 'google')
+      if (googleCallback && !allowsGoogleRequest(google, ctx.headers?.get(CUSTOMER_GOOGLE_PILOT_HEADER))) {
+        throw new APIError('NOT_FOUND')
+      }
+      if (ctx.path === '/link-social') throw new APIError('NOT_FOUND')
+      return ignoreNonCustomerSession(ctx)
     }),
     after: createAuthMiddleware(async (ctx) => {
       await verifySessionRevocation(ctx)
@@ -134,6 +177,18 @@ export const customerAuth = betterAuth({
     },
   },
   user: {
+    async validateUserInfo({ user, source }) {
+      if (source.oauth?.providerId !== 'google') return
+      if (!googleOwnsEmail(source.oauth.profile, user.email)
+        || !matchesGooglePilotAccount(google, user.email, source.oauth.profile) || source.action === 'link-account') {
+        return { error: 'google_account_unavailable' }
+      }
+      if (source.action === 'sign-in') {
+        const existing = await prisma.user.findUnique({ where: { id: user.id }, select: { role: true, status: true, email: true } })
+        if (existing?.role !== AUTH_ROLES.CUSTOMER || existing.status !== ACCOUNT_STATUS.ACTIVE
+          || existing.email !== user.email) return { error: 'google_account_unavailable' }
+      }
+    },
     additionalFields: {
       role: {
         type: 'string',
@@ -151,6 +206,7 @@ export const customerAuth = betterAuth({
   },
   // Redact tokens in the response hook, not the engine's internal renewal fields.
   databaseHooks: {
+    ...(google && { account: { create: { before: async account => withoutGoogleTokens(account) } } }),
     verification: { create: { before: async proof => {
       if (!isCustomerResetVerification(proof.identifier)) return
       const user = await prisma.user.findUnique({ where: { id: proof.value }, select: { role: true, status: true } })
@@ -158,6 +214,9 @@ export const customerAuth = betterAuth({
     } } },
     session: { create: { before: async session => {
       const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { status: true, role: true, emailVerified: true, createdAt: true } })
+      if (!isCustomerRole(user)) {
+        throw new APIError('UNAUTHORIZED', { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' })
+      }
       if (requiresCustomerEmailVerification(user)) {
         throw new APIError('FORBIDDEN', { code: 'EMAIL_NOT_VERIFIED', message: 'Verify your email before signing in.' })
       }
@@ -195,7 +254,8 @@ export const customerAuth = betterAuth({
             },
           })
 
-          if (!customerVerificationStart) {
+          // Google verifies the address; enabling sign-in does not enable welcome sends.
+          if (!customerVerificationStart && !user.emailVerified) {
             await queueEmail(buildWelcomeEmail(user))
             await queueEmail(buildAccountCreatedEmail(user))
           }
@@ -206,9 +266,10 @@ export const customerAuth = betterAuth({
 })
 
 export async function getCustomerSessionFromRequest(req) {
-  return customerAuth.api.getSession({
+  const session = await customerAuth.api.getSession({
     headers: fromNodeHeaders(req.headers),
   })
+  return isCustomerRole(session?.user) ? session : null
 }
 
 export async function getCustomerUserFromRequest(req) {

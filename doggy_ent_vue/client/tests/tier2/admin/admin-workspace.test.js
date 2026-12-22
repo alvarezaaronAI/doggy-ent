@@ -34,7 +34,8 @@ describe('calm admin workspace', () => {
   it('retains base navigation and lists Blueprint under Operations', () => {
     const items = ADMIN_NAVIGATION.flatMap((group) => group.items)
     const operations = ADMIN_NAVIGATION.find(group => group.label === 'Operations')
-    expect(items).toHaveLength(14 + Number(SYSTEM_BLUEPRINT_AVAILABLE))
+    expect(items).toHaveLength(15 + Number(SYSTEM_BLUEPRINT_AVAILABLE))
+    expect(operations.items).toContainEqual({ label: 'Admin accounts', to: '/admin/accounts', icon: 'accounts' })
     expect(items).toContainEqual({ label: 'Content Studio', to: '/admin/content-studio', icon: 'studio' })
     expect(new Set(items.map((item) => item.to)).size).toBe(items.length)
     const blueprint = operations.items.find(item => item.label === 'System Blueprint')

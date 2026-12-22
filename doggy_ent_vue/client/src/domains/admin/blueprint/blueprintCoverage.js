@@ -15,6 +15,7 @@ const pageNames = {
   'account-verify-email': 'Verify email',
   'account-reset-password': 'Reset password',
   'admin-dashboard': 'Admin overview',
+  'admin-accounts': 'Admin accounts',
   'admin-not-found': 'Admin page not found',
   'admin-system-blueprint': 'System Blueprint',
 }

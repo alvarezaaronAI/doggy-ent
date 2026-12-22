@@ -40,16 +40,26 @@ describe('separate route catalogues with unchanged server-owned sessions', () =>
     expect(admin.resolve(path).name).toBe('admin-not-found')
     expect(storefront.resolve(path).name).not.toBe('not-found')
   })
-  it('keeps denied admin navigation and safe return path on its own login', async () => {
-    await admin.push('/admin/orders?status=PAID')
+  it.each(['/admin/orders?status=PAID', '/admin/accounts'])('returns denied %s navigation to its own login', async path => {
+    await admin.push(path)
     expect(admin.currentRoute.value.name).toBe('admin-login')
-    expect(admin.currentRoute.value.query.redirect).toBe('/admin/orders?status=PAID')
+    expect(admin.currentRoute.value.query.redirect).toBe(path)
     expect(api.fetchApi).toHaveBeenCalledWith('/api/auth/me')
   })
-  it('admits the tool only after the backend confirms the admin session', async () => {
+  it.each(['/admin/products', '/admin/accounts'])('admits %s only after the backend confirms the admin session', async path => {
     api.fetchApi.mockResolvedValue(new Response('{"authenticated":true}', { headers: { 'Content-Type': 'application/json' } }))
-    await admin.push('/admin/products')
-    expect(admin.currentRoute.value.name).toBe('admin-products')
+    await admin.push(path)
+    expect(admin.currentRoute.value.name).toBe(path.replace('/admin/', 'admin-'))
+    expect(api.fetchApi).toHaveBeenCalledWith('/api/auth/me')
+  })
+  it('keeps invitation acceptance on the existing Admin login route without requiring a staff session', async () => {
+    const path = '/admin/login?invite=1'
+    await admin.push(path)
+    expect(admin.currentRoute.value.name).toBe('admin-login')
+    expect(admin.currentRoute.value.query).toEqual({ invite: '1' })
+    expect(combined.resolve(path).name).toBe('admin-login')
+    expect(storefront.resolve(path).name).toBe('not-found')
+    expect(api.fetchApi).not.toHaveBeenCalled()
   })
   it('fails closed on an HTML proxy error rather than admitting admin', async () => {
     api.fetchApi.mockResolvedValue(new Response('<h1>Gateway failed</h1>', { status: 502, headers: { 'Content-Type': 'text/html' } }))

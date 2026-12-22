@@ -134,6 +134,14 @@ export const secondaryLayouts = {
   ],
   'admin-login': [
     mapped('Staff sign-in form', 'admin-access-reporting', 'login'),
+    {
+      ...mapped('Accept admin invitation', 'admin-accounts', 'invitation-form'),
+      hiddenByDefault: true,
+      condition: '/admin/login?invite=1',
+    },
+  ],
+  'admin-accounts': [
+    mapped('Admin accounts and invitations', 'admin-accounts', 'accounts'),
   ],
   'admin-dashboard': [
     mapped('Operations overview', 'admin-access-reporting', 'dashboard'),
