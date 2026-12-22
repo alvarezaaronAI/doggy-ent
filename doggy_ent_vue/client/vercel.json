@@ -67,6 +67,9 @@
       "docs/studio-release-wallet-qa": false,
       "feat/apple-account-linking": false,
       "feat/admin-accounts": false,
+      "release/admin-accounts-api": false,
+      "release/admin-accounts-ui": false,
+      "docs/admin-accounts-release": false,
       "dev-main": false
     }
   },

@@ -5,7 +5,10 @@
 [Invitation and access checkpoint](docs/work-checkpoints/2026-12-21-admin-accounts.md)
 and [QA 015](docs/qa/runs/2026-12-21-015-admin-accounts.md).
 Operations > Admin accounts lists staff and issues one-time, equal-access
-invitations. Integration only. No live accounts, hosting or production changes.
+invitations. The [scoped Admin and API release](docs/work-checkpoints/2026-12-21-admin-accounts-release.md)
+is live. [QA 016](docs/qa/runs/2026-12-21-016-admin-accounts-release.md)
+confirmed the protected directory and URL-only viewer invitation. The owner
+still issues the store invitation; recipient acceptance has not been tested live.
 
 ## Apple Account Linking (Disabled)
 
