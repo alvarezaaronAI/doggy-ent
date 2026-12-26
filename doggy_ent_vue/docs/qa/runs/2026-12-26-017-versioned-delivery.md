@@ -41,6 +41,21 @@ not Admin. Candidate release/v0.1.1 at 66a9975b9ba536796ccbdaca94b41dab17588c4a.
 - Docs curator checked routing, checklist, versioning, links and PR guidance.
   Reconciled the CI inventory and clarified protection and approval wording.
 
+## Hosted verification
+
+- GitHub #148 Quality client/server passed, including version tests and PR
+  base comparison. Isolated CLI fixture prepared 0.1.2 from 0.1.1, then
+  correctly refused to overwrite pending edits. No product bump for evidence.
+- API succeeded before storefront promotion. Before and after the switch:
+  health OK, nonempty products, public checkout and anonymous session 200,
+  Google ready, Apple absent. Anonymous Admin API 403, Admin website 302
+  to protection, previous Admin deployment unchanged.
+- Production Playwright/Chrome 390 and 1440: footer v0.1.1 aligned with
+  Privacy, Terms, Cookies and Accessibility; no horizontal overflow. Fresh
+  sign-in with a stray Apple return kept Google visible without Apple UI,
+  alert or page error. Local captures v011-live-footer-390.png and
+  v011-live-footer-1440.png. No issue remaining in the approved scope.
+
 ## Limits and follow-up
 
 No real Apple login, device Safari, payments or provider writes tested.
@@ -48,4 +63,5 @@ No commerce, new personal-data capture or unresolved cross-system design
 decision in the active path; no additional specialist review needed for those.
 Before future activation, assign security and data review for provider binding
 and retained credentials. Owner approval and device evidence still required.
-The release operator must verify the domain/version and hosted API separately.
+See the [release checkpoint](../../work-checkpoints/2026-12-26-versioned-delivery.md)
+for the separate host identifiers, fallback and exact release source.

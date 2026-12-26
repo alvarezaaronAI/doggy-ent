@@ -2,10 +2,13 @@
 
 ## CE-017: Versioned delivery
 
-[Release checkpoint](docs/work-checkpoints/2026-12-26-versioned-delivery.md)
-and [QA 017](docs/qa/runs/2026-12-26-017-versioned-delivery.md). Integration
-is distinct from deployment. Check the record for the exact storefront/API
-artifacts; Apple sign-in must stay disabled pending separate acceptance.
+Live prelaunch storefront and API: [v0.1.1](https://github.com/alvarezaaronAI/doggy-ent/tree/v0.1.1)
+from release/v0.1.1 at 66a9975. Verified on chaseandevie.com; Apple sign-in
+remains disabled. PR #148 integrated the [Definition of Done](docs/engineering/definition-of-done.md)
+and automated version policy into dev-main. Main was not promoted. Use the
+[release checkpoint](docs/work-checkpoints/2026-12-26-versioned-delivery.md)
+and [QA 017](docs/qa/runs/2026-12-26-017-versioned-delivery.md) before the
+next release. Do not conflate integration, hosting, or provider activation.
 
 ## Admin accounts
 
