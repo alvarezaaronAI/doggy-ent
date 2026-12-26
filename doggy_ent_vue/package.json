@@ -1,5 +1,7 @@
 {
   "scripts": {
+    "release:bump": "node scripts/release-version.mjs bump",
+    "release:check": "node scripts/release-version.mjs check",
     "payments:test": "node scripts/payment-tests.mjs",
     "test:payment-safety": "node --test scripts/payment-tests.test.mjs",
     "security:preflight": "node scripts/security-preflight.mjs",

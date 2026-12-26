@@ -6,6 +6,7 @@ import { visibleStorefrontLinks } from '@storefront-content/sectionCatalog.js'
 import { createSocialLinks } from '@storefront/utils/socialLinks.js'
 import { mediaImageSource } from '@shared/utils/mediaImage.js'
 const props = defineProps({ content: Object, preview: Boolean })
+const version = __SHOP_VERSION__
 const { content: liveContent, loadContent } = useStorefrontContent()
 const page = computed(() => props.content || liveContent.value)
 const footer = computed(() => page.value.footer)
@@ -41,7 +42,13 @@ onMounted(() => { if (!props.preview) loadContent() })
     <div class="site-footer-bottom">
       <p>&copy; {{ new Date().getFullYear() }} {{ footer.brandName }}</p>
       <p>{{ footer.tagline }}</p>
-      <nav aria-label="Footer policies"><RouterLink to="/privacy" :inert="preview || undefined">Privacy</RouterLink><RouterLink to="/terms" :inert="preview || undefined">Terms</RouterLink><RouterLink to="/cookies" :inert="preview || undefined">Cookies &amp; storage</RouterLink><RouterLink to="/accessibility" :inert="preview || undefined">Accessibility</RouterLink></nav>
+      <nav aria-label="Footer policies" class="site-footer-policies">
+        <RouterLink to="/privacy" :inert="preview || undefined">Privacy</RouterLink>
+        <RouterLink to="/terms" :inert="preview || undefined">Terms</RouterLink>
+        <RouterLink to="/cookies" :inert="preview || undefined">Cookies &amp; storage</RouterLink>
+        <RouterLink to="/accessibility" :inert="preview || undefined">Accessibility</RouterLink>
+        <small class="site-footer-version"><span class="sr-only">Storefront version </span>{{ version }}</small>
+      </nav>
     </div>
   </footer>
 </template>
@@ -130,6 +137,7 @@ onMounted(() => { if (!props.preview) loadContent() })
   color: var(--storefront-brand-1);
 }
 .site-footer-bottom {
+  align-items: center;
   max-width: 1168px;
   margin: auto;
   padding: 12px 24px;
@@ -141,7 +149,21 @@ onMounted(() => { if (!props.preview) loadContent() })
   flex-wrap: wrap;
   gap: 8px;
 }
+.site-footer-policies {
+  align-items: center;
+  max-width: 100%;
+}
+.site-footer-version {
+  margin-inline-start: auto;
+  padding-inline-start: 4px;
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #626962;
+}
 @media (max-width: 699px) {
+  .site-footer-policies { width: 100%; }
   .site-footer-inner {
     grid-template-columns: repeat(2,minmax(0, 1fr));
     gap:16px;

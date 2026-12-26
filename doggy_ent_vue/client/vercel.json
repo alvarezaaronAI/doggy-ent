@@ -4,6 +4,9 @@
   "outputDirectory": "dist-storefront",
   "git": {
     "deploymentEnabled": {
+      "feat/versioned-delivery": false,
+      "release/v0.1.1": false,
+      "docs/v0.1.1-live": false,
       "feat/verified-customer-signup": false,
       "feat/branded-storefront-domain": false,
       "fix/customer-email-activation": false,

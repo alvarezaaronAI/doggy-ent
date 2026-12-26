@@ -1,6 +1,6 @@
 # Project Agents And Workflow
 
-Updated: 2026-11-29. These nine reusable Codex role definitions are not hosted bots, scheduled jobs or new services running in the storefront. They inherit the parent session's access; instructions are not a security sandbox. No global settings, paid agent runtime or provider credentials are installed.
+Updated: 2026-12-26. These nine reusable Codex role definitions are not hosted bots, scheduled jobs or new services running in the storefront. They inherit the parent session's access; instructions are not a security sandbox. No global settings, paid agent runtime or provider credentials are installed.
 
 ## Roles
 
@@ -16,7 +16,11 @@ Updated: 2026-11-29. These nine reusable Codex role definitions are not hosted b
 | `security_responder` | Triage official advisories, inventory affected credentials, plan and verify approved remediation with resumable receipts | Read-only first; explicit credential/DB/session/provider/network approval, no secret output or unrelated release; human security handoffs remain | Use security_responder to review this advisory and the incident checkpoint, then plan the affected rotations without showing values. |
 | `systems_reviewer` | Independently review high-impact contracts, failure states and rollout compatibility across systems | Read-only by instruction; no release, provider, secret, or shared-data operations; no further delegation | Use systems_reviewer to review whether the old storefront and new API can coexist during this checkout rollout. |
 
-Definitions: Git-root `.codex/agents/*.toml`. A repository-level AGENTS.md points into this application's operating guide. Ask explicitly to use named agents or delegate; saving definitions does not launch them. Open a fresh Codex chat in this trusted repository to pick up changed defaults and newly added roles.
+Definitions: Git-root `.codex/agents/*.toml`. The coordinating agent must
+delegate automatically under the [Definition of Done](definition-of-done.md)
+for every feature or fix; the owner need not request individual roles.
+Definitions alone do not run a background job. Open a fresh Codex chat in this
+trusted repository to pick up changed defaults and newly added roles.
 
 The [official custom-agent guide](https://learn.chatgpt.com/docs/agent-configuration/subagents) documents project-scoped TOML and inherited permissions. The [skill guide](https://learn.chatgpt.com/docs/build-skills) documents repository `.agents/skills` discovery. The `shop-git-workflow` skill provides the Git steward's repeatable procedure and is callable as `$shop-git-workflow` where skills are supported.
 
@@ -54,7 +58,8 @@ checkpoints during long work because credit/time limits cannot reliably be
 predicted; record provider-only outcomes without committing secrets or provider
 state.
 
-Skip additional subagents for straightforward edits. Start with at most one or
+Skip extra roles only for unrelated read-only or non-product tasks. Never
+skip the required specialists just because a fix is small. Start with one or
 two relevant roles, each with a distinct deliverable. Reserve Ultra for
 intentionally parallel work; don't use it for routine delegation. Agent outputs
 are proposals/evidence, not approval from the human. CI is deterministic
@@ -69,9 +74,10 @@ verification, not an AI agent.
 - [Security response runbook](../security/incident-response.md): issuer/consumer mapping, scoped rotation, verification/revocation, recovery and interruption receipts. `npm run security:preflight -- --check` inventories local env names/presence and source references without values, network calls or writes; `npm run test:security-preflight` exercises synthetic redaction/safety fixtures. A clean result does not certify deployed secrets or complete a rotation.
 - Git-root `.github/PULL_REQUEST_TEMPLATE.md`: What/Why/How/Testing/Risks/Rollback/Release.
 - Git-root `.github/workflows/quality.yml`: client/server builds and tiers, helper tests, Node 22.15.0, read-only repository token, pinned action SHAs. PRs into dev-main/main or manual trigger. No deployment, migration, customer DB, provider key or external send. First hosted Ubuntu execution passed on PR #31; see [publication evidence](../work-checkpoints/2026-10-20-first-agent-publication.md).
+- Quality also runs version-policy tests and compares the proposed version and changelog with the PR base. A manual run tests the policy without assuming a PR base.
 - [Launch and data roadmap](../prelaunch/README.md): gates before real sales; policies remain drafts.
 
-CI is not branch protection. After the first hosted run, the owner should require its successful client/server checks and PR review on main/dev-main, disable force pushes/deletion, and consider protecting workflow changes. Those remote settings were not changed. CI uses the pull-request event, never a privileged pull-request-target checkout. See [GitHub secure workflow guidance](https://docs.github.com/en/actions/reference/security/secure-use).
+CI is not branch protection. Verify current protection on each release. Requiring successful client/server checks, PR review, no force pushes or deletion, and protection for workflow changes is recommended, not implied by CI. CI uses the pull-request event, never a privileged pull-request-target checkout. See [GitHub secure workflow guidance](https://docs.github.com/en/actions/reference/security/secure-use).
 
 Initial connection check: Git fetch works and local `gh` is absent. The owner connected GitHub; PR #31 and hosted checks subsequently succeeded. The [managed-release checkpoint](../work-checkpoints/2026-10-20-managed-releases.md) records later merges, naming/sync changes and hosting verification. Never paste tokens into chat/source. Connector permission is capability, not independent authority beyond the owner's bounded instruction.
 

@@ -26,6 +26,12 @@ async function render(component, path, props = {}) {
   return page + (context.teleports?.body || '')
 }
 describe('shared, centered customer auth presentation', () => {
+  it.each(['complete', 'not-completed'])('ignores Apple status %s without an initiated return', async status => {
+    const html = await render(AccountSignInView, '/account/sign-in?apple=' + status)
+    expect(html).not.toContain('Checking your sign-in')
+    expect(html).not.toContain('Apple sign-in')
+    expect(html).toContain('signin-email')
+  })
   it.each([[AccountSignInView, '/account/sign-in'], [AccountCreateView, '/account/create'], [AccountForgotPasswordView, '/account/forgot-password'], [AccountResetPasswordView, '/account/reset-password']])('uses one centered card and the shared storefront shell', async (component, path) => {
     const html = await render(component, path)
     expect(html).toContain('account-auth-stage'); expect(html).toContain('account-auth-card')

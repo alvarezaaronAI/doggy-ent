@@ -1,5 +1,12 @@
 # Doggy Ent Project Handoff
 
+## CE-017: Versioned delivery
+
+[Release checkpoint](docs/work-checkpoints/2026-12-26-versioned-delivery.md)
+and [QA 017](docs/qa/runs/2026-12-26-017-versioned-delivery.md). Integration
+is distinct from deployment. Check the record for the exact storefront/API
+artifacts; Apple sign-in must stay disabled pending separate acceptance.
+
 ## Admin accounts
 
 [Invitation and access checkpoint](docs/work-checkpoints/2026-12-21-admin-accounts.md)

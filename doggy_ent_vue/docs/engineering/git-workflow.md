@@ -123,14 +123,41 @@ After a verified merge, fetch again, compare local/remote refs and fast-forward 
 
 ## Versioning
 
-Application `VERSION` establishes an **unreleased 0.1.0 baseline**, not a claim that a historical release existed. Client/server package versions remain unchanged to avoid unrelated lockfile churn. This is a coordinated storefront/API product release version, not a branch number.
+Application `VERSION` is the single product version. `0.1.0` was the unreleased
+baseline, not a historical production claim. Leave package metadata alone.
+The coordinator proposes the smallest increment at intake. The Git steward
+checks it against current integration and release tags before merging. Explain
+the user impact and choice in the PR and newest CHANGELOG.md entry.
 
-- `0.1.1`: a small reviewed prelaunch repair.
-- `0.2.0`: a meaningful prelaunch capability such as accepted progressive profiling.
-- `1.0.0-rc.1`: optional candidate for launch acceptance, not ready merely by tagging.
-- `1.0.0`: accepted real-customer release, after [launch gates](../prelaunch/README.md).
-- Later patch/minor/major bumps follow compatible fixes/features/breaking changes to published contracts; document breaking migration/API effects explicitly.
+| Change before launch | Decision |
+| --- | --- |
+| Small fix, visual or copy update, compatibility, runtime refactor, dormant prerequisite | Patch, e.g. 0.1.1 to 0.1.2 |
+| New usable shopper or staff capability, or incompatible prelaunch contract | Minor, e.g. 0.1.2 to 0.2.0. Document compatibility and recovery. |
+| Documentation, tests, CI-only changes, branch preview exclusions or a rebuild of identical source | No product increment. Track commit and artifact instead. |
+| First real-customer release | Never automatic. Require explicit owner acceptance of [launch gates](../prelaunch/README.md) and a reviewed change to the guard for 1.0.0. |
 
-Use annotated `vX.Y.Z` tags on accepted versioned release commits, never move an existing release tag. Release branches such as `release/0.2.0` are optional stabilization tools. Do not put version numbers on every feature branch or invent a version/tag for every website update. Tags, changelog and deployment record identify source, tests, migration/backup, artifact IDs, manual acceptance and rollback limits. See [SemVer](https://semver.org/).
+Increment once per independent product change, including small ones. A PR
+should ship one logical change; fixes before acceptance keep its number.
+After launch use compatible fixes/features/breaking changes per
+[SemVer](https://semver.org/). Never decrement a number to roll back.
+
+From the application directory use
+`npm run release:bump -- patch CE-018 "Explain the change and why"`
+(or minor, with the actual task ID). Review the diff, then run
+`npm run release:check -- <full-base-sha> dev-main`. Quality checks the
+proposed merge against its base. If the base moves, fetch, reconcile the
+next free version and repeat review. A promotion to main can carry several
+already-reviewed increments; do not increment again for promotion.
+
+Keep main, dev-main and purpose-named task branches stable. Use
+`release/vX.Y.Z` for scoped releases and immutable annotated `vX.Y.Z` tags on
+the exact accepted source, never on a different integration tree. Before
+tagging, verify the live storefront footer and each affected deployment.
+The footer identifies the built storefront, not other services. Local,
+preview and dev-main test builds carry suffixes. Record the short and full
+source IDs, QA, tag, hosted artifact per surface, previous good artifacts,
+migrations, backups and rollback limits in the checkpoint. If an older
+artifact must be restored, verify it first and release any fix under a new
+number. Do not roll back data or provider settings by reverting code.
 
 Initial setup created no tag or push. The [first publication checkpoint](../work-checkpoints/2026-10-20-first-agent-publication.md) records the later push; the managed-release checkpoint records the subsequent authority and merges. Neither turns an unreleased baseline into accepted 1.0 readiness. Main-triggered hosting can deploy after a merge; inspect branch/environment/provider settings first. GitHub preview deployments must not silently inherit production database access. `npm start` in server runs Prisma migration deploy, so it is not a status check.

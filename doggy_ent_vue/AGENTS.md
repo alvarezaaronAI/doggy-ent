@@ -21,6 +21,35 @@ For major phases, read in this order:
 
 For tiny one-line fixes, read only the files needed to avoid risk. For interrupted work, launch-readiness, checkout, auth, provider, migration, admin, or customer-account changes, read the full relevant set above.
 
+## Automatic Routing And Definition Of Done
+
+Every feature, bug, hotfix and behavior-changing refactor follows the
+[Definition of Done](docs/engineering/definition-of-done.md) and
+[version policy](docs/engineering/git-workflow.md#versioning). Read these
+before editing. Resume at the first unproved step, not at the last claim.
+
+- Automatically invoke `git_steward` at intake and close, and independent
+  `qa_engineer` for acceptance. Do not wait for a user reminder. Assign
+  `customer_experience` for customer journeys, `commerce_guardian` for
+  commerce/permissions, `customer_data_steward` for personal data,
+  `security_responder` for security/auth, `docs_curator` for handoff,
+  and `release_operator` for hosted changes. Use small distinct assignments.
+  Only escalate a specific cross-system decision to `systems_reviewer`.
+  Record evidence per role. Report missing roles; never invent QA approval.
+- Assign a unique tracking ID. Record impact, acceptance criteria, boundaries,
+  current ref, version decision and rationale, risks and rollback before edits.
+- Check component reuse, duplicate logic, accessibility, performance budgets,
+  data/query costs, safe centralized error reporting, Admin visibility and
+  default-off flags. Keep Blueprint, source paths and simulations current.
+- Require a regression test for each fix, sanitized before/after screenshots
+  for visual changes, independent QA, version/changelog checks and a handoff.
+  Isolate development, private staging and production. Prove the deployed
+  artifact on the intended host before reporting live. Separate integration,
+  publication, deployment and activation. Record blockers, never skip gates.
+- Use the smallest justified increment per product change; update VERSION and
+  CHANGELOG.md together. Never label a push as a deployment. Protect rollback
+  tags and record each deployed surface separately. Never auto-launch 1.0.
+
 ## Starting Rules
 
 Before editing:
