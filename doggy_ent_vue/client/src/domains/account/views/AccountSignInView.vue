@@ -8,12 +8,17 @@ import { useAccountAuth } from '../composables/useAccountAuth.js'
 const route = useRoute(), router = useRouter()
 const fallback = ref('')
 const redirect = computed(() => safeAccountReturn(route.query.redirect) || fallback.value)
-const provider = computed(() => route.query.apple && !route.query.google ? 'apple' : 'google')
+const appleReturn = ref('')
+const provider = computed(() => appleReturn.value && route.query.apple && !route.query.google ? 'apple' : 'google')
 const providerStatus = computed(() => ['complete', 'not-completed'].includes(route.query[provider.value]) ? route.query[provider.value] : undefined)
 const { loadSession } = useAccountAuth()
 onMounted(async () => {
+  // An Apple query alone must not hide other methods or trigger a session check.
+  if (!route.query.google && ['complete', 'not-completed'].includes(route.query.apple)) {
+    appleReturn.value = takeProviderReturn('apple')
+  }
   if (providerStatus.value) {
-    const previous = takeProviderReturn(provider.value)
+    const previous = provider.value === 'apple' ? appleReturn.value : takeProviderReturn('google')
     if (provider.value === 'apple' || providerStatus.value === 'not-completed') fallback.value = previous
   }
   if (providerStatus.value === 'not-completed' && (route.query.error || route.query.error_description)) {

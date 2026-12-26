@@ -104,6 +104,13 @@ address, and require an explicit binding to an eligible customer. Neither
 implicit linking nor Apple signup is enabled. The existing User/Account tables
 are sufficient. Never persist Apple access, ID or refresh tokens.
 
+CE-017 keeps the provider disabled. Before activation prove concurrent
+link attempts cannot bind the same identity to different accounts, strip
+provider tokens on updates as well as inserts, and protect every unlink
+path against removing the last working sign-in method. Require independent
+security review, real-device checks and explicit activation approval.
+The sign-in page ignores Apple return hints without a matching saved flow.
+
 - Confirm eligibility before paying. Apple's [web sign-in setup guide](https://developer.apple.com/documentation/signinwithapple/configuring-your-environment-for-sign-in-with-apple)
   requires an existing App Store app that supports Sign in with Apple. There
   is no verified website-only path for this store yet. The [Apple Developer

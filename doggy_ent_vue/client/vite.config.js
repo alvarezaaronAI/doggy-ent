@@ -1,6 +1,7 @@
 import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig, loadEnv } from 'vite'
+import { storefrontVersion } from './config/buildVersion.js'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { applicationSurfacePlugin, resolveApplicationSurface, validateAdminStorefrontOrigin } from './config/applicationSurface.js'
@@ -17,7 +18,10 @@ export default defineConfig(async ({ mode, command }) => {
     vue(), tailwindcss(), applicationSurfacePlugin(surface),
     ...(blueprintMode === 'simulation' ? [await createBlueprintSimulationPlugin()] : []),
   ],
-  define: { __SHOP_APPLICATION_SURFACE__: JSON.stringify(surface) },
+  define: {
+    __SHOP_APPLICATION_SURFACE__: JSON.stringify(surface),
+    __SHOP_VERSION__: JSON.stringify(storefrontVersion(process.env)),
+  },
   resolve: {
     alias: {
       '@application-router': fileURLToPath(new URL(`./src/app/router/${routerFile}.js`, import.meta.url)),

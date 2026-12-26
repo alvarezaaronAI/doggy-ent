@@ -1,5 +1,6 @@
 ## What
--
+- Tracking ID, task branch, affected surfaces, acceptance criteria:
+- Version before/after, reason and changelog (or non-product exemption):
 
 ## Why
 -
@@ -8,6 +9,9 @@
 -
 
 ## Testing
+- [ ] Agent assignments, independent QA verdict on the exact source, report and blockers.
+- [ ] Fix reproduced and regression tested; UI before/after evidence or reason not applicable.
+- [ ] Reuse, Blueprint, errors, Admin impact, flags, accessibility, performance, database and cost reviewed.
 - [ ] Applicable client/server builds and test tiers passed (include commands/results).
 - [ ] Customer/admin/guest behavior and ownership checked where affected.
 - [ ] Desktop/mobile and screenshots included for UI changes, without customer data.
@@ -20,7 +24,8 @@
 - Remaining manual checks:
 
 ## Release
-- Target: `dev-main` for integration; deliberate approved release to `main`.
+- Environment, source/rollback refs, deployment evidence and activation status per surface:
+- Target: `dev-main` for integration; gated release to `main` under bounded managed publication. List separate approvals for shared data, provider actions, paid resources and 1.0.
 - Source/release version (if applicable):
 - Migration/deployment approval needed (or none):
 
