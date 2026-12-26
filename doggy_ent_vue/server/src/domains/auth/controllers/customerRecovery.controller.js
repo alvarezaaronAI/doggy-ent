@@ -4,6 +4,7 @@ import { allowsGoogleRequest, CUSTOMER_GOOGLE_PILOT_HEADER, getCustomerGoogleCon
 export function getCustomerRecoveryReadinessController(req, res) {
   res.set('Cache-Control', 'no-store')
   const readiness = getCustomerRecoveryReadiness()
+  if (res.locals?.apple) Object.assign(readiness, res.locals.apple)
   const google = getCustomerGoogleConfig()
   return res.json(allowsGoogleRequest(google, req.headers?.[CUSTOMER_GOOGLE_PILOT_HEADER])
     ? { ...readiness, googleSignInOrigin: google.origin } : readiness)

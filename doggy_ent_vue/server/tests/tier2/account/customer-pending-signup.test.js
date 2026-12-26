@@ -1,5 +1,6 @@
 import { once } from 'node:events'
 import express from 'express'
+import { hashPassword } from 'better-auth/crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 const fixture = vi.hoisted(() => ({
@@ -31,10 +32,13 @@ const password = 'fixture-account-passphrase'
 const alternate = 'https://brand.example.test'
 const unrelatedTrusted = 'https://admin.example.test'
 const signup = (address = email) => ({ name: 'Fixture Customer', email: address, password })
+const sessionCookie = response => response.headers.getSetCookie()
+  .find(cookie => cookie.includes('better-auth.session_token='))?.split(';')[0]
 
 async function request(path, body, cookie, origin) {
   return fetch(base + '/api/customer-auth/' + path, {
     method: body ? 'POST' : 'GET',
+    redirect: 'manual',
     headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { cookie } : {}), ...(origin ? { Origin: origin } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   })
@@ -52,11 +56,16 @@ beforeAll(async () => {
   vi.stubEnv('CLIENT_URL', unrelatedTrusted)
   vi.stubEnv('CUSTOMER_STOREFRONT_ALT_URL', alternate)
   vi.stubEnv('CUSTOMER_VERIFICATION_REQUIRED_FROM', '2026-01-01T00:00:00.000Z')
-  const { customerAuth } = await import('../../../src/domains/auth/services/customerAuth.service.js')
+  const { customerAuth, getCustomerUserFromRequest } = await import('../../../src/domains/auth/services/customerAuth.service.js')
+  const { requireCustomerAuth } = await import('../../../src/app/middleware/auth/requireCustomerAuth.js')
   const { boundedAuthHandler } = await import('../../../src/app/middleware/auth/boundedAuthHandler.js')
   const { default: recoveryRoutes } = await import('../../../src/domains/auth/routes/customerRecovery.routes.js')
   verification = await import('../../../src/domains/auth/utils/customerVerification.js')
   app.use('/api/customer-auth', recoveryRoutes)
+  app.get('/api/customer-auth/fixture-owned', requireCustomerAuth, (req, res) => res.json({ id: req.customerUser.id }))
+  app.get('/api/customer-auth/fixture-optional', async (req, res) => {
+    res.json({ id: (await getCustomerUserFromRequest(req))?.id ?? null })
+  })
   app.all('/api/customer-auth/*splat', boundedAuthHandler(customerAuth))
 })
 
@@ -97,7 +106,7 @@ describe('customer-only verified signup', () => {
 
     const signed = await request('sign-in/email', { email, password })
     expect(signed.status).toBe(200)
-    const cookie = signed.headers.getSetCookie().find(c => c.includes('better-auth.session_token='))?.split(';')[0]
+    const cookie = sessionCookie(signed)
     expect(cookie).toBeTruthy()
     expect(await (await request('get-session', undefined, cookie)).json()).toMatchObject({ user: { emailVerified: true } })
   })
@@ -158,6 +167,55 @@ describe('customer-only verified signup', () => {
   })
 })
 
+describe('storefront customer role boundary', () => {
+  it('rejects valid scrypt staff credentials without creating a storefront session', async () => {
+    const id = 'scrypt-staff-fixture'
+    const address = id + '@example.test'
+    const now = new Date()
+    fixture.db.user.push({ id, email: address, name: 'Staff Fixture', role: 'ADMIN', status: 'ACTIVE',
+      emailVerified: true, createdAt: now, updatedAt: now })
+    fixture.db.account.push({ id: 'staff-credential', userId: id, accountId: id, providerId: 'credential',
+      password: await hashPassword(password), createdAt: now, updatedAt: now })
+    const response = await request('sign-in/email', { email: address, password })
+    expect(response.status).toBe(401)
+    expect(await response.json()).toMatchObject({ code: 'INVALID_EMAIL_OR_PASSWORD' })
+    expect(response.headers.getSetCookie()).toEqual([])
+    expect(fixture.db.session.some(session => session.userId === id)).toBe(false)
+  })
+
+  it('accepts a customer session but ignores the same session once the persisted role is staff', async () => {
+    const address = 'role-boundary-fixture@example.test'
+    expect((await request('sign-up/email', signup(address))).status).toBe(200)
+    const user = fixture.db.user.find(candidate => candidate.email === address)
+    user.emailVerified = true
+    const signIn = await request('sign-in/email', { email: address, password })
+    expect(signIn.status).toBe(200)
+    const cookie = sessionCookie(signIn)
+    expect(await (await request('get-session', undefined, cookie)).json()).toMatchObject({ user: { id: user.id, role: 'CUSTOMER' } })
+    expect(await (await request('fixture-owned', undefined, cookie)).json()).toEqual({ id: user.id })
+    expect(await (await request('fixture-optional', undefined, cookie)).json()).toEqual({ id: user.id })
+    expect((await request('update-user', { name: 'Updated Customer' }, cookie)).status).toBe(200)
+
+    user.role = 'ADMIN'
+    const before = structuredClone(fixture.db)
+    const session = await request('get-session', undefined, cookie)
+    expect(session.status).toBe(200)
+    expect(await session.json()).toBeNull()
+    expect((await request('fixture-owned', undefined, cookie)).status).toBe(401)
+    expect(await (await request('fixture-optional', undefined, cookie)).json()).toEqual({ id: null })
+    for (const [path, body] of [
+      ['list-accounts', undefined],
+      ['update-user', { name: 'Rejected Change' }],
+      ['change-password', { currentPassword: password, newPassword: 'fixture-replacement-password' }],
+      ['revoke-sessions', {}],
+    ]) {
+      expect((await request(path, body, cookie)).status).toBe(401)
+    }
+    expect((await request('sign-out', {}, cookie)).status).toBe(200)
+    expect(fixture.db).toEqual(before)
+  })
+})
+
 describe('customer-only password recovery', () => {
   it('issues no reset proof or email for staff, inactive, or unknown accounts', async () => {
     const now = new Date()
@@ -195,9 +253,15 @@ describe('customer-only password recovery', () => {
     expect(token).toBeTruthy()
     const newPassword = 'fixture-replacement-passphrase'
     user.role = 'ADMIN'
+    const credential = fixture.db.account.find(account => account.userId === user.id)
+    const originalHash = credential.password
+    const callback = await request('reset-password/' + token + '?callbackURL=' + encodeURIComponent(base + '/account/reset-password'))
+    expect(callback.status).toBe(400)
+    expect(callback.headers.get('location')).toBeNull()
     const staffReset = await request('reset-password', { token, newPassword })
     expect(staffReset.status).toBe(400)
     expect(await staffReset.json()).toMatchObject({ code: 'INVALID_TOKEN' })
+    expect(fixture.db.account.find(account => account.userId === user.id).password === originalHash).toBe(true)
     user.role = 'CUSTOMER'
     user.status = 'DEACTIVATED'
     expect((await request('reset-password', { token, newPassword })).status).toBe(400)

@@ -1,8 +1,8 @@
 import { computed, onMounted, onScopeDispose, reactive, ref, watch } from 'vue'
-import { fetchCustomerAuthReadiness, startCustomerGoogleSignIn } from '../api/accountAuth.api.js'
+import { fetchCustomerAuthReadiness, startCustomerApple, startCustomerGoogleSignIn } from '../api/accountAuth.api.js'
 import { useAccountAuth } from './useAccountAuth.js'
 import { joinAccountName, normalizeAccountEmail, validateAccountEntryFields } from '../validators/account.validators.js'
-import { rememberGoogleReturn, safeAccountReturn } from '../utils/accountNavigation.js'
+import { rememberProviderReturn, safeAccountReturn } from '../utils/accountNavigation.js'
 import { useAccountFieldValidation } from './useAccountFieldValidation.js'
 
 export function accountEntryError(error, creating = false) {
@@ -36,30 +36,33 @@ export function useAccountEntry({ creating: initialCreating = false, redirect, o
     ? verificationHandoff.value.callbackURL
     : defaultCallback)
   let active = true
-  const googleAvailable = ref(false), googleBusy = ref(false), googleError = ref('')
+  const googleAvailable = ref(false), appleAvailable = ref(false), providerBusy = ref(''), providerError = ref('')
   onMounted(async () => {
     try {
       const readiness = await fetchCustomerAuthReadiness()
       if (active) googleAvailable.value = readiness?.googleSignInOrigin === window.location.origin
+      if (active) appleAvailable.value = readiness?.appleSignInOrigin === window.location.origin
     } catch { /* Email sign-in and guest checkout remain available. */ }
   })
-  async function continueWithGoogle() {
-    if (!googleAvailable.value || busy.value || accountCreated.value || review.value) return
-    busy.value = true; googleBusy.value = true; googleError.value = ''
+  async function continueWithProvider(provider) {
+    const apple = provider === 'apple'
+    const available = apple ? appleAvailable.value && !creating.value : googleAvailable.value
+    if (!available || busy.value || accountCreated.value || review.value) return
+    busy.value = true; providerBusy.value = provider; providerError.value = ''
     try {
-      const url = await startCustomerGoogleSignIn(target)
+      const url = apple ? await startCustomerApple() : await startCustomerGoogleSignIn(target)
       const blocked = active && prepareGoogle ? await prepareGoogle(normalizeAccountEmail(form.email)) : ''
       if (blocked) {
-        googleError.value = blocked
+        providerError.value = blocked
         return
       }
       if (active) {
-        rememberGoogleReturn(target)
+        rememberProviderReturn(target, provider)
         window.location.assign(url)
       }
     } catch {
-      if (active) googleError.value = 'Google sign-in could not start. Try again or use your email.'
-    } finally { busy.value = false; googleBusy.value = false }
+      if (active) providerError.value = (apple ? 'Apple' : 'Google') + ' sign-in could not start. Try again or use your email.'
+    } finally { busy.value = false; providerBusy.value = '' }
   }
   watch(() => Object.values(form), () => { credentialsRejected.value = false; serverMessage.value = '' }, { flush: 'sync' })
   watch(() => normalizeAccountEmail(form.email), () => { needsEmailVerification.value = false }, { flush: 'sync' })
@@ -132,5 +135,5 @@ export function useAccountEntry({ creating: initialCreating = false, redirect, o
   }
   function edit() { if (!busy.value) { review.value = false; serverMessage.value = '' } }
   onScopeDispose(() => { active = false; clearPasswords() })
-  return { creating, form, fullName, review, message, loading, accountCreated, credentialsRejected, verificationPending, needsEmailVerification, verificationCallback, googleAvailable, googleBusy, googleError, continueWithGoogle, errors: validation.errors, fieldStates: validation.states, touch: validation.touch, submit, edit, switchMode }
+  return { creating, form, fullName, review, message, loading, accountCreated, credentialsRejected, verificationPending, needsEmailVerification, verificationCallback, googleAvailable, appleAvailable, providerBusy, providerError, continueWithProvider, errors: validation.errors, fieldStates: validation.states, touch: validation.touch, submit, edit, switchMode }
 }

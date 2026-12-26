@@ -25,6 +25,20 @@ export async function fetchCustomerAuthReadiness() {
   return parseAuthResponse(await fetchApi(`${AUTH_API_URL}/readiness`), 'Unable to check account recovery.')
 }
 
+export async function startCustomerApple(link = false) {
+  const response = await fetchApi(AUTH_API_URL + (link ? '/apple/link' : '/apple/sign-in'), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+  })
+  const result = await parseAuthResponse(response, 'Unable to connect to Apple.')
+  const url = new URL(result?.url)
+  if (url.origin !== 'https://appleid.apple.com' || url.pathname !== '/auth/authorize'
+    || url.username || url.password || url.hash || !url.searchParams.get('state')
+    || url.searchParams.get('redirect_uri') !== window.location.origin + AUTH_API_URL + '/callback/apple') {
+    throw new Error('Unable to connect to Apple.')
+  }
+  return url.href
+}
+
 export async function startCustomerGoogleSignIn(callbackURL) {
   const response = await fetchApi(`${AUTH_API_URL}/sign-in/social`, {
     method: 'POST',

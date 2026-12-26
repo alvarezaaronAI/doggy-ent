@@ -13,7 +13,7 @@ export function isCustomerResetVerification(identifier) {
 }
 
 export async function requireEligibleCustomerReset(ctx) {
-  const token = ctx.body?.token || ctx.query?.token
+  const token = ctx.params?.token ?? (ctx.body?.token || ctx.query?.token)
   const adapter = ctx.context.internalAdapter
   if (typeof token === 'string' && token.length > 0 && token.length <= 256) {
     const proof = await adapter.findVerificationValue(resetPrefix + token)

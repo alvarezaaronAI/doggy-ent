@@ -13,17 +13,17 @@ export function accountRedirectQuery(value) {
   return redirect ? { redirect } : {}
 }
 
-const googleReturnKey = 'doggy-ent-google-return:v1'
+const returnKey = provider => 'doggy-ent-' + provider + '-return:v1'
 
-export function rememberGoogleReturn(target) {
-  try { sessionStorage.setItem(googleReturnKey, JSON.stringify({ target, expires: Date.now() + 10 * 60_000 })) }
-  catch { /* The OAuth state still carries the return. */ }
+export function rememberProviderReturn(target, provider) {
+  try { sessionStorage.setItem(returnKey(provider), JSON.stringify({ target, expires: Date.now() + 10 * 60_000 })) }
+  catch { /* Return to the account if session storage is unavailable. */ }
 }
 
-export function takeGoogleReturn() {
+export function takeProviderReturn(provider) {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(googleReturnKey) || 'null')
-    sessionStorage.removeItem(googleReturnKey)
+    const saved = JSON.parse(sessionStorage.getItem(returnKey(provider)) || 'null')
+    sessionStorage.removeItem(returnKey(provider))
     return saved?.expires > Date.now() ? safeAccountReturn(saved.target) : ''
   } catch { return '' }
 }

@@ -17,6 +17,43 @@ model StorefrontContent {
   updatedAt   DateTime @updatedAt
 }
 
+enum ContentStudioKind {
+  image
+  text
+}
+
+enum ContentStudioStatus {
+  submitted
+  approved
+  changes
+}
+
+model ContentStudioItem {
+  id        String              @id
+  kind      ContentStudioKind
+  text      String              @default("")
+  width     Int?
+  height    Int?
+  byteSize  Int                 @default(0)
+  revision  Int                 @default(1)
+  status    ContentStudioStatus @default(submitted)
+  feedback  String              @default("")
+  updatedAt DateTime            @updatedAt
+  image     ContentStudioImage?
+}
+
+model ContentStudioImage {
+  itemId String            @id
+  bytes  Bytes
+  item   ContentStudioItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+}
+
+model ContentStudioInvite {
+  id        Int      @id
+  tokenHash Bytes
+  expiresAt DateTime
+}
+
 model MediaAsset {
   id                String         @id @default(uuid())
   name              String

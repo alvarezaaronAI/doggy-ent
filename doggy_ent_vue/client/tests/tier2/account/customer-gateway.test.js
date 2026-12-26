@@ -12,6 +12,38 @@ const request = (path, method = 'GET', headers = {}) => new Request(`https://sho
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); getVercelProof.mockReset(); vi.resetModules(); vi.doUnmock('../../../src/shared/config/applicationSurface.js') })
 
 describe('first-party customer gateway boundary', () => {
+  it('isolates Apple state, admits only gated Apple form posts and filters callback cookies', async () => {
+    const shop = 'https://chaseandevie.com'
+    const start = new Request(shop + '/api/customer-auth/apple/link', { method: 'POST', headers: {
+      'sec-fetch-site': 'same-origin', origin: shop, 'x-real-ip': '198.51.100.7',
+    } })
+    const callback = (extra = {}) => new Request(shop + '/api/customer-auth/callback/apple', { method: 'POST', headers: {
+      'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document',
+      'content-type': 'application/x-www-form-urlencoded', origin: 'https://appleid.apple.com', 'x-real-ip': '198.51.100.7',
+      cookie: '__Host-shop-apple-state=only; __Secure-better-auth.state=other; better-auth.session_token=staff', ...extra,
+    } })
+    const active = { ...env, CUSTOMER_APPLE_TRANSPORT: 'true', VERCEL: '1', VERCEL_ENV: 'production' }
+    expect(createCustomerGatewayPlan(start, env)).toBeNull()
+    expect(createCustomerGatewayPlan(callback(), env)).toBeNull()
+    for (const extra of [{ origin: shop }, { cookie: '' }, { 'sec-fetch-mode': 'cors' }, { 'content-type': 'application/json' }]) {
+      expect(createCustomerGatewayPlan(callback(extra), active)).toBeNull()
+    }
+    for (const [name, value] of Object.entries(active)) vi.stubEnv(name, value)
+    const send = vi.fn()
+    vi.stubGlobal('fetch', send)
+    expect((await proxy(start)).status).toBe(503)
+    expect(send).not.toHaveBeenCalled()
+    getVercelProof.mockReturnValue('official-vercel-proof-fixture-only')
+    send.mockResolvedValueOnce(Response.json({}, { headers: { 'set-cookie': '__Secure-better-auth.state=only; Secure; HttpOnly' } }))
+    expect((await proxy(start)).headers.get('set-cookie')).toContain('__Host-shop-apple-state=only; Path=/; Max-Age=600; Secure; HttpOnly; SameSite=None')
+    send.mockResolvedValueOnce(new Response(null, { status: 303, headers: { location: 'https://other.example.test/', 'set-cookie': 'better-auth.session_token=bad' } }))
+    const failure = await proxy(callback())
+    const outgoing = send.mock.lastCall[1].headers
+    expect(outgoing.get('cookie')).toBe('__Secure-better-auth.state=only')
+    expect(outgoing.get('x-shop-apple-origin')).toBe(shop)
+    expect(failure.headers.get('location')).toBe(shop + '/account/sign-in?apple=not-completed')
+    expect(failure.headers.get('set-cookie')).not.toContain('session_token')
+  })
   it('selects an isolated storefront artifact for both production and preview deployments', () => {
     const config = JSON.parse(fs.readFileSync(new URL('../../../vercel.json', import.meta.url), 'utf8'))
     expect(config.buildCommand).toBe('npm run build:storefront')
