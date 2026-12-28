@@ -1,10 +1,128 @@
 # Doggy Ent Project Handoff
 
+## CE-018: Reconcile production as v0.1.2
+
+[Release record](docs/work-checkpoints/2026-12-26-production-alignment.md)
+and [QA 018](docs/qa/runs/2026-12-26-018-production-alignment.md).
+Combine the shipped storefront/API and protected Admin. No new database
+changes, payment synchronization, Batch Planner, provider activation or
+new data capture in this release. Older development records describe the
+integration branch and are not evidence of production availability.
+Local acceptance passed. The production and GitHub close-out are tracked
+in the release record; a candidate version alone is not proof of rollout.
+
+## CE-017: Versioned delivery
+
+Live prelaunch storefront and API: [v0.1.1](https://github.com/alvarezaaronAI/doggy-ent/tree/v0.1.1)
+from release/v0.1.1 at 66a9975. Verified on chaseandevie.com; Apple sign-in
+remains disabled. PR #148 integrated the [Definition of Done](docs/engineering/definition-of-done.md)
+and automated version policy into dev-main. Main was not promoted. Use the
+[release checkpoint](docs/work-checkpoints/2026-12-26-versioned-delivery.md)
+and [QA 017](docs/qa/runs/2026-12-26-017-versioned-delivery.md) before the
+next release. Do not conflate integration, hosting, or provider activation.
+
+## Admin accounts
+
+[Invitation and access checkpoint](docs/work-checkpoints/2026-12-21-admin-accounts.md)
+and [QA 015](docs/qa/runs/2026-12-21-015-admin-accounts.md).
+Operations > Admin accounts lists staff and issues one-time, equal-access
+invitations. The [scoped Admin and API release](docs/work-checkpoints/2026-12-21-admin-accounts-release.md)
+is live. [QA 016](docs/qa/runs/2026-12-21-016-admin-accounts-release.md)
+confirmed the protected directory and URL-only viewer invitation. The owner
+still issues the store invitation; recipient acceptance has not been tested live.
+
+## Apple Account Linking (Disabled)
+
+[Implementation checkpoint](docs/work-checkpoints/2026-12-16-apple-account-linking.md)
+and [QA 014](docs/qa/runs/2026-12-16-014-apple-account-linking.md). Integration only.
+Existing verified customers must explicitly connect Apple in Profile before
+using the shared sign-in form. No paid enrollment, production switch, account
+change or schema change. This is independent of Apple Pay.
+
+## Studio Release and Wallet Checks
+
+See the [hosted release checkpoint](docs/work-checkpoints/2026-12-16-studio-release-wallet-qa.md)
+and [QA 013](docs/qa/runs/2026-12-16-013-studio-and-wallets.md). Studio is live behind
+the existing Admin protection. The three private tables are installed.
+Payment and planner migrations remain excluded. Device approval and
+end-to-end wallet refunds remain open.
+
+## Google Pay Visibility
+
+See [wallet visibility and branding](docs/work-checkpoints/2026-12-16-google-pay-visibility.md)
+and [QA 012](docs/qa/runs/2026-12-16-012-google-pay-visibility.md).
+The official storefront now shows Google Pay in supported browsers, verified
+in Chrome. The public URL uses test payments. An available wallet is not a
+verified charge. Native Apple Pay label confirmation remains open.
+
+## Partner Content Studio
+
+See the [private content intake checkpoint](docs/work-checkpoints/2026-12-15-partner-content-studio.md)
+for draft-only partner uploads, Admin review, and release boundaries.
+See [QA run 011](docs/qa/runs/2026-12-15-011-content-studio.md) for local
+evidence and remote acceptance steps before the hosted release.
+
+## Sandbox Wallet Checkout
+
+See [the wallet QA checkpoint](docs/work-checkpoints/2026-12-12-stripe-wallet-sandbox-qa.md)
+for Apple Pay, Google Pay, and automatic refund reconciliation evidence.
+Sign in with Apple remains deferred. No production account, database,
+deployment, or payment settings were changed.
+
+## Batch Planner
+
+See the [batch planner checkpoint](docs/work-checkpoints/2026-12-11-admin-batch-planner.md)
+for the first inventory and costing workflow, verification and release gates.
+See the [weigh-in checkpoint](docs/work-checkpoints/2026-12-11-batch-yield-weigh-ins.md)
+for the two-stage measurements and meat-specific yield estimates. The
+production database has not been migrated for either change.
+
+## Blueprint Wireframe Styling
+
+Coverage page layouts keep the original dark dotted grid. Cards show names
+and descriptions without images or source filenames. See the
+[wireframe checkpoint](docs/work-checkpoints/2026-12-10-blueprint-wireframe.md).
+
+## Blueprint Storefront Previews
+
+See the [storefront previews checkpoint](docs/work-checkpoints/2026-12-10-blueprint-storefront-previews.md)
+for the visual page cards, map navigation, verification and release status.
+
+## Blueprint Page Layout Coverage
+
+See the [page-layout checkpoint](docs/work-checkpoints/2026-12-10-blueprint-page-layout.md)
+for the grouped Coverage pages, Vue widget cards, exact map links and Admin
+release evidence. This view is a source-based layout, not live page data.
+
+## Blueprint Dropdown Readability
+
+The owner narrowed the request to dropdown contrast only. See
+the [dropdown checkpoint](docs/work-checkpoints/2026-12-10-blueprint-dropdown-contrast.md)
+for the scoped changes, browser checks, and Admin release evidence.
+
+## Policy And Google Blueprint
+
+See the [Admin Blueprint checkpoint](docs/work-checkpoints/2026-12-09-blueprint-google-release.md)
+for both maps, the simulation checks and Admin-only rollout status. The
+storefront policies were published separately; a Blueprint replay never
+enables Google, sends email or records real activity.
+
 ## Approved Policies And Public Google Release
 
 The owner approved the prelaunch Privacy and Terms wording and requested
 publication. See [this release checkpoint](docs/work-checkpoints/2026-12-09-google-policy-release.md)
 for the official-domain release and separate Google activation checks.
+Google Search Console confirmed domain ownership by DNS. The production
+Google app and verified Chase & Evie branding are published. The Google
+button is live on the official Account and Checkout forms. An actual
+Google sign-in and checkout return are still owner acceptance checks.
+
+## Prelaunch Privacy And Terms
+
+The owner selected Chase & Evie Co. as the public operator name. See the
+[policy review checkpoint](docs/work-checkpoints/2026-12-09-google-policy-pages.md).
+The two documents and shared Google sign-in disclosure are ready for review.
+They are not effective yet and Google Cloud has not been changed.
 
 ## Admin Vercel Build Guard
 
@@ -12,39 +130,188 @@ See the [Admin build guard checkpoint](docs/work-checkpoints/2026-12-09-admin-ve
 The failed Admin attempt did not replace its live artifact. This repair
 changes deployment configuration only; it does not turn on Google sign-in.
 
+## Public Google Sign-In
+
+See the [public Google sign-in checkpoint](docs/work-checkpoints/2026-12-09-public-google-sign-in.md)
+for the public mode and the activation gate. The live site still runs the
+Google-off pilot release. The existing Privacy and Terms pages are drafts;
+their approval and Google's production configuration are separate from the
+code change. No live login test was requested from Codex.
+
 ## Official-Domain Google Pilot
 
-[Private test and production checks](docs/work-checkpoints/2026-12-09-google-sign-in-pilot.md).
-The approved storefront and API release is live with Google still off.
-The Railway API credentials were applied without setting the activation origin.
-Do not treat the Google provider status or CI as live sign-in acceptance.
+See the [private Google test checkpoint](docs/work-checkpoints/2026-12-09-google-sign-in-pilot.md).
+The official storefront and Railway API run the private pilot code with
+Google off. The server-only credentials were applied and Admin is unchanged.
+The real sign-in and checkout-return checks need one approved fresh Gmail
+account and the test browser's network.
 
-## Google Sign-In Production Candidate (2026-12-09)
+## Private OAuth Setup (2026-12-09)
 
-See [production OAuth preflight](docs/work-checkpoints/2026-12-09-google-production-candidate.md).
-Google sign-in is not activated. The candidate preserves the deployed
-storefront password-reset fix and does not take the full `dev-main` diff.
+See the [Google setup and wallet test checkpoint](docs/work-checkpoints/2026-12-09-private-oauth-setup.md)
+and [deferred Apple prerequisites](docs/architecture/auth-roadmap.md#sign-in-with-apple-deferred).
+Real Google verification is pending access to a separate test OAuth client.
+Wallet purchases and refunds follow that check. No production changes.
 
-## Shared Customer Account Entry (2026-12-01, Local)
+## Private Provider QA And Blueprint (2026-12-08)
+
+See the [private testing checkpoint](docs/work-checkpoints/2026-12-08-private-provider-blueprint.md).
+Sandbox wallet domain registration is verified, but native wallet checkout
+is not yet accepted. Two new maps distinguish account sign-in, deferred
+Apple sign-in, and Stripe wallet payments. Production stays untouched.
+
+## Google Sign-In And Wallet QA (2026-12-08)
+
+See the [Google sign-in checkpoint](docs/work-checkpoints/2026-12-08-google-sign-in-wallet-qa.md).
+The existing account entry form is reused, with Apple sign-in deferred.
+Production is unchanged.
+
+## Archived Email Draft Review (2026-12-05)
+
+See the [draft recovery checkpoint](docs/work-checkpoints/2026-12-05-admin-manual-receipt-draft.md)
+and [QA run 008](docs/qa/runs/2026-12-05-008-admin-manual-receipt-draft.md).
+The original uncommitted checkout remains untouched. The reviewed payment
+receipt fallback is live in Admin Orders only, with no provider sends or
+changes to the storefront or API.
+
+## Auth Feedback Repair And Sandbox Order (2026-12-04)
+
+The password-reset and staff sign-in accessibility fixes are live on their
+regular Vercel sites. Independent QA retested both, and one isolated USD
+13.99 Sandbox order and full refund passed. See the
+[release checkpoint](docs/work-checkpoints/2026-12-04-auth-feedback-release.md)
+for verified aliases, rollback IDs, and the remaining provider/device gates.
+
+## Website Browser QA Resume (2026-12-04)
+
+Resume the interrupted website QA baseline without changing the live shop.
+See [QA run 006](docs/qa/runs/2026-12-04-006-website-browser.md) for the
+current desktop/mobile journey results, findings, and next acceptance gates.
+
+## Blueprint Coverage Completion (2026-12-03)
+
+See the [release checkpoint](docs/work-checkpoints/2026-12-03-blueprint-complete-coverage.md)
+and [QA run](docs/qa/runs/2026-12-03-005-blueprint-complete-coverage.md).
+System Blueprint covers all 44 named routes, 44 service files and 12
+integrations in the current project inventory, with 18 maps and 117
+offline replays. Open it in [the normal live Admin](https://doggy-ent-admin.vercel.app/admin/system-blueprint).
+No live data collection is enabled.
+
+## Native Admin Blueprint (2026-12-03)
+
+See the [release checkpoint](docs/work-checkpoints/2026-12-03-admin-native-blueprint.md)
+for [System Blueprint inside the live Admin workspace](https://doggy-ent-admin.vercel.app/admin/system-blueprint).
+No real-data collection is enabled.
+
+## Admin Blueprint Navigation (2026-12-03)
+
+The first live Admin Operations menu linked to a separate protected Preview.
+The native integration above supersedes that navigation.
+See the [release checkpoint](docs/work-checkpoints/2026-12-03-admin-blueprint-navigation.md)
+for source and deployment verification. No real-data tracking is enabled.
+
+## Blueprint Storefront Startup (2026-12-03)
+
+See the [active checkpoint](docs/work-checkpoints/2026-12-03-blueprint-storefront-startup.md)
+and [QA run 004](docs/qa/runs/2026-12-03-004-blueprint-storefront-startup.md)
+for the Home and Giving maps and the verified, protected
+[simulation-only Admin Preview](https://doggy-ent-admin-98keaqm3k-alvarezaaronais-projects.vercel.app/admin/system-blueprint).
+This earlier Preview release did not change the live Admin deployment.
+
+## Blueprint Coverage And Account Email (2026-12-03)
+
+See the [checkpoint](docs/work-checkpoints/2026-12-03-blueprint-coverage-email.md)
+and [QA run](docs/qa/runs/2026-12-03-003-blueprint-coverage-email.md) for the
+current private development work.
+
+## Admin System Blueprint (2026-12-02)
+
+Private-dev implementation tracks the storefront-to-order map and selected
+operational failures. See the [checkpoint](docs/work-checkpoints/2026-12-02-admin-system-blueprint.md)
+and [QA run](docs/qa/runs/2026-12-02-002-system-blueprint.md) for verified scope.
+
+## Website QA Team (2026-12-02)
+
+The [QA agents playbook](docs/qa/AGENTS.md) assigns lanes and requires a
+committed report, severity-ranked findings and retests after each run.
+Start repair work from the [Run 001 report](docs/qa/runs/2026-12-02-001-baseline.md);
+the QA branch does not authorize a production deployment.
+
+## Direct Stripe Sandbox Delivery QA (2026-12-02, Temporary Tunnel Passed)
+
+Stripe delivered to a webhook-only temporary HTTPS tunnel and automatically
+retried the same signed event after an initial 503. Protected local Admin
+showed partial and full refund totals without Sync from Stripe. The test-only
+destination and tunnel were removed; production and paid hosting were not
+used. Persistent staging and live payment/refund acceptance are separate.
+See the [direct delivery checkpoint](docs/work-checkpoints/2026-12-02-stripe-direct-webhook-qa.md).
+
+## Git Task Boundaries (2026-12-02)
+
+Decide on every request whether there is a Git change, an unmerged task to
+continue, or a new task branch to create. Report commit, push, PR, and deployment
+separately. See the [branch decision table](docs/engineering/git-workflow.md#decide-on-every-request).
+The original checkout still has uncommitted `feat/branded-account-email` work.
+It was preserved; the Stripe implementation and this workflow change use the
+separate clean task worktree.
+
+Use the [GitHub sync close-out](docs/engineering/git-workflow.md#github-sync-close-out)
+after publication. At the 2026-12-02 audit, the clean checkout matched its own
+`origin/dev-main`; the Changes menu's +1,320/-71 matched the comparison
+against production `main`, not unpublished work. The older
+`feat/branded-account-email` checkout had 31 local paths and no upstream.
+Keep that checkout intact: the published signup/recovery implementation
+supersedes its draft, and any still-useful email behavior needs separate review.
+
+## Stripe Order Refund Sync (2026-12-02, Sandbox QA)
+
+Admin now has separate Stripe payment and fulfillment status, with settled and
+pending refund totals, a protected sync action, and a link to the exact Stripe
+payment. Sandbox refund notifications re-read Stripe before changing the app.
+Cancellation still affects fulfillment only. The migration and handler were
+tested locally against real sandbox refunds and signed local replay; no hosted
+endpoint, database, or payment settings were changed. See the
+[refund sync checkpoint](docs/work-checkpoints/2026-12-02-stripe-order-refund-sync.md).
+Feature branch `feat/stripe-order-refund-sync` at `a3619cb` passed GitHub Quality
+and [PR #94](https://github.com/alvarezaaronAI/doggy-ent/pull/94) merged only to
+`dev-main` at `f67ec96`. Production source stayed at `86b4fed`. Direct delivery
+from Stripe to an isolated hosted development endpoint is still unverified.
+
+## Stripe Sandbox Card, Order And Refund QA (2026-12-02)
+
+An actual test Visa succeeded in Chase and Evie Sandbox using the
+production-equivalent checkout code and a disposable local order database.
+The live storefront and Railway orders were not used. One paid order matched
+the Stripe amount, and retrying finalization returned the same order with one
+stock decrement. See the [sandbox payment checkpoint](docs/work-checkpoints/2026-12-02-stripe-sandbox-order-qa.md)
+for the evidence and untested payment paths. Stripe also confirmed one full
+refund on that same test charge. Local Admin stayed Paid until staff recorded
+Refunded, which persisted after reload with an audit entry. Stripe refunds
+did not automatically update the app in that baseline; see the later Sandbox QA above.
+
+## Shared Customer Account Entry (2026-12-01, Live)
 
 The storefront account pages and checkout popup now mount the same Vue
 sign-in and signup forms. Checkout only supplies the dialog, optional
 prefill and return handoff. No new auth backend, provider, data or payment
-behavior was introduced. See the [shared account entry checkpoint](docs/work-checkpoints/2026-12-01-shared-account-entry.md)
-for evidence and the release gate.
+behavior was introduced. Release PR #92 shipped main `86b4fed`. Branded
+signup verification, password reset and signed-in checkout to payment
+were checked on 2026-12-02 without placing an order. See the [shared account entry checkpoint](docs/work-checkpoints/2026-12-01-shared-account-entry.md)
+for test coverage and limits.
 
 ## Branded Storefront Cutover (2026-12-01)
 
 `chaseandevie.com` is attached to the existing production shop, with
-DMARC published in non-enforcing mode. Keep the old production address
-active until real signup verification, password reset and checkout pass on
-the branded address. See the [cutover checkpoint](docs/work-checkpoints/2026-12-01-branded-storefront-domain.md).
+DMARC published in non-enforcing mode. The branded security messages
+and checkout smoke passed; the old production address is still active
+and unredirected. See the [cutover checkpoint](docs/work-checkpoints/2026-12-01-branded-storefront-domain.md)
+for remaining cutover checks.
 
 ## Customer Email Activation (2026-11-30)
 
 Owner verification and password-reset delivery passed locally and on the
-existing production storefront after activation. The branded-address
-recheck is separate and still pending. The activation release restricts recovery to
+existing production storefront after activation, and later on the branded
+address. The activation release restricts recovery to
 active customers, shares the email budget across reset and verification,
 and describes the checkout verification draft in Cookies & Storage. See the
 [activation checkpoint](docs/work-checkpoints/2026-11-30-customer-email-activation.md)

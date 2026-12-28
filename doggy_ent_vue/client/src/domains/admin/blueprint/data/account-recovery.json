@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "account-recovery",
+  "title": "Customer password recovery",
+  "pages": ["/account/forgot-password", "/account/reset-password"],
+  "pageIds": ["account-forgot-password", "account-reset-password"],
+  "integrations": ["vercel-customer-gateway", "better-auth", "postgres", "resend"],
+  "nodes": {
+    "forgot": {"name":"Forgot password","kind":"vue","file":"client/src/domains/account/views/AccountForgotPasswordView.vue","description":"Checks email readiness on mount. A confirmed unavailable sender disables submission and points to Contact; an inconclusive check offers Try again.","desktop":[0,0],"compact":[0,0],"related":["client/src/domains/account/utils/accountNavigation.js"]},
+    "form-state": {"name":"Recovery form and API","kind":"state","file":"client/src/domains/account/composables/useAccountRecovery.js","description":"Validates email and password confirmation before sending. Holds link proof only in memory and clears the cached customer session, proof and passwords after a successful reset.","desktop":[1,0],"compact":[1,0],"related":["client/src/domains/account/api/accountAuth.api.js","client/src/domains/account/validators/account.validators.js","client/src/domains/account/composables/useAccountAuth.js"]},
+    "gateway": {"name":"Hosted same-origin gateway","kind":"server","file":"client/runtime/customerGateway.js","description":"On the hosted storefront, recovery requests use the storefront origin. The gateway allows reviewed paths and methods, rejects cross-site requests and forwards to the configured HTTPS API.","desktop":[2,0],"compact":[1,1],"related":["client/src/shared/utils/customerApiRoutes.js","client/src/shared/api/http.js"]},
+    "gate": {"name":"Recovery readiness and ingress","kind":"server","file":"server/src/domains/auth/routes/customerRecovery.routes.js","description":"Backend ingress and rate limits run first. Readiness returns one no-store availability flag. A reset-link request gets 503 before account lookup if live delivery is unavailable.","desktop":[3,0],"compact":[1,2],"related":["server/src/app.js","server/src/app/middleware/auth/customerAuthIngress.js","server/src/domains/auth/controllers/customerRecovery.controller.js","server/src/domains/auth/services/customerRecovery.service.js"]},
+    "auth": {"name":"Better Auth reset engine","kind":"server","file":"server/src/domains/auth/services/customerAuth.service.js","description":"Issues short-lived reset proof for eligible active customers. On redemption it checks the proof and customer eligibility again. Request acceptance does not reveal account existence or confirm delivery.","desktop":[3,1],"compact":[1,3],"related":["server/src/domains/auth/services/customerRecovery.service.js","server/src/app/middleware/auth/boundedAuthHandler.js"]},
+    "records": {"name":"Customer, proof and sessions","kind":"database","file":"server/prisma/schema.prisma","description":"Better Auth uses Prisma and PostgreSQL for the customer, proof, credential and session records. A successful reset changes the credential, consumes the proof and revokes earlier sessions.","desktop":[3,2],"compact":[0,3],"related":["server/src/domains/auth/services/customerAuth.service.js","server/src/db/prisma.js"]},
+    "email-link": {"name":"Storefront reset link","kind":"server","file":"server/src/domains/auth/utils/customerPasswordReset.js","description":"Builds a branded reset link using an approved storefront origin and private proof in the fragment. Only an eligible same-origin checkout hint is preserved in new email links.","desktop":[2,1],"compact":[1,4],"related":["server/src/config/env.js","server/src/domains/emails/mappers/emailPayloads.mapper.js","server/src/domains/emails/mappers/accountSecurityEmail.mapper.js"]},
+    "delivery": {"name":"Server-side email delivery","kind":"server","file":"server/src/domains/emails/services/emailProvider.service.js","description":"The reset callback attempts delivery through the existing server service. Provider acceptance, or a previously accepted identical delivery, is distinct from inbox arrival.","desktop":[2,2],"compact":[1,5],"related":["server/src/domains/auth/services/customerRecovery.service.js","server/src/domains/emails/repositories/resendBudget.repository.js","server/src/domains/emails/repositories/emailDelivery.repository.js"]},
+    "resend": {"name":"Resend provider","kind":"provider","file":"server/src/domains/emails/services/emailProvider.service.js","description":"The server requests delivery through Resend. An accepted request does not establish that the shopper received the message; a failed attempt can still yield generic request acceptance in the browser.","desktop":[2,3],"compact":[1,6],"related":[]},
+    "reset": {"name":"Reset password","kind":"vue","file":"client/src/domains/account/views/AccountResetPasswordView.vue","description":"Reads a new fragment or supported legacy query link, then removes proof and errors from the address bar. Opening is not redemption. Missing or invalid links offer a fresh request.","desktop":[1,1],"compact":[0,1],"related":["client/src/domains/account/utils/accountResetLink.js","client/src/domains/account/utils/accountNavigation.js"]},
+    "sign-in": {"name":"Sign in separately","kind":"vue","file":"client/src/domains/account/views/AccountSignInView.vue","description":"After a successful reset, the shopper can sign in explicitly with the new password. Recovery does not start a session; a safe return hint can travel with the sign-in link.","desktop":[1,2],"compact":[0,2],"related":["client/src/domains/account/utils/accountNavigation.js"]},
+    "contact": {"name":"Contact for help","kind":"vue","file":"client/src/domains/policies/views/PolicyView.vue","description":"The Contact page offers the shop email address when recovery mail is unavailable or does not arrive. This does not open a support case or guarantee assistance.","desktop":[0,1],"compact":[0,4],"related":["client/src/domains/policies/components/PolicyContent.vue","client/src/domains/policies/content/policyPages.js"]}
+  },
+  "edges": {
+    "check-readiness": {"from":"forgot","to":"form-state","kind":"flow","bend":null},
+    "send-request": {"from":"form-state","to":"gateway","kind":"flow","bend":null},
+    "forward-request": {"from":"gateway","to":"gate","kind":"flow","bend":null},
+    "gate-response": {"from":"gate","to":"gateway","kind":"return","bend":"parallel"},
+    "browser-response": {"from":"gateway","to":"form-state","kind":"return","bend":"parallel"},
+    "show-forgot-result": {"from":"form-state","to":"forgot","kind":"return","bend":"parallel"},
+    "submit-email": {"from":"forgot","to":"form-state","kind":"flow","bend":"between"},
+    "email-help": {"from":"forgot","to":"contact","kind":"navigation","bend":null},
+    "enter-engine": {"from":"gate","to":"auth","kind":"flow","bend":null},
+    "lookup-records": {"from":"auth","to":"records","kind":"flow","bend":null},
+    "record-result": {"from":"records","to":"auth","kind":"return","bend":"parallel"},
+    "build-link": {"from":"auth","to":"email-link","kind":"flow","bend":null},
+    "send-email": {"from":"email-link","to":"delivery","kind":"flow","bend":null},
+    "call-provider": {"from":"delivery","to":"resend","kind":"provider","bend":null},
+    "provider-result": {"from":"resend","to":"delivery","kind":"return","bend":"parallel"},
+    "delivery-result": {"from":"delivery","to":"auth","kind":"return","bend":"between"},
+    "engine-response": {"from":"auth","to":"gate","kind":"return","bend":"parallel"},
+    "open-link": {"from":"email-link","to":"reset","kind":"navigation","bend":null},
+    "submit-password": {"from":"reset","to":"form-state","kind":"flow","bend":null},
+    "update-credential": {"from":"auth","to":"records","kind":"storage","bend":"between"},
+    "show-reset-result": {"from":"form-state","to":"reset","kind":"return","bend":"parallel"},
+    "request-fresh-link": {"from":"reset","to":"forgot","kind":"navigation","bend":"between"},
+    "continue-to-sign-in": {"from":"reset","to":"sign-in","kind":"navigation","bend":null}
+  },
+  "scenarios": [
+    {"id":"request-reset","group":"Request a link","title":"Request a password reset link","outcome":"The page says Request received. It neither confirms an account exists nor promises an email arrived. The password has not changed.","steps":[
+      {"text":"Open /account/forgot-password. The browser checks GET /api/customer-auth/readiness through the hosted same-origin gateway.","edges":["check-readiness","send-request","forward-request"]},
+      {"text":"The server reports that reset email is available. The browser enables the form.","edges":["gate-response","browser-response","show-forgot-result"]},
+      {"text":"The shopper enters a valid email. POST /api/customer-auth/request-password-reset passes through the gateway and the readiness guard to Better Auth.","edges":["submit-email","send-request","forward-request","enter-engine"]},
+      {"text":"For this eligible customer, Better Auth looks up the account and stores short-lived reset proof.","edges":["lookup-records","record-result"]},
+      {"text":"The server builds the storefront link and requests delivery through Resend. In this replay Resend accepts it; arrival is not known.","edges":["build-link","send-email","call-provider","provider-result","delivery-result"]},
+      {"text":"The generic response shows Request received, with instructions to check for mail or seek help.","edges":["engine-response","gate-response","browser-response","show-forgot-result"]}
+    ]},
+    {"id":"readiness-unavailable","group":"Request a link","title":"Reset email is unavailable","outcome":"The form stays disabled. Contact is available without a reset attempt or a change to the shopper's account or bag.","steps":[
+      {"text":"The page checks recovery readiness. Live delivery is unavailable, so the server returns false.","edges":["check-readiness","send-request","forward-request","gate-response"]},
+      {"text":"The page disables the email field and submit button. It does not try to send a link.","edges":["browser-response","show-forgot-result"]},
+      {"text":"Choose Contact us for help.","edges":["email-help"]}
+    ]},
+    {"id":"readiness-retry","group":"Request a link","title":"Retry a failed readiness check","outcome":"A fresh check can enable the form. Retrying the check itself does not request a reset link.","steps":[
+      {"text":"The readiness request fails in transit. The page cannot tell whether email is available and keeps the form disabled.","edges":["check-readiness","send-request","browser-response","show-forgot-result"]},
+      {"text":"Choose Try again to check readiness without submitting an email address.","edges":["check-readiness","send-request","forward-request"]},
+      {"text":"In this replay the check succeeds with delivery available, enabling the form.","edges":["gate-response","browser-response","show-forgot-result"]}
+    ]},
+    {"id":"reset-request-rate-limited","group":"Request a link","title":"Wait after too many reset requests","outcome":"The page asks the shopper to wait before trying again. It does not show Request received for this attempt.","failure":"gate","steps":[
+      {"text":"The hosted request starts from an enabled form and reaches the backend ingress.","edges":["submit-email","send-request","forward-request"]},
+      {"text":"The existing rate limiter responds with 429 before Better Auth. The browser shows the wait message.","edges":["gate-response","browser-response","show-forgot-result"]}
+    ]},
+    {"id":"delivery-unconfirmed","group":"Request a link","title":"The request is accepted but no email arrives","outcome":"Better Auth masks delivery failure behind the same generic response used for an absent account. The shopper can try again later or contact the shop.","steps":[
+      {"text":"With readiness available, a valid reset request reaches Better Auth.","edges":["submit-email","send-request","forward-request","enter-engine"]},
+      {"text":"For an eligible account, the engine prepares a reset link and the server asks Resend to deliver it. In this example the delivery attempt fails.","edges":["lookup-records","record-result","build-link","send-email","call-provider","provider-result","delivery-result"]},
+      {"text":"The page still says Request received. It cannot tell the shopper whether the address belongs to an account or whether delivery succeeded.","edges":["engine-response","gate-response","browser-response","show-forgot-result"]},
+      {"text":"If no message arrives after a few minutes, use the Contact link for help.","edges":["email-help"]}
+    ]},
+    {"id":"reset-password","group":"Use a link","title":"Save a new password and return to sign-in","outcome":"The password is updated and previous sessions end. The shopper still needs to sign in. This replay does not change any credentials.","steps":[
+      {"text":"If the shopper receives the message, they may open its storefront link. Vue reads the proof privately and removes it from the address bar without redeeming it.","edges":["open-link"]},
+      {"text":"Enter matching new passwords and submit. The browser sends proof and the new password to POST /api/customer-auth/reset-password through the hosted gateway.","edges":["submit-password","send-request","forward-request","enter-engine"]},
+      {"text":"The server checks for an unexpired proof belonging to an eligible customer.","edges":["lookup-records","record-result"]},
+      {"text":"Better Auth updates the credential, consumes the proof and revokes existing sessions.","edges":["update-credential","record-result"]},
+      {"text":"On success the browser clears cached customer session state, proof and passwords, then shows Password updated.","edges":["engine-response","gate-response","browser-response","show-reset-result"]},
+      {"text":"Choose Sign in with your new password. This is a separate step and does not happen automatically.","edges":["continue-to-sign-in"]}
+    ]},
+    {"id":"password-confirmation","group":"Use a link","title":"Correct a mismatched password confirmation","outcome":"The form shows what to fix without sending proof or a password to the server. Correcting the fields lets the shopper submit again.","failure":"form-state","steps":[
+      {"text":"A valid-looking link opens the reset form. The shopper enters two different passwords and presses Save new password.","edges":["open-link","submit-password"]},
+      {"text":"Local validation reports the mismatch and leaves the form available for correction.","edges":["show-reset-result"]}
+    ]},
+    {"id":"missing-reset-link","group":"Use a link","title":"Request a new link after opening an incomplete one","outcome":"A missing, malformed or already scrubbed link shows no password form. No reset is attempted.","steps":[
+      {"text":"Refresh /account/reset-password after its proof was removed from the address bar. No password form is shown. Choose Request a new link.","edges":["request-fresh-link"]},
+      {"text":"The Forgot password page checks readiness before allowing a new request.","edges":["check-readiness","send-request","forward-request","gate-response","browser-response","show-forgot-result"]}
+    ]},
+    {"id":"expired-or-used-reset-link","group":"Use a link","title":"Recover from an expired or already used link","outcome":"The password stays unchanged and the stale proof is not reused to recover the account. The shopper can request a fresh link.","steps":[
+      {"text":"Open an old link that has the expected format. It shows the form, but browser format checks do not establish validity.","edges":["open-link"]},
+      {"text":"Submit matching passwords. The server checks the stored proof and rejects it because it expired or was already consumed.","edges":["submit-password","send-request","forward-request","enter-engine","lookup-records","record-result"]},
+      {"text":"The reset page shows a safe error offering a fresh link rather than exposing backend details.","edges":["engine-response","gate-response","browser-response","show-reset-result"]},
+      {"text":"Choose Request a fresh reset link to return to Forgot password.","edges":["request-fresh-link"]}
+    ]}
+  ]
+}

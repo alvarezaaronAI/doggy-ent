@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "admin-campaigns-promos",
+  "title": "Admin promotions and Giving campaigns",
+  "pages": ["/admin/promos", "/admin/campaigns"],
+  "integrations": ["postgres"],
+  "nodes": {
+    "promos": {"name":"Promos library and tester","kind":"vue","file":"client/src/domains/admin/views/AdminPromosView.vue","description":"Manage saved codes, open protected usage analytics, or test a code without redeeming it.","desktop":[0,0],"compact":[0,0],"related":["client/src/domains/admin/components/AdminPromosLibrary.vue","client/src/domains/admin/components/AdminPromoAnalytics.vue"]},
+    "promo-form": {"name":"Promo editor and test state","kind":"state","file":"client/src/domains/admin/composables/useAdminPromos.js","description":"Validates editor inputs, delegates saving, requires a tester email and clears stale results when test inputs change.","desktop":[1,0],"compact":[1,0],"related":["client/src/domains/admin/mappers/adminPromoForm.mapper.js","client/src/domains/promos/composables/usePromos.js","client/src/domains/promos/api/promos.api.js"]},
+    "promo-api": {"name":"Protected promo management","kind":"server","file":"server/src/domains/promos/services/promos.service.js","description":"Validates normalized type rules, rejects duplicate codes and reads stored redemptions. The related Admin service re-exports the promo implementation.","desktop":[2,0],"compact":[1,1],"related":["server/src/domains/admin/services/promos.service.js","server/src/domains/promos/validators/promos.validator.js","server/src/domains/promos/repositories/promos.repository.js"]},
+    "promo-test": {"name":"Public promo validation","kind":"server","file":"server/src/domains/promos/routes/promos.routes.js","description":"The rate-limited validator checks active dates, usage limits, email eligibility and minimum subtotal against a subtotal rebuilt from submitted items. Testing does not redeem the code.","desktop":[2,1],"compact":[0,1],"related":["server/src/domains/checkout/services/checkoutCatalog.service.js","server/src/domains/promos/services/promos.service.js"]},
+    "records": {"name":"Promo and campaign records","kind":"database","file":"server/prisma/schema.prisma","description":"Stores codes and their usage, and campaign configuration and attribution records. These admin saves are not payments or donation payouts.","desktop":[3,1],"compact":[1,2],"related":[]},
+    "campaigns": {"name":"Giving campaigns library","kind":"vue","file":"client/src/domains/admin/views/AdminCampaignsView.vue","description":"Browse campaigns and open the focused editor. The canvas previews the current draft; it does not run checkout or change the public record.","desktop":[0,2],"compact":[0,3],"related":["client/src/domains/admin/components/AdminCampaignForm.vue","client/src/domains/admin/components/AdminCampaignsLibrary.vue"]},
+    "campaign-form": {"name":"Campaign draft and validation","kind":"state","file":"client/src/domains/admin/composables/useAdminCampaigns.js","description":"Builds the contribution, schedule, linked products and story payload. A failed write keeps the form; a failed list reload after Save is reported separately.","desktop":[1,2],"compact":[1,3],"related":["client/src/domains/admin/validators/adminCampaign.validator.js","client/src/domains/admin/mappers/adminCampaignForm.mapper.js","client/src/domains/admin/api/adminCampaigns.api.js","client/src/domains/campaigns/api/campaigns.api.js"]},
+    "campaign-api": {"name":"Campaign validation and save","kind":"server","file":"server/src/domains/campaigns/services/campaigns.service.js","description":"The protected save rechecks dates, contribution, page fields and uploaded media references. The related Admin service re-exports the same implementation.","desktop":[2,2],"compact":[1,4],"related":["server/src/domains/admin/services/campaigns.service.js","server/src/domains/campaigns/routes/campaigns.routes.js","server/src/domains/campaigns/controllers/campaigns.controller.js","server/src/domains/campaigns/validators/campaigns.validator.js","server/src/domains/campaigns/repositories/campaigns.repository.js"]},
+    "impact": {"name":"Read-only campaign impact","kind":"vue","file":"client/src/domains/admin/components/AdminCampaignAnalyticsModal.vue","description":"Shows impact from the selected campaign record, not a new payout or donation action.","desktop":[0,3],"compact":[0,4],"related":["client/src/domains/admin/components/AdminCampaignImpact.vue"]}
+  },
+  "edges": {
+    "promo-edit":{"from":"promos","to":"promo-form","kind":"flow","bend":null},
+    "promo-save":{"from":"promo-form","to":"promo-api","kind":"flow","bend":null},
+    "promo-data":{"from":"promo-api","to":"records","kind":"storage","bend":null},
+    "promo-result":{"from":"records","to":"promo-api","kind":"return","bend":"parallel"},
+    "promo-response":{"from":"promo-api","to":"promo-form","kind":"return","bend":"parallel"},
+    "promo-display":{"from":"promo-form","to":"promos","kind":"return","bend":"parallel"},
+    "test-code":{"from":"promo-form","to":"promo-test","kind":"flow","bend":null},
+    "test-lookup":{"from":"promo-test","to":"records","kind":"flow","bend":null},
+    "test-data":{"from":"records","to":"promo-test","kind":"return","bend":"parallel"},
+    "test-result":{"from":"promo-test","to":"promo-form","kind":"return","bend":"parallel"},
+    "campaign-edit":{"from":"campaigns","to":"campaign-form","kind":"flow","bend":null},
+    "campaign-save":{"from":"campaign-form","to":"campaign-api","kind":"flow","bend":null},
+    "campaign-data":{"from":"campaign-api","to":"records","kind":"storage","bend":null},
+    "campaign-result":{"from":"records","to":"campaign-api","kind":"return","bend":"parallel"},
+    "campaign-response":{"from":"campaign-api","to":"campaign-form","kind":"return","bend":"parallel"},
+    "campaign-display":{"from":"campaign-form","to":"campaigns","kind":"return","bend":"parallel"},
+    "show-impact":{"from":"campaign-form","to":"impact","kind":"flow","bend":"between"}
+  },
+  "scenarios": [
+    {"id":"promo-duplicate","group":"Promos","title":"Recover from a duplicate promo code","outcome":"The duplicate create is rejected. A corrected unique code can be saved without changing the original promo.","steps":[
+      {"text":"Create a promo with a code already in use. The server checks the normalized code and returns 409; the form stays open.","edges":["promo-edit","promo-save","promo-data","promo-result","promo-response","promo-display"]},
+      {"text":"Change to a unique code and save again. The server creates the record and the client reloads the list.","edges":["promo-edit","promo-save","promo-data","promo-result","promo-response"]},
+      {"text":"The protected list refresh returns the saved code.","edges":["promo-save","promo-data","promo-result","promo-response","promo-display"]}
+    ]},
+    {"id":"promo-email-eligibility","group":"Promos","title":"Test an assigned code with the wrong email","outcome":"The other email is rejected. Retesting with the assigned email can show eligibility for a minimum-free code, with no redemption and zero discount on the empty cart.","steps":[
+      {"text":"The tester normalizes the email and submits the saved code with no cart items. The server checks stored eligibility and returns an email mismatch.","edges":["promo-edit","test-code","test-lookup","test-data","test-result","promo-display"]},
+      {"text":"Enter the assigned email. The old result clears; retest an otherwise eligible code with no minimum subtotal.","edges":["promo-edit","test-code","test-lookup","test-data","test-result","promo-display"]}
+    ]},
+    {"id":"promo-tester-minimum","group":"Promos","title":"See the tester's subtotal limitation","outcome":"Typing a larger subtotal cannot prove the minimum is satisfied. This tester cannot exercise a nonempty checkout cart.","failure":"promo-form","steps":[
+      {"text":"Test an otherwise eligible code with a positive minimum and type an amount above it. The admin tester still sends an empty item list.","edges":["promo-edit","test-code"]},
+      {"text":"The server disregards the typed subtotal and rebuilds zero from the items. The tester shows that the minimum was not met.","edges":["test-lookup","test-data","test-result","promo-display"]}
+    ]},
+    {"id":"campaign-public-validation","group":"Giving campaigns","title":"Correct a campaign before enabling the public story","outcome":"The invalid draft stays local. The corrected Save persists campaign settings directly; a paused campaign can have a public story without taking new contributions.","steps":[
+      {"text":"Enable the public page on a paused campaign with a beneficiary but no introduction. The form blocks Save and retains the draft.","edges":["campaign-edit","campaign-display"]},
+      {"text":"Add an introduction and an image description if a photo is present. Save submits the draft; the server rechecks the content and writes the campaign.","edges":["campaign-edit","campaign-save","campaign-data","campaign-result","campaign-response"]},
+      {"text":"The campaign list reloads. Website Publish is not needed for this separate campaign record.","edges":["campaign-save","campaign-data","campaign-result","campaign-response","campaign-display"]}
+    ]},
+    {"id":"campaign-refresh-after-save","group":"Giving campaigns","title":"Recover when the saved campaign list cannot refresh","outcome":"The campaign was saved once. Reloading reads the saved record without repeating the write.","steps":[
+      {"text":"Save a valid schedule or contribution change. The protected write succeeds and closes the form.","edges":["campaign-edit","campaign-save","campaign-data","campaign-result","campaign-response"]},
+      {"text":"The list request fails after Save. The message says the campaign was saved and to reload before editing again.","edges":["campaign-save","campaign-response","campaign-display"]},
+      {"text":"Reload the page and read the updated campaign from the protected list.","edges":["campaign-edit","campaign-save","campaign-data","campaign-result","campaign-response","campaign-display"]}
+    ]},
+    {"id":"campaign-impact-read","group":"Giving campaigns","title":"Inspect recorded campaign impact","outcome":"Staff can inspect stored attribution. The panel cannot pay a beneficiary or create a donation.","steps":[
+      {"text":"Load the protected campaign list, including saved contribution and attributed-order figures.","edges":["campaign-edit","campaign-save","campaign-data","campaign-result","campaign-response","campaign-display"]},
+      {"text":"Open impact for the selected campaign. The panel renders the record already held by the page, with no additional write.","edges":["campaign-edit","show-impact"]}
+    ]}
+  ]
+}

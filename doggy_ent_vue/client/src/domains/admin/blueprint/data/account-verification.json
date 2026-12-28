@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "id": "account-verification",
+  "title": "Account verification and email",
+  "pages": ["/account/create", "/account/verify-email", "/account/sign-in", "/checkout"],
+  "integrations": ["better-auth", "resend", "postgres", "vercel-customer-gateway"],
+  "nodes": {
+    "signup": {"name":"Review signup","kind":"vue","file":"client/src/domains/account/views/AccountCreateView.vue","description":"The account page and checkout popup use the same form. Review does not submit; the shopper confirms to create the account.","desktop":[0,0],"compact":[0,0],"related":["client/src/domains/account/components/AccountEntry.vue","client/src/domains/checkout/Checkout/CheckoutAuthModal.vue"]},
+    "submit": {"name":"Submit signup","kind":"state","file":"client/src/domains/account/composables/useAccountEntry.js","description":"Sends confirmed details to customer auth. Checkout may prepare an encrypted draft before signup, but does not save it until signup returns pending.","desktop":[1,0],"compact":[1,0],"related":["client/src/domains/account/composables/useAccountAuth.js","client/src/domains/account/api/accountAuth.api.js","client/src/domains/checkout/utils/checkoutVerificationDraft.js"]},
+    "guard": {"name":"Signup readiness","kind":"server","file":"server/src/domains/auth/routes/customerRecovery.routes.js","description":"Hosted signup passes through the same-origin customer gateway and the API's origin and rate-limit rules. If verification is required and the sender is unavailable, no account is created.","desktop":[2,0],"compact":[1,1],"related":["client/runtime/customerGateway.js","server/src/app.js","server/src/app/middleware/auth/customerAuthIngress.js"]},
+    "auth": {"name":"Better Auth signup","kind":"server","file":"server/src/domains/auth/services/customerAuth.service.js","description":"Creates an unverified customer for the verification-required cohort. The hook issues a 30-minute signed proof; the signup response does not establish a session.","desktop":[3,0],"compact":[0,1],"related":["server/src/domains/auth/utils/customerVerification.js","server/prisma/schema.prisma"]},
+    "pending": {"name":"Check your email","kind":"vue","file":"client/src/domains/account/components/AccountEntry.vue","description":"The shopper must verify before signing in. Pending does not confirm a send or inbox delivery. A checkout draft, when available, is saved in this browser only after the pending response.","desktop":[0,1],"compact":[0,3],"related":["client/src/domains/account/components/AccountVerificationResend.vue","client/src/domains/checkout/utils/checkoutVerificationDraft.js"]},
+    "template": {"name":"Branded email","kind":"server","file":"server/src/domains/emails/mappers/accountSecurityEmail.mapper.js","description":"Renders the branded template. The storefront link carries signed proof with an email claim in its URL fragment. It may carry an opaque checkout key, never the bag or shipping details.","desktop":[1,1],"compact":[1,2],"related":["server/src/domains/emails/mappers/emailPayloads.mapper.js","server/src/domains/emails/mappers/emailTemplates.mapper.js","server/src/domains/auth/utils/customerVerification.js"]},
+    "send": {"name":"Email delivery","kind":"server","file":"server/src/domains/emails/services/emailProvider.service.js","description":"Checks sender readiness and the security-mail budget, then records the attempt. SENT indicates provider acceptance; MOCKED means no email was sent.","desktop":[2,1],"compact":[0,2],"related":["server/src/domains/emails/repositories/resendBudget.repository.js","server/src/domains/emails/repositories/emailDelivery.repository.js"]},
+    "resend": {"name":"Resend provider","kind":"provider","file":"server/src/domains/emails/services/emailProvider.service.js","description":"Resend handles delivery of the branded verification email. Provider acceptance alone does not prove delivery to the inbox.","desktop":[3,1],"compact":[1,3],"related":[]},
+    "mail": {"name":"Shopper's inbox","kind":"provider","file":"server/src/domains/auth/utils/customerVerification.js","description":"If the message arrives, the shopper opens the storefront link. Opening alone does not verify the account or sign the shopper in.","desktop":[0,2],"compact":[0,4],"related":["server/src/domains/emails/mappers/accountSecurityEmail.mapper.js"]},
+    "verify-page": {"name":"Verify email page","kind":"vue","file":"client/src/domains/account/views/AccountVerifyEmailView.vue","description":"Scrubs proof from the address fragment and waits for Verify my email. An invalid or expired proof offers a new link; a temporary failure offers retry.","desktop":[1,2],"compact":[1,4],"related":["client/src/domains/account/api/accountAuth.api.js"]},
+    "confirm": {"name":"Verification API","kind":"server","file":"server/src/domains/auth/controllers/customerVerification.controller.js","description":"Confirm-email checks proof with Better Auth and returns a verified result, not a session. The separate resend handler replies generically before delivery is known.","desktop":[2,2],"compact":[1,5],"related":["server/src/domains/auth/routes/customerRecovery.routes.js","server/src/domains/auth/services/customerAuth.service.js"]},
+    "record": {"name":"Verified customer","kind":"database","file":"server/prisma/schema.prisma","description":"Better Auth marks the existing User record emailVerified. This is not the password-reset Verification table, and does not create a Session.","desktop":[3,2],"compact":[0,5],"related":["server/src/db/prisma.js","server/src/domains/auth/services/customerAuth.service.js"]},
+    "request-link": {"name":"Request a new link","kind":"vue","file":"client/src/domains/account/components/AccountVerificationResend.vue","description":"Requests another verification email. A generic accepted response does not reveal account existence or guarantee a send.","desktop":[0,3],"compact":[0,6],"related":["server/src/domains/auth/controllers/customerVerification.controller.js"]},
+    "signin": {"name":"Separate sign-in","kind":"vue","file":"client/src/domains/account/views/AccountSignInView.vue","description":"A verified shopper may explicitly sign in. Verification itself does not sign in or place an order.","desktop":[1,3],"compact":[1,6],"related":["client/src/domains/account/components/AccountEntry.vue"]},
+    "session": {"name":"Check session","kind":"state","file":"client/src/domains/account/composables/useAccountAuth.js","description":"Checks the first-party session after sign-in before navigating. The selected return is validated by the account flow.","desktop":[2,3],"compact":[1,7],"related":["client/src/domains/account/api/accountAuth.api.js"]},
+    "checkout": {"name":"Return to checkout","kind":"vue","file":"client/src/domains/checkout/views/CheckoutView.vue","description":"If verification began in checkout, a matching verified account and original browser bag can restore the encrypted, single-use draft. A different browser can verify without restoring that data.","desktop":[3,3],"compact":[0,7],"related":["client/src/domains/checkout/composables/useCheckoutPage.js","client/src/domains/checkout/utils/checkoutVerificationDraft.js"]}
+  },
+  "edges": {
+    "submit": {"from":"signup","to":"submit","kind":"flow","bend":null},
+    "request": {"from":"submit","to":"guard","kind":"flow","bend":null},
+    "allow": {"from":"guard","to":"auth","kind":"flow","bend":null},
+    "pending": {"from":"auth","to":"pending","kind":"return","bend":"between"},
+    "prepare": {"from":"auth","to":"template","kind":"flow","bend":null},
+    "send": {"from":"template","to":"send","kind":"flow","bend":null},
+    "provider": {"from":"send","to":"resend","kind":"provider","bend":null},
+    "accepted": {"from":"resend","to":"send","kind":"return","bend":"parallel"},
+    "delivered": {"from":"resend","to":"mail","kind":"flow","bend":"between"},
+    "open": {"from":"mail","to":"verify-page","kind":"navigation","bend":null},
+    "confirm": {"from":"verify-page","to":"confirm","kind":"flow","bend":null},
+    "verified": {"from":"confirm","to":"record","kind":"flow","bend":null},
+    "confirmed": {"from":"record","to":"confirm","kind":"return","bend":"parallel"},
+    "result": {"from":"confirm","to":"verify-page","kind":"return","bend":"parallel"},
+    "choose-signin": {"from":"verify-page","to":"signin","kind":"navigation","bend":null},
+    "session": {"from":"signin","to":"session","kind":"flow","bend":null},
+    "checkout": {"from":"session","to":"checkout","kind":"navigation","bend":null},
+    "choose-resend": {"from":"verify-page","to":"request-link","kind":"flow","bend":null},
+    "resend-request": {"from":"request-link","to":"confirm","kind":"flow","bend":"between"},
+    "resend-accepted": {"from":"confirm","to":"request-link","kind":"return","bend":"between"}
+  },
+  "scenarios": [
+    { "id":"signup","group":"Signup","title":"Create an account and confirm the email","outcome":"Email verified. The shopper still needs to sign in. Nothing was sent by this replay.", "steps":[
+      {"text":"The shopper confirms the reviewed account details.","edges":["submit"]},
+      {"text":"The browser submits signup to the customer auth API.","edges":["request"]},
+      {"text":"Sender readiness passes. Better Auth creates an unverified customer.","edges":["allow"]},
+      {"text":"Better Auth issues a signed proof for the branded email.","edges":["prepare"]},
+      {"text":"Email delivery checks its budget and records the attempt.","edges":["send"]},
+      {"text":"The service asks Resend to send the email.","edges":["provider"]},
+      {"text":"In this example, the provider accepts the request. Inbox delivery is not confirmed.","edges":["accepted"]},
+      {"text":"The page asks the shopper to check email. No session exists yet.","edges":["pending"]},
+      {"text":"In this example the email reaches the shopper's inbox.","edges":["delivered"]},
+      {"text":"The shopper opens the verify page from the email.","edges":["open"]},
+      {"text":"The shopper presses Verify my email.","edges":["confirm"]},
+      {"text":"Better Auth verifies the proof and marks the customer verified.","edges":["verified","confirmed"]},
+      {"text":"The browser shows the verified result. It is not signed in.","edges":["result"]}
+    ] },
+    { "id":"sender-unavailable","group":"Signup","title":"Signup email sender unavailable","outcome":"Signup stopped before the account was created. Guest checkout is still available.","failure":"guard","steps":[
+      {"text":"The shopper confirms the reviewed account details.","edges":["submit"]},
+      {"text":"Required sender readiness fails. The app returns a temporary signup failure.","edges":["request"]}
+    ] },
+    { "id":"delivery-unconfirmed","group":"Signup","title":"Signup pending without confirmed delivery","outcome":"The account is pending and cannot sign in. Check your email does not guarantee that a message was sent.", "steps":[
+      {"text":"The shopper confirms the reviewed account details.","edges":["submit"]},
+      {"text":"The browser submits signup to the customer auth API.","edges":["request"]},
+      {"text":"Sender readiness passes. Better Auth creates an unverified customer.","edges":["allow"]},
+      {"text":"Better Auth prepares a signed proof.","edges":["prepare"]},
+      {"text":"The delivery service records an attempt, but cannot confirm a send.","edges":["send"]},
+      {"text":"The pending response asks the shopper to check email or request a new link.","edges":["pending"]}
+    ] },
+    { "id":"expired-link","group":"Verification","title":"Open an expired verification link","outcome":"The account is still unverified. The shopper can request a new link.","failure":"confirm","steps":[
+      {"text":"The shopper opens the verify page from an old email.","edges":["open"]},
+      {"text":"The shopper presses Verify my email.","edges":["confirm"]},
+      {"text":"Better Auth rejects the expired proof and does not update the customer.","edges":["result"]}
+    ] },
+    { "id":"request-new-link","group":"Verification","title":"Request a new verification email","outcome":"The request is accepted without confirming an account or inbox delivery.","steps":[
+      {"text":"The shopper chooses to request a new link.","edges":["choose-resend"]},
+      {"text":"The browser sends a verification resend request.","edges":["resend-request"]},
+      {"text":"The API responds generically. Eligibility and delivery are handled separately.","edges":["resend-accepted"]}
+    ] },
+    { "id":"checkout-return","group":"After verification","title":"Sign in and return to checkout","outcome":"Checkout reopens. Draft restoration requires the same browser, matching bag and verified account.","steps":[
+      {"text":"After verification, the shopper chooses to sign in.","edges":["choose-signin"]},
+      {"text":"The browser signs in and checks the customer session.","edges":["session"]},
+      {"text":"A valid session returns the shopper to checkout.","edges":["checkout"]}
+    ] }
+  ]
+}

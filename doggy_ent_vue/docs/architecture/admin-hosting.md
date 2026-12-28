@@ -1,5 +1,26 @@
 # Separate Vercel Admin
 
+## Private Content Studio
+
+Only the Admin build includes the staff route `/admin/content-studio` and the
+standalone `/content-studio` entry. Studio-only access does not grant staff rights. Preserve
+site protection and confirm viewer access without granting project management
+or repository access. Staff APIs use the normal session. The Admin gateway
+forwards the partner header only to the narrow `/api/content-studio` routes,
+without cookies or referrer. Keep the hosting gateway requirement enabled.
+The partner credential stays in memory, not a URL, cookie or local storage.
+Only a digest of the current seven-day code is persisted. Revocation does not
+erase drafts or recall already viewed content.
+
+Page references come from the client catalog, not customer, order or live CMS
+queries. Run `node client/scripts/sync-content-studio.mjs --write` after a
+catalog change and review the server allowlist diff. Do not reuse IDs for
+unrelated placements. Private images are normalized WebP derivatives, not
+archives of originals. Keep master artwork separately. The browser accepts
+JPEG, PNG or WebP up to 8 MiB and 20 MP; the gateway payload is limited to
+3 MiB, normalized files to 2 MiB and private image storage to 64 MiB total.
+See the [intake checkpoint](../work-checkpoints/2026-12-15-partner-content-studio.md).
+
 ## Design
 
 One repository and Railway API/database serve two independently built frontends:
@@ -13,6 +34,27 @@ The owner chose Vercel-only hosting on 2026-10-25. No Cloudflare setup, domain p
 second database or paid password-protection add-on is required for this configuration.
 Actual activation/source/deployment evidence is in the
 [checkpoint](../work-checkpoints/2026-10-25-vercel-admin-separation.md).
+
+## Admin Accounts Gateway
+
+The staff gateway permits GET /api/admin/accounts, POST /api/admin/accounts/invitations,
+POST /api/admin/accounts/invitations/revoke and POST /api/auth/accept-invitation.
+These paths reject query strings. Unlike legacy CLI-compatible routes, writes
+require a matching Admin Origin and JSON. Production rejects all four when
+ADMIN_GATEWAY_REQUIRED is not true. Include the exact Admin origin in trusted
+server origins. Only acceptance is available without an application session;
+it requires a live invitation. Keep Vercel protection on: grant viewer access
+separately if necessary, not hosting management or repository access.
+
+For co-admin onboarding, use the deployment Share dialog to select the
+permanent Admin domain and invite the named viewer only. Keep "Only people
+with access". Do not use a bypass link, team membership or a preview URL.
+Once the recipient can reach the private sign-in screen, the owner uses
+Operations > Admin accounts > Invite admin with an unused staff email and
+confirms their own password. Share the displayed link and one-time code
+privately before closing the dialog. The code expires in 24 hours. This step
+does not email the recipient. They choose their own password, then sign in.
+Website access and the store role are separate; revoke both when offboarding.
 
 ## Trust Boundary
 

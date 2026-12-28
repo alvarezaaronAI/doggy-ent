@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { inspectRepository } from './git-preflight.mjs'
 
 function fixture(run) {
@@ -120,4 +121,49 @@ test('missing primary refs are explicit, not zero-lag successes', () => fixture(
 test('legacy task names remain readable without being the default', () => fixture((cwd, git) => {
   git('branch', '-m', 'codex/feat/legacy')
   assert.deepEqual(inspectRepository({ cwd }).blockers, [])
+}))
+
+function pushFixtureBranches(cwd, git) {
+  const origin = join(cwd, '.git', 'fixture-origin.git')
+  git('init', '--bare', origin)
+  git('remote', 'add', 'origin', origin)
+  git('branch', 'main', 'dev-main')
+  git('push', '-u', 'origin', 'main', 'dev-main', 'feat/test')
+}
+
+test('close-out verifies a clean integration checkout only after fetching', () => fixture((cwd, git) => {
+  pushFixtureBranches(cwd, git)
+  git('switch', 'dev-main')
+  git('commit', '--allow-empty', '-m', 'docs: integration-only fixture')
+  git('push', 'origin', 'dev-main')
+  assert.equal(inspectRepository({ cwd }).synchronization.verified, false)
+  const result = inspectRepository({ cwd, fetch: true })
+  assert.deepEqual(result.synchronization, { verified: true, blockers: [] })
+  assert.ok(result.blockers.some(message => message.includes('Protected/integration')))
+  assert.equal(result.production.ahead, 1)
+}))
+
+test('close-out distinguishes unpushed commits, dirty edits and a wrong upstream', () => fixture((cwd, git) => {
+  pushFixtureBranches(cwd, git)
+  assert.equal(inspectRepository({ cwd, fetch: true }).synchronization.verified, true)
+  git('commit', '--allow-empty', '-m', 'test: unpushed fixture')
+  writeFileSync(join(cwd, 'pending.txt'), 'fixture')
+  const result = inspectRepository({ cwd, fetch: true })
+  assert.match(result.synchronization.blockers.join(' '), /differs from its origin upstream/)
+  assert.match(result.synchronization.blockers.join(' '), /uncommitted or untracked work/)
+  git('branch', '--set-upstream-to=origin/dev-main', 'feat/test')
+  assert.match(inspectRepository({ cwd, fetch: true }).synchronization.blockers.join(' '), /no matching origin upstream/)
+}))
+
+test('sync-check CLI fetches and fails when a primary branch is not aligned', () => fixture((cwd, git) => {
+  pushFixtureBranches(cwd, git)
+  const invoke = () => spawnSync(process.execPath, [fileURLToPath(new URL('./git-preflight.mjs', import.meta.url)), '--sync-check'],
+    { cwd, encoding: 'utf8' })
+  assert.equal(invoke().status, 0)
+  git('switch', 'main')
+  git('commit', '--allow-empty', '-m', 'test: unpushed primary fixture')
+  git('switch', 'feat/test')
+  const result = invoke()
+  assert.equal(result.status, 1, result.stderr)
+  assert.match(JSON.parse(result.stdout).synchronization.blockers.join(' '), /main does not match origin \(ahead\)/)
 }))

@@ -47,8 +47,9 @@ watch(
           :aria-current="
             isAdminNavActive(route.path, item) ? 'page' : undefined
           "
-          ><AdminIcon :name="item.icon" />{{ item.label }}</RouterLink
         >
+          <AdminIcon :name="item.icon" />{{ item.label }}
+        </RouterLink>
       </section>
     </nav>
   </aside>

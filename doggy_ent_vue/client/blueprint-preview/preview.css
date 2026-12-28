@@ -1,0 +1,39 @@
+@import "tailwindcss" source(none);
+@source ".";
+@source "../src/domains/admin/blueprint";
+@source "../src/domains/admin/components/AdminPageHeader.vue";
+
+body {
+  background: #f2f6f3;
+  color: #23362e;
+}
+
+.admin-page {
+  max-width: 96rem;
+  margin-inline: auto;
+  padding: 1rem;
+}
+
+.admin-page-header {
+  margin-block-end: 1rem;
+}
+
+.admin-page-header h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.admin-muted {
+  color: #51675d;
+  font-size: .875rem;
+}
+
+.blueprint-workspace > header h2,
+#blueprint-coverage-title {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+@media (max-width: 480px) {
+  .admin-page { padding: .5rem; }
+}

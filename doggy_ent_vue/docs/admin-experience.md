@@ -1,5 +1,81 @@
 # Admin Experience Requirements
 
+## Admin accounts
+
+Operations > Admin accounts lists staff only. Expand a name for the role,
+join date, most recent retained session and unexpired session count. This
+is not a complete sign-in history or an online indicator.
+
+For a full peer, choose Invite admin. Use a separate unregistered staff email,
+confirm your current admin password, then share the link and one-time code
+privately with the intended recipient. No email is sent. The code is shown
+only until the dialog closes. Cancel a pending invite before replacing a lost
+code. The recipient uses Have an invitation? on the private Admin login,
+sets a new password, then signs in. The new administrator can invite others.
+For content-only collaboration use Content Studio, not this staff invitation.
+Hosting viewer access is separate. See [staff access](architecture/auth-roadmap.md#staff-invitations).
+
+## Content Studio
+
+Catalog & website > Content Studio is for private collection and review, separate
+from Website UI and the public media library. Start with Launch essentials or
+Logos & identity. Full inventory includes sample products and optional copy;
+these are references, not a list of mandatory replacements. Selecting a section
+in the reference opens its checklist. Desktop and mobile can have different
+image targets. Dimensions are export guidance, not hard upload restrictions.
+
+Give the intended collaborator only protected site viewing access, the partner
+page and a separate expiring code. Never share a staff account. One private
+workspace is shared across replacement codes. Use Request edits with a note to
+reopen an approved item. Approval locks the item for the partner; it never
+publishes. Staff export approved text and an image manifest, and download the
+matching approved images individually. Preserve everything not in the handoff.
+
+Staff sign-in failures update a persistent alert so keyboard and assistive
+technology users can receive the message without losing their place.
+Successful sign-in still returns to the requested protected page.
+
+In an order's customer email composer, the reviewed payment confirmation starter can
+also be prepared in the staff member's mail app. Opening a draft prefills
+the recipient and subject; receipt text is a separate copy action. Neither
+action sends or logs an email. Other order messages use the usual
+reviewed dry-run or live-send actions.
+
+## System Blueprint
+
+Operations > System Blueprint opens the simulator inside Admin, in the same
+tab. The page inherits the normal staff sign-in. The hosted page is
+simulation-only and does not collect customer events or show live incidents.
+Coverage is searchable by page, source service, or integration. Mapped
+entries open their map in the same workspace. Use the simulation library
+to trace a scenario or its modeled failure without changing operational data.
+
+## Batch Planner
+
+Operations > Batch Planner receives raw packages by supplier and lot,
+estimates whole bags from expected yield, and records actual packed output
+against existing stock-tracked SKUs. The planner can also calculate the
+raw weight needed to make a target number of bags. A reviewed batch post
+updates raw and finished stock together. Prices are read-only. Recent
+batches show the cost per SKU and input lots. Use Weigh-ins to save net raw
+weight before batching and net finished weight before packing. Completed
+measurements inform the estimate for that meat and never change inventory.
+The planner labels yield before packing separately from usable yield from
+posted batches. No live provider costs are implied.
+
+## Stripe Payment On An Order (2026-12-02, Sandbox QA)
+
+Show verified payment status, captured, settled refunded, pending refund, and
+remaining amounts separately from fulfillment. Provide a Stripe payment link
+only once the account and payment are verified, and a protected Sync from
+Stripe recovery action that preserves the last good view on failure. The Orders
+table has its own payment column and filter. Changing
+fulfillment to Cancelled does not cancel or refund a Stripe payment. In the
+sandbox sync mode, use Stripe to issue refunds rather than setting a manual
+Refunded fulfillment status. A verified full refund, pending refund, or
+payment review can prevent advancement of fulfillment; do not erase a
+shipping history already recorded.
+
 ## Payment Recovery Review (2026-10-31, Deployed Inactive)
 
 Keep recovery cases within Orders, not another sidebar destination. The new
@@ -419,3 +495,11 @@ The target badge initially checks the backend and reports TARGET UNVERIFIED on f
 New order/tracking/customer lifecycle/support history records use the real authenticated admin ID; historical ADMIN_ENV remains. Customer lifecycle tools cannot target ADMIN records. Status updates compare the current row and return 409 on concurrent change; tracking cannot regress cancelled/refunded/delivered orders. REFUNDED still does not execute a Stripe refund. Protected writes emit safe structured actor/route/status logs without bodies or credentials. MFA and finer permissions remain future work.
 
 The audit provisioned only the confirmed local DB. Railway provisioning/deployment and browser login acceptance were not performed. See [audit report](audits/2026-10-11-production-audit.md).
+
+## System Blueprint (Private Development)
+
+Operations includes an orbitable map, a grouped simulation library and a
+separate observed-history view. Staff can inspect exact source files and
+resolve a recorded local incident without erasing its occurrence history.
+See the [System Blueprint contract](architecture/system-blueprint.md) for
+coverage and hosted rollout gates.

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "checkout-rules",
+  "title": "Checkout pricing, tax and payment readiness",
+  "pages": ["/checkout"],
+  "integrations": ["stripe", "stripe-tax", "shippo", "postgres", "railway", "vercel-customer-gateway"],
+  "nodes": {
+    "checkout": {"name":"Review checkout details","kind":"vue","file":"client/src/domains/checkout/views/CheckoutView.vue","description":"Customer supplies a delivery destination, chooses delivery and may enter a promo code.","desktop":[0,0],"compact":[0,0],"related":["client/src/domains/checkout/composables/useCheckoutShipping.js","client/src/domains/checkout/OrderSummary/CheckoutPromoBox.vue"]},
+    "quote": {"name":"Build trusted quote","kind":"server","file":"server/src/domains/checkout/services/checkout.service.js","description":"The API resolves server catalog prices, applies delivery and eligible discounts, then adds tax to the trusted total. Giving estimates are separate from the amount charged.","desktop":[1,0],"compact":[1,0],"related":["server/src/domains/checkout/services/checkoutCatalog.service.js","server/src/domains/checkout/routes/checkout.routes.js","server/src/domains/checkout/utils/checkoutPricing.js"]},
+    "shipping": {"name":"Carrier or store rates","kind":"provider","file":"server/src/domains/shipping/services/shippo.service.js","description":"Eligible complete US addresses can be quoted by Shippo when configured. Static rates cover unavailable quotes; a stale explicitly selected carrier rate must be selected again.","desktop":[2,0],"compact":[1,1],"related":[]},
+    "promo": {"name":"Promo and Giving rules","kind":"server","file":"server/src/domains/promos/services/promos.service.js","description":"The server validates eligibility for a promo and separately estimates the campaign donation. This quote does not consume promotional uses.","desktop":[3,0],"compact":[0,1],"related":["client/src/domains/promos/services/promos.service.js","server/src/domains/campaigns/services/campaigns.service.js"]},
+    "tax": {"name":"Tax calculation","kind":"provider","file":"server/src/shared/services/tax.service.js","description":"When configured and enough address data is known, Stripe Tax can calculate from the destination. Off, pending and error states are distinct. This replay does not turn tax collection on.","desktop":[2,1],"compact":[0,2],"related":["server/src/shared/utils/taxSnapshot.js"]},
+    "summary": {"name":"Show priced summary","kind":"vue","file":"client/src/domains/checkout/OrderSummary/CheckoutOrderSummary.vue","description":"Shows the server-returned amounts, and distinguishes a pending or unavailable estimate from a confirmed tax calculation.","desktop":[1,1],"compact":[1,2],"related":["client/src/domains/checkout/composables/useCheckoutPreview.js"]},
+    "browser": {"name":"Load compatible Stripe form","kind":"state","file":"client/src/domains/payments/services/stripe.js","description":"The loader checks that the publishable key mode matches the backend mode and payments are enabled before loading Stripe.js. This is readiness, not charge creation.","desktop":[1,2],"compact":[1,3],"related":["client/src/domains/payments/services/publishableKeyMode.js","client/src/domains/payments/services/payment.service.js","client/src/domains/payments/components/StripeElementsForm.vue"]},
+    "gate": {"name":"Server payment readiness","kind":"server","file":"server/src/domains/payments/services/paymentEnvironment.service.js","description":"The backend enforces its mode, verified account and launch gates. It does not permit a new payment when paused or misconfigured.","desktop":[2,2],"compact":[0,3],"related":["server/src/domains/payments/controllers/paymentEnvironment.controller.js","server/src/domains/payments/config/payment.config.js"]}
+  },
+  "edges": {
+    "preview": {"from":"checkout","to":"quote","kind":"flow","bend":null},
+    "carrier": {"from":"quote","to":"shipping","kind":"provider","bend":null},
+    "rate": {"from":"shipping","to":"quote","kind":"return","bend":"parallel"},
+    "promo": {"from":"quote","to":"promo","kind":"flow","bend":"high"},
+    "promo-result": {"from":"promo","to":"quote","kind":"return","bend":"low"},
+    "tax": {"from":"quote","to":"tax","kind":"provider","bend":"gutter"},
+    "tax-result": {"from":"tax","to":"quote","kind":"return","bend":"between"},
+    "render": {"from":"quote","to":"summary","kind":"return","bend":null},
+    "load": {"from":"summary","to":"browser","kind":"dependency","bend":null},
+    "ready-check": {"from":"browser","to":"gate","kind":"flow","bend":null},
+    "gate-response": {"from":"gate","to":"browser","kind":"return","bend":"parallel"}
+  },
+  "scenarios": [
+    {"id":"quote-discount-tax","group":"Totals","title":"Price a US cart with delivery, promo and configured tax","outcome":"A priced summary is visible before any payment. Giving is not added as a customer charge.","steps":[
+      {"text":"Checkout requests the trusted quote with the delivery destination and cart.","edges":["preview"]},
+      {"text":"The service resolves shipping and checks promo eligibility and Giving rules.","edges":["carrier","rate","promo","promo-result"]},
+      {"text":"When configured, Stripe Tax estimates from the destination and validated amounts.","edges":["tax","tax-result"]},
+      {"text":"Vue renders the totals supplied by the server.","edges":["render"]}
+    ]},
+    {"id":"stale-rate","group":"Totals","title":"Reject a stale selected carrier rate","outcome":"The customer must choose a delivery option again. No payment is prepared.","failure":"quote","steps":[
+      {"text":"The customer requests a quote using a previously selected carrier rate.","edges":["preview","carrier"]},
+      {"text":"The old rate is absent from refreshed options. The pricing endpoint stops with a conflict instead of charging a new rate.","edges":["rate"]}
+    ]},
+    {"id":"tax-off","group":"Totals","title":"Show the quote with tax collection disabled","outcome":"The quote reflects disabled collection; it is not evidence that tax is owed or remitted.","steps":[
+      {"text":"Checkout requests its normal quote. The tax service reports its disabled configuration without a Stripe Tax lookup.","edges":["preview","tax","tax-result"]},
+      {"text":"The UI displays the server-quoted amounts without treating a disabled setting as a provider calculation.","edges":["render"]}
+    ]},
+    {"id":"mode-mismatch","group":"Payment readiness","title":"Stop when Stripe modes do not match","outcome":"The form does not start Stripe.js with the mismatched key. No PaymentIntent is prepared by this path.","failure":"browser","steps":[
+      {"text":"The payment loader checks the backend's configured mode and availability.","edges":["load","ready-check"]},
+      {"text":"The backend response does not match the browser's publishable-key mode. Loading stops.","edges":["gate-response"]}
+    ]}
+  ]
+}

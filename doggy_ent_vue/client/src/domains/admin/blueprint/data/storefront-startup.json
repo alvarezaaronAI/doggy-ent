@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "storefront-startup",
+  "title": "First visit and product loading",
+  "pages": ["/"],
+  "integrations": ["vercel-storefront", "railway", "postgres"],
+  "nodes": {
+    "entry": {"name":"Open the storefront","kind":"provider","file":"client/src/app/router/public.routes.js","description":"Vercel serves the Vue app. The router mounts Home for /. Product data is not part of that initial page response.","desktop":[0,0],"compact":[0,0],"related":[]},
+    "home": {"name":"Home shell","kind":"vue","file":"client/src/domains/storefront/Home/HomeView.vue","description":"Starts with bundled or cached presentation. On mount it restores the bag and starts separate requests for content and products. Giving waits for the product attempt to finish.","desktop":[1,0],"compact":[1,0],"related":["client/src/domains/storefront/Home/HomePageContent.vue","client/src/app/layouts/SiteHeader.vue"]},
+    "bag": {"name":"Restore the bag","kind":"state","file":"client/src/domains/cart/composables/useCart.js","description":"Restores saved bag items from this browser, not the product database. The header's session check is a separate path.","desktop":[2,0],"compact":[1,1],"related":[]},
+    "content": {"name":"Published page content","kind":"server","file":"server/src/domains/storefront/services/storefront.service.js","description":"GET /api/storefront/content reads the published Home presentation independently of the catalog. A missing publication uses defaults. A failure retains the last known or default presentation.","desktop":[0,1],"compact":[0,1],"related":["client/src/domains/storefront/composables/useStorefrontContent.js","client/src/domains/storefront/api/storefrontContent.api.js","server/src/domains/storefront/routes/storefront.routes.js","server/src/domains/storefront/controllers/storefront.controller.js","server/src/domains/storefront/repositories/storefront.repository.js","server/prisma/schema.prisma"]},
+    "request": {"name":"Load the catalog","kind":"state","file":"client/src/domains/products/composables/useProducts.js","description":"Requests GET /api/products from the configured API origin, not the customer gateway. Tracks loading, success and failure and normalizes the returned products.","desktop":[1,1],"compact":[1,2],"related":["client/src/domains/products/api/products.api.js","client/src/domains/products/mappers/product.mapper.js","client/src/shared/api/http.js"]},
+    "catalog": {"name":"Public catalog API","kind":"server","file":"server/src/domains/products/services/products.service.js","description":"The public list reads Prisma directly. It returns active, out-of-stock and coming-soon products and their variants; drafts and archived products are excluded.","desktop":[2,1],"compact":[1,3],"related":["server/src/domains/products/routes/products.routes.js","server/src/domains/products/controllers/products.controller.js","server/src/domains/products/mappers/products.mapper.js"]},
+    "products": {"name":"Products and variants","kind":"database","file":"server/prisma/schema.prisma","description":"PostgreSQL stores the product and variant records used by the catalog query. This first visit reads data; it does not modify inventory.","desktop":[3,1],"compact":[0,3],"related":["server/src/db/prisma.js"]},
+    "giving": {"name":"Public Giving API","kind":"server","file":"server/src/domains/campaigns/services/campaigns.service.js","description":"After the initial catalog attempt settles, GET /api/campaigns/public lists current active campaigns. A campaign error has its own retry and does not erase the catalog.","desktop":[0,2],"compact":[0,5],"related":["client/src/domains/campaigns/composables/useStorefrontCampaigns.js","client/src/domains/campaigns/api/publicCampaigns.api.js","server/src/domains/campaigns/routes/campaigns.routes.js","server/src/domains/campaigns/controllers/campaigns.controller.js","server/src/domains/campaigns/repositories/campaigns.repository.js"]},
+    "grid": {"name":"Shop and Next Drops","kind":"vue","file":"client/src/domains/storefront/Home/sections/ProductCollectionSection.vue","description":"Renders cards from normalized products and current filters. An empty catalog or an empty filter result is different from a failed request. Next Drops shows eligible coming-soon products separately.","desktop":[1,2],"compact":[1,4],"related":["client/src/domains/storefront/Home/sections/NextDropsSection.vue","client/src/domains/products/ProductCard/ProductCard.vue","client/src/domains/products/ProductFilters/ProductFilters.vue","client/src/domains/products/composables/useProductFilters.js","client/src/shared/constants/sellingMode.js"]},
+    "catalog-error": {"name":"Treats unavailable","kind":"vue","file":"client/src/domains/storefront/Home/sections/ProductCollectionSection.vue","description":"The catalog fetch cleared the product list and reported an error. Try again repeats only the catalog read; it does not reload the whole page or clear the bag.","desktop":[2,2],"compact":[0,2],"related":["client/src/domains/products/composables/useProducts.js","client/src/domains/storefront/Home/sections/NextDropsSection.vue"]},
+    "giving-state": {"name":"Giving on Home","kind":"vue","file":"client/src/domains/storefront/Home/sections/GivingSpotlightSection.vue","description":"Home can render Giving stories and associate campaigns with products. If the campaign read fails, the spotlight clears and recovery appears in the product collection instead.","desktop":[0,3],"compact":[0,6],"related":["client/src/domains/storefront/Home/HomePageContent.vue"]},
+    "giving-error": {"name":"Giving unavailable","kind":"vue","file":"client/src/domains/storefront/Home/sections/ProductCollectionSection.vue","description":"Shows Reload giving details when the campaign read fails. Retrying Giving does not reload products or reset the bag.","desktop":[1,3],"compact":[1,6],"related":["client/src/domains/campaigns/composables/useStorefrontCampaigns.js"]}
+  },
+  "edges": {
+    "open": {"from":"entry","to":"home","kind":"navigation","bend":null},
+    "restore": {"from":"home","to":"bag","kind":"storage","bend":null},
+    "publish": {"from":"home","to":"content","kind":"flow","bend":null},
+    "presentation": {"from":"content","to":"home","kind":"return","bend":"parallel"},
+    "start": {"from":"home","to":"request","kind":"flow","bend":null},
+    "get": {"from":"request","to":"catalog","kind":"flow","bend":null},
+    "query": {"from":"catalog","to":"products","kind":"flow","bend":null},
+    "rows": {"from":"products","to":"catalog","kind":"return","bend":"parallel"},
+    "json": {"from":"catalog","to":"request","kind":"return","bend":"parallel"},
+    "render": {"from":"request","to":"grid","kind":"flow","bend":null},
+    "error": {"from":"request","to":"catalog-error","kind":"flow","bend":"between"},
+    "retry": {"from":"catalog-error","to":"request","kind":"flow","bend":"parallel"},
+    "campaign": {"from":"request","to":"giving","kind":"dependency","bend":"gutter"},
+    "giving-result": {"from":"giving","to":"giving-state","kind":"return","bend":null},
+    "giving-error": {"from":"giving","to":"giving-error","kind":"return","bend":"gutter"},
+    "reload-giving": {"from":"giving-error","to":"giving","kind":"flow","bend":"between"}
+  },
+  "scenarios": [
+    {"id":"first-visit","group":"First visit","title":"Open Home and load products","outcome":"The shopper sees products and Giving details. The bag stayed local and nothing was changed.","steps":[
+      {"text":"The storefront document opens and Vue mounts Home.","edges":["open"]},
+      {"text":"Home restores the browser bag while it starts the independent content and catalog reads.","edges":["restore","publish","start"]},
+      {"text":"The catalog request goes directly to the configured API origin.","edges":["get"]},
+      {"text":"The product service reads public products and variants from PostgreSQL.","edges":["query","rows"]},
+      {"text":"Vue receives and normalizes the catalog. Presentation can return independently; this replay shows it returning now.","edges":["json","presentation"]},
+      {"text":"Home renders cards and Next Drops. Once the catalog attempt settles, it starts the Giving read.","edges":["render","campaign"]},
+      {"text":"Public campaign summaries fill the Giving area and can be matched to products.","edges":["giving-result"]}
+    ]},
+    {"id":"empty-catalog","group":"Catalog","title":"Load an empty catalog","outcome":"No matching treats is an empty state, not an outage. Giving still loads independently of the catalog result.","steps":[
+      {"text":"The shopper opens Home and starts the product read.","edges":["open","start","get"]},
+      {"text":"The public catalog query succeeds with no product rows.","edges":["query","rows","json"]},
+      {"text":"The shop shows its empty state. Home goes on to fetch Giving.","edges":["render","campaign","giving-result"]}
+    ]},
+    {"id":"catalog-failure","group":"Catalog","title":"Catalog request fails","outcome":"Treat cards are unavailable. The bag stays put and Home can still load Giving. Try again retries products only.","failure":"catalog-error","steps":[
+      {"text":"Home restores the bag and asks for the public catalog.","edges":["open","restore","start","get"]},
+      {"text":"The collection shows the product error and its Try again control.","edges":["error"]}
+    ]},
+    {"id":"giving-after-catalog-failure","group":"Giving","title":"Giving still loads after products fail","outcome":"Giving stories can appear even while treats are unavailable.","steps":[
+      {"text":"The shopper opens Home and the catalog request starts.","edges":["open","start","get"]},
+      {"text":"Products fail to load. Their error is recorded before the catalog attempt settles.","edges":["error"]},
+      {"text":"Home continues with the independent Giving read and renders the stories.","edges":["campaign","giving-result"]}
+    ]},
+    {"id":"catalog-retry","group":"Catalog","title":"Retry products after a failure","outcome":"Treat cards return without refreshing the storefront, bag, or Giving.","steps":[
+      {"text":"Starting from a catalog error, the shopper presses Try again.","edges":["retry"]},
+      {"text":"The product request succeeds and returns public products and variants.","edges":["get","query","rows","json"]},
+      {"text":"The normalized products repopulate the collection.","edges":["render"]}
+    ]},
+    {"id":"content-fallback","group":"First visit","title":"Show fallback when published content is missing","outcome":"The storefront uses its default presentation. The catalog still loads.","steps":[
+      {"text":"Vue mounts Home and starts content and catalog requests separately.","edges":["open","publish","start"]},
+      {"text":"The content endpoint returns no publication. Home uses bundled content.","edges":["presentation"]},
+      {"text":"The catalog can still load and render products.","edges":["get","query","rows","json","render"]}
+    ]},
+    {"id":"giving-failure","group":"Giving","title":"Giving fails but treats stay visible","outcome":"Shoppers can still browse treats. Reload giving details retries campaigns only.","failure":"giving-error","steps":[
+      {"text":"Home reads and renders products normally.","edges":["start","get","query","rows","json","render"]},
+      {"text":"After the catalog settles, the Giving read begins.","edges":["campaign"]},
+      {"text":"Campaigns are unavailable. The collection shows a Giving retry without clearing treats.","edges":["giving-error"]}
+    ]},
+    {"id":"giving-retry","group":"Giving","title":"Retry Giving without reloading treats","outcome":"Giving stories return without reloading the product catalog.","steps":[
+      {"text":"Starting from the Giving error, the shopper presses Reload giving details.","edges":["reload-giving"]},
+      {"text":"The campaign read succeeds and Giving stories return.","edges":["giving-result"]}
+    ]}
+  ]
+}

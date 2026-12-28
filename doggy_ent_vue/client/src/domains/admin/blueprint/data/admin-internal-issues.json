@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "admin-internal-issues",
+  "title": "Internal issues and incident history",
+  "pages": ["/admin/internal-issues"],
+  "integrations": ["postgres", "vercel-admin", "railway"],
+  "nodes": {
+    "failure-boundary": {"name":"Server error boundary","kind":"server","file":"server/src/app/middleware/error.middleware.js","description":"Selected errors can be recorded with safe metadata. This is not universal catch or live Blueprint telemetry.","desktop":[0,0],"compact":[0,0],"related":["server/src/shared/utils/operationalLog.js"]},
+    "service": {"name":"Internal issue service","kind":"server","file":"server/src/domains/support/services/support.service.js","description":"Normalizes safe incident summaries and filters, fingerprints recurring issues, and validates staff review changes.","desktop":[1,0],"compact":[1,0],"related":["server/src/domains/support/mappers/support.mapper.js"]},
+    "store": {"name":"Issue and occurrence history","kind":"database","file":"server/prisma/schema.prisma","description":"Stores fingerprints, recurring occurrences and review state. A new occurrence can reopen a resolved or closed issue without erasing its history.","desktop":[2,0],"compact":[1,1],"related":["server/src/domains/support/repositories/support.repository.js"]},
+    "workspace": {"name":"Internal Issues workspace","kind":"vue","file":"client/src/domains/admin/views/AdminInternalIssuesView.vue","description":"Staff can filter incidents, inspect history, and update severity, status or review notes in this workspace.","desktop":[0,1],"compact":[0,1],"related":["client/src/domains/admin/components/AdminIssueHistory.vue","client/src/domains/admin/composables/useAdminIssueWorkspace.js"]},
+    "endpoint": {"name":"Protected issue requests","kind":"state","file":"client/src/domains/admin/api/adminSupport.api.js","description":"The Admin client reads and updates issues through the protected API. Staff access is checked on the server as well.","desktop":[1,1],"compact":[0,2],"related":["server/src/app/middleware/auth/requireAdminAuth.js"]}
+  },
+  "edges": {
+    "capture":{"from":"failure-boundary","to":"service","kind":"flow","bend":null},
+    "store":{"from":"service","to":"store","kind":"storage","bend":null},
+    "request":{"from":"workspace","to":"endpoint","kind":"flow","bend":null},
+    "service-call":{"from":"endpoint","to":"service","kind":"flow","bend":null},
+    "read":{"from":"service","to":"store","kind":"flow","bend":"parallel"},
+    "result":{"from":"service","to":"endpoint","kind":"return","bend":"parallel"},
+    "display":{"from":"endpoint","to":"workspace","kind":"return","bend":"parallel"}
+  },
+  "scenarios": [
+    {"id":"record-occurrence","group":"Incident lifecycle","title":"Follow an unexpected server error into issue history","outcome":"The modeled error is grouped by fingerprint. The simulation does not record an actual incident or expose customer data.","steps":[
+      {"text":"At a recorded boundary, a safe summary and route identify a class of errors without the raw request or stack trace.","edges":["capture"]},
+      {"text":"The service records the first occurrence or appends a repeat to the fingerprint's history.","edges":["store"]}
+    ]},
+    {"id":"review-history","group":"Incident lifecycle","title":"Find a case and inspect its occurrence history","outcome":"The matching case and recorded history return from the protected read. Nothing is updated.","steps":[
+      {"text":"Staff apply search or status filters. The request passes through the protected Admin endpoint.","edges":["request","service-call","read"]},
+      {"text":"The selected case exposes its recorded events and occurrence context to staff in the workspace.","edges":["result","display"]}
+    ]},
+    {"id":"resolve-issue","group":"Incident lifecycle","title":"Resolve a case, then trace a recurrence","outcome":"Resolution adds an audit event. A matching later occurrence can reopen the same issue with history intact.","steps":[
+      {"text":"Staff save a valid status and optional resolution notes. The update persists the change and staff event together.","edges":["request","service-call","store","result","display"]},
+      {"text":"A matching later incident enters through a recorded boundary and updates the existing case without deleting previous events.","edges":["capture","store"]}
+    ]},
+    {"id":"invalid-status","group":"Incident lifecycle","title":"Reject an invalid case status","outcome":"No case is changed. The Admin workspace shows an error and can retry with a valid status.","failure":"service","steps":[
+      {"text":"A simulated status change reaches the service, which validates allowed status and severity values.","edges":["request","service-call"]},
+      {"text":"The rejected request returns an error without writing the incident history.","edges":["result","display"]}
+    ]}
+  ]
+}

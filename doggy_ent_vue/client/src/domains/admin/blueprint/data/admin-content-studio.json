@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "admin-content-studio",
+  "title": "Partner drafts and content review",
+  "pages": ["/content-studio", "/admin/content-studio"],
+  "integrations": ["postgres", "vercel-admin"],
+  "nodes": {
+    "invite": {"name":"Staff invite","kind":"vue","file":"client/src/domains/admin/contentStudio/StudioInvite.vue","description":"Issue or revoke one temporary code. No staff session is shared.","desktop":[0,0],"compact":[0,0],"related":[]},
+    "entry": {"name":"Partner access","kind":"vue","file":"client/src/domains/admin/contentStudio/PartnerEntry.vue","description":"Open the private checklist without Admin navigation or commerce data.","desktop":[0,1],"compact":[0,1],"related":[]},
+    "preview": {"name":"Page reference","kind":"vue","file":"client/src/domains/admin/contentStudio/StudioPreview.vue","description":"Combine bundled sample artwork with private drafts, without loading shopper accounts or order information.","desktop":[1,1],"compact":[1,1],"related":["client/src/domains/admin/contentStudio/catalog.js","client/src/domains/admin/contentStudio/ContentStudio.vue"]},
+    "editor": {"name":"Content review","kind":"vue","file":"client/src/domains/admin/contentStudio/StudioEditor.vue","description":"Submit a single replacement or review it as staff. Only approved items enter the handoff list.","desktop":[1,0],"compact":[1,0],"related":["client/src/domains/admin/contentStudio/studio.api.js"]},
+    "service": {"name":"Access and validation","kind":"server","file":"server/src/domains/contentStudio/services/contentStudio.service.js","description":"Check the invitation or staff session, item type and revision. Normalize image uploads.","desktop":[2,0],"compact":[0,2],"related":["server/src/domains/contentStudio/routes/contentStudio.routes.js"]},
+    "db": {"name":"Private drafts","kind":"database","file":"server/src/domains/contentStudio/repositories/contentStudio.repository.js","description":"Write only studio records. No public media, product or storefront publication is modified.","desktop":[2,1],"compact":[1,2],"related":["server/prisma/schema.prisma"]}
+  },
+  "edges": {
+    "issue":{"from":"invite","to":"service","kind":"flow","bend":"high"},
+    "access":{"from":"entry","to":"service","kind":"flow","bend":"low"},
+    "open":{"from":"service","to":"preview","kind":"return","bend":null},
+    "select":{"from":"preview","to":"editor","kind":"flow","bend":null},
+    "submit":{"from":"editor","to":"service","kind":"flow","bend":null},
+    "save":{"from":"service","to":"db","kind":"storage","bend":null},
+    "read":{"from":"db","to":"service","kind":"return","bend":"parallel"}
+  },
+  "scenarios": [
+    {"id":"partner-submission","group":"Content Studio","title":"Collect a replacement photograph","outcome":"The image stays private until separate publication work.","steps":[
+      {"text":"Staff creates a time-limited invitation.","edges":["issue","save"]},
+      {"text":"Partner opens the page checklist and selects a photograph.","edges":["access","open","select"]},
+      {"text":"Validate the image and store this one draft.","edges":["submit","save"]}
+    ]},
+    {"id":"approve-draft","group":"Content Studio","title":"Review the latest draft","outcome":"Staff approval locks partner editing and does not publish.","steps":[
+      {"text":"Load the private replacement in the page reference.","edges":["read","open","select"]},
+      {"text":"Approve the reviewed revision or request edits.","edges":["submit","save"]}
+    ]}
+  ]
+}

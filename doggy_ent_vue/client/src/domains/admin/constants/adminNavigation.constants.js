@@ -1,3 +1,5 @@
+import { SYSTEM_BLUEPRINT_AVAILABLE } from './adminFeatures.constants.js'
+
 export const ADMIN_NAVIGATION = Object.freeze([
   {
     label: 'Workspace & orders',
@@ -19,6 +21,7 @@ export const ADMIN_NAVIGATION = Object.freeze([
     items: [
       { label: 'Products', to: '/admin/products', icon: 'products' },
       { label: 'Website UI', to: '/admin/website', icon: 'website' },
+      { label: 'Content Studio', to: '/admin/content-studio', icon: 'studio' },
       { label: 'Promos', to: '/admin/promos', icon: 'promos' },
       { label: 'Campaigns', to: '/admin/campaigns', icon: 'campaigns' },
     ],
@@ -26,6 +29,7 @@ export const ADMIN_NAVIGATION = Object.freeze([
   {
     label: 'Operations',
     items: [
+      { label: 'Admin accounts', to: '/admin/accounts', icon: 'accounts' },
       { label: 'Email templates', to: '/admin/email-templates', icon: 'notifications' },
       {
         label: 'Notifications',
@@ -33,6 +37,9 @@ export const ADMIN_NAVIGATION = Object.freeze([
         icon: 'notifications',
       },
       { label: 'Reports', to: '/admin/reports', icon: 'reports' },
+      ...(SYSTEM_BLUEPRINT_AVAILABLE ? [
+        { label: 'System Blueprint', to: '/admin/system-blueprint', icon: 'blueprint' },
+      ] : []),
       {
         label: 'Internal issues',
         to: '/admin/internal-issues',
