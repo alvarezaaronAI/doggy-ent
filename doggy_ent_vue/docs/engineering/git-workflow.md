@@ -24,6 +24,27 @@ Git steward owns the single Git mutation stream, even when QA/release agents sup
 
 Documentation-only post-release evidence can be merged into dev-main and included in the next website release. Do not repeatedly redeploy production merely to record a deployment's final IDs. Each primary branch must still match its own GitHub upstream; explain any integration-only documentation delta.
 
+## Pre-1.0 UI Releases
+
+The [production reconciliation rule](../../AGENTS.md#production-reconciliation)
+also applies before 1.0. A successful direct upload is not release close-out.
+Use a scoped release branch with a reviewed main PR, then a reconciliation
+branch from current dev-main that merges the accepted main commit. Check the
+resulting trees, not just the number of commits. Reuse the accepted version
+for reconciliation; do not assign a second increment just for promotion.
+
+While the live storefront is still prelaunch, ship reviewed, verified UI
+updates to the official domain as they are ready. Do not hold completed UI
+work for the 1.0 launch. Share screenshots of visible changes when the owner
+cannot inspect the site. An explicitly requested preview-only pass still stays
+private.
+
+This is a release cadence, not an activation gate. The normal review, testing,
+data safety, and protection rules still apply; a UI deploy does not turn on
+public authentication providers, live payments, or automatic sends.
+From 1.0 onward, hold ordinary feature and UI updates for a polished release
+candidate. Urgent fixes still follow their approved hotfix path.
+
 ## Branches
 
 | Purpose | Agent branch |
@@ -38,6 +59,31 @@ Documentation-only post-release evidence can be merged into dev-main and include
 The owner removed the codex/ prefix on 2026-10-20. `project-workflow.json` uses an empty default prefix. Historical commit/PR text is not rewritten; legacy names remain inspectable by preflight. Rename an existing published task only after checking its open PRs, merge/recovery references and hosting triggers. Do not create new copies of old work just for cosmetic graph changes.
 
 Normal path: task branch -> PR -> dev-main -> reviewed release PR -> main. Use meaningful merge commits for integration/release PRs to preserve the visible branch graph the owner prefers. Squash is an alternative for noisy task history only when deliberately agreed; never manufacture empty branches/commits. Avoid long-lived release branches until needed. An approved hotfix can start from production, then must be reconciled into integration. Do not force-push shared branches.
+
+## Decide On Every Request
+
+Classify every new or resumed request before editing. Check the actual checkout; when resuming a task, check whether its PR is still open or already merged. Share the branch decision up front for implementation work.
+
+| Request | Branch and publication decision |
+| --- | --- |
+| Question, status, review, plan, or read-only verification | No new branch, commit, or push unless the owner asks for a tracked change. |
+| Same purpose, unmerged task | Reuse the task branch. Commit each coherent, verified change and push when it is ready and publication is in scope. Do not make an empty commit just to mark a prompt. |
+| Different purpose, or new edits after the prior PR merged | Create a new named task branch from the freshly verified `origin/dev-main` before editing. Never add unrelated work to the old branch or resume a merged branch for new edits. |
+| Dirty or unrelated checkout | Preserve it. Use a separate clean worktree for the new branch; do not silently mix, stash, or switch away from the existing edits. Name both locations in the handoff if they can be confused. |
+
+Before the first push, check Git-triggered hosting for the branch. Block task-branch previews that would use the production API, even for docs-only work. Verify the guard on both storefront and Admin projects.
+
+At close-out, report the task branch, commit SHA, whether it was pushed, PR/check status, merge target, and whether anything was deployed. For long work or ready changes held back by a gate, record the same information and the next action in the checkpoint. Keep each PR independently reviewable: an integration rollback normally starts with a reviewed revert of its merge commit. A Git revert is not a hosted rollback or a restoration of database or provider changes.
+
+## GitHub Sync Close-Out
+
+Fetch at the start of implementation and again after publication. For a completed task, verify the pushed task commit matched its GitHub branch and, after the merge, leave the active clean checkout on `dev-main` at `origin/dev-main`. Fast-forward clean primary branches only when safe, each against its own upstream, then run:
+
+```bash
+node scripts/git-preflight.mjs --sync-check
+```
+
+This fetches and exits nonzero on a dirty tree, missing/wrong upstream, branch behind/ahead, or a primary branch that does not match its own GitHub ref. It does not commit, push, discard edits, or release. Check the other visible Codex checkouts separately; one passing worktree does not make an old dirty checkout synchronized. Report exact branch/commit and what remains local. A change count against production `main` can represent work already pushed to `dev-main`; compare the checkout with its upstream before pushing or interpreting the count. Do not push stale or unverified edits to make that view empty, or merge to `main` to make the two branches match.
 
 ## Before Editing
 
@@ -84,14 +130,41 @@ After a verified merge, fetch again, compare local/remote refs and fast-forward 
 
 ## Versioning
 
-Application `VERSION` establishes an **unreleased 0.1.0 baseline**, not a claim that a historical release existed. Client/server package versions remain unchanged to avoid unrelated lockfile churn. This is a coordinated storefront/API product release version, not a branch number.
+Application `VERSION` is the single product version. `0.1.0` was the unreleased
+baseline, not a historical production claim. Leave package metadata alone.
+The coordinator proposes the smallest increment at intake. The Git steward
+checks it against current integration and release tags before merging. Explain
+the user impact and choice in the PR and newest CHANGELOG.md entry.
 
-- `0.1.1`: a small reviewed prelaunch repair.
-- `0.2.0`: a meaningful prelaunch capability such as accepted progressive profiling.
-- `1.0.0-rc.1`: optional candidate for launch acceptance, not ready merely by tagging.
-- `1.0.0`: accepted real-customer release, after [launch gates](../prelaunch/README.md).
-- Later patch/minor/major bumps follow compatible fixes/features/breaking changes to published contracts; document breaking migration/API effects explicitly.
+| Change before launch | Decision |
+| --- | --- |
+| Small fix, visual or copy update, compatibility, runtime refactor, dormant prerequisite | Patch, e.g. 0.1.1 to 0.1.2 |
+| New usable shopper or staff capability, or incompatible prelaunch contract | Minor, e.g. 0.1.2 to 0.2.0. Document compatibility and recovery. |
+| Documentation, tests, CI-only changes, branch preview exclusions or a rebuild of identical source | No product increment. Track commit and artifact instead. |
+| First real-customer release | Never automatic. Require explicit owner acceptance of [launch gates](../prelaunch/README.md) and a reviewed change to the guard for 1.0.0. |
 
-Use annotated `vX.Y.Z` tags on accepted versioned release commits, never move an existing release tag. Release branches such as `release/0.2.0` are optional stabilization tools. Do not put version numbers on every feature branch or invent a version/tag for every website update. Tags, changelog and deployment record identify source, tests, migration/backup, artifact IDs, manual acceptance and rollback limits. See [SemVer](https://semver.org/).
+Increment once per independent product change, including small ones. A PR
+should ship one logical change; fixes before acceptance keep its number.
+After launch use compatible fixes/features/breaking changes per
+[SemVer](https://semver.org/). Never decrement a number to roll back.
+
+From the application directory use
+`npm run release:bump -- patch CE-018 "Explain the change and why"`
+(or minor, with the actual task ID). Review the diff, then run
+`npm run release:check -- <full-base-sha> dev-main`. Quality checks the
+proposed merge against its base. If the base moves, fetch, reconcile the
+next free version and repeat review. A promotion to main can carry several
+already-reviewed increments; do not increment again for promotion.
+
+Keep main, dev-main and purpose-named task branches stable. Use
+`release/vX.Y.Z` for scoped releases and immutable annotated `vX.Y.Z` tags on
+the exact accepted source, never on a different integration tree. Before
+tagging, verify the live storefront footer and each affected deployment.
+The footer identifies the built storefront, not other services. Local,
+preview and dev-main test builds carry suffixes. Record the short and full
+source IDs, QA, tag, hosted artifact per surface, previous good artifacts,
+migrations, backups and rollback limits in the checkpoint. If an older
+artifact must be restored, verify it first and release any fix under a new
+number. Do not roll back data or provider settings by reverting code.
 
 Initial setup created no tag or push. The [first publication checkpoint](../work-checkpoints/2026-10-20-first-agent-publication.md) records the later push; the managed-release checkpoint records the subsequent authority and merges. Neither turns an unreleased baseline into accepted 1.0 readiness. Main-triggered hosting can deploy after a merge; inspect branch/environment/provider settings first. GitHub preview deployments must not silently inherit production database access. `npm start` in server runs Prisma migration deploy, so it is not a status check.

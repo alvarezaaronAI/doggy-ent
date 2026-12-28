@@ -66,6 +66,16 @@ export function inspectRepository({ cwd = process.cwd(), fetch = false } = {}) {
   if (upstream?.behind) blockers.push('Upstream contains commits not in HEAD. Review synchronization; do not blindly pull.')
   if (integration?.behind) blockers.push('Integration contains commits not in HEAD. Review task baseline before continuing.')
   if (riskyPaths.length) blockers.push('Sensitive filenames are tracked/staged. Review privately before publication.')
+  const syncBlockers = []
+  if (!fetch) syncBlockers.push('A fresh origin fetch is required to verify synchronization.')
+  if (!branch) syncBlockers.push('Detached HEAD cannot be verified against its own upstream.')
+  else if (upstream?.ref !== `origin/${branch}`) syncBlockers.push('The checked-out branch has no matching origin upstream.')
+  else if (upstream.ahead || upstream.behind) syncBlockers.push('The checked-out branch differs from its origin upstream.')
+  if (dirty) syncBlockers.push('This checkout contains uncommitted or untracked work.')
+  if (riskyPaths.length) syncBlockers.push('Sensitive filenames are tracked/staged.')
+  for (const primary of primaryBranches.filter(item => item.state !== 'synchronized')) {
+    syncBlockers.push(`${primary.branch} does not match origin (${primary.state}).`)
+  }
   const sameProductionTree = production
     ? git(root, ['diff', '--quiet', 'HEAD', production.ref], [0, 1]).status === 0
     : null
@@ -73,6 +83,7 @@ export function inspectRepository({ cwd = process.cwd(), fetch = false } = {}) {
     branch, sourceCommit: git(root, ['rev-parse', 'HEAD']).output.trim(),
     fetchedNow: fetch, hasOrigin, dirty, upstream, integration, production, primaryBranches,
     sameProductionTree, sensitivePathCount: riskyPaths.length, blockers,
+    synchronization: { verified: syncBlockers.length === 0, blockers: syncBlockers },
     notes: [
       ...(!fetch ? ['Remote refs are cached. Use --fetch for a fresh synchronization audit.'] : []),
       ...(!upstream ? ['No branch upstream. Normal for an unpublished task branch; no remote branch was created.'] : []),
@@ -85,10 +96,14 @@ export function inspectRepository({ cwd = process.cwd(), fetch = false } = {}) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const args = process.argv.slice(2)
-    if (args.some(arg => !['--fetch', '--check'].includes(arg))) throw new Error('Usage: node scripts/git-preflight.mjs [--fetch] [--check]')
-    const result = inspectRepository({ fetch: args.includes('--fetch') })
+    const syncCheck = args.includes('--sync-check')
+    if (args.some(arg => !['--fetch', '--check', '--sync-check'].includes(arg)) || syncCheck && args.includes('--check')) {
+      throw new Error('Usage: node scripts/git-preflight.mjs [--fetch] [--check | --sync-check]')
+    }
+    const result = inspectRepository({ fetch: syncCheck || args.includes('--fetch') })
     console.log(JSON.stringify(result, null, 2))
     if (args.includes('--check') && result.blockers.length) process.exitCode = 1
+    if (syncCheck && !result.synchronization.verified) process.exitCode = 1
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1

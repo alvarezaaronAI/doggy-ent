@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { storefrontVersion } from '../../../config/buildVersion.js'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -18,6 +19,20 @@ async function render(component, props = {}, appFrame = false) {
   return renderToString(createSSRApp(appFrame ? App : { render: () => h(component, props) }).use(router))
 }
 describe('viewport-aware page and footer contracts', () => {
+  it('renders the build version once after the policy links, outside the links', async () => {
+    const html = await render(PolicyShell)
+    expect(html.split('class="site-footer-version"')).toHaveLength(2)
+    expect(html).toContain('Storefront version </span>' + storefrontVersion(process.env))
+    expect(html.indexOf('Accessibility</a>')).toBeGreaterThan(-1)
+    expect(html.indexOf('site-footer-version')).toBeGreaterThan(html.indexOf('Accessibility</a>'))
+  })
+  it('labels development builds without exposing branch names or implying production', () => {
+    const version = 'v' + readFileSync(new URL('../../../../VERSION', import.meta.url), 'utf8').trim()
+    expect(storefrontVersion({ VERCEL_ENV: 'production' })).toBe(version)
+    expect(storefrontVersion({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'dev-main' })).toBe(version + '-dev')
+    expect(storefrontVersion({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'feat/example' })).toBe(version + '-preview')
+    expect(storefrontVersion({ VERCEL_GIT_COMMIT_REF: 'main' })).toBe(version + '-local')
+  })
   it('keeps the monogram behind open route space while public shells stay transparent', () => {
     const css = readFileSync(new URL('../../../src/domains/storefront/styles/storefront.css', import.meta.url), 'utf8')
     expect(css).toContain('.site-page { background: transparent; }')

@@ -3,6 +3,7 @@ import cors from 'cors'
 import cookieParser from 'cookie-parser'
 import { getDevelopmentContext } from './shared/services/developmentContext.service.js'
 import { boundedAuthHandler } from './app/middleware/auth/boundedAuthHandler.js'
+import { createAppleRoutes } from './domains/auth/routes/customerApple.routes.js'
 import { createCustomerAuthIngress } from './app/middleware/auth/customerAuthIngress.js'
 import { requireAdminGateway } from './app/middleware/auth/requireAdminGateway.js'
 import productsRoutes from './domains/products/routes/products.routes.js'
@@ -14,6 +15,7 @@ import adminPaymentsRoutes from './domains/payments/routes/adminPayments.routes.
 import { stripeWebhook } from './domains/payments/controllers/stripeWebhook.controller.js'
 import ordersRoutes from './domains/orders/routes/orders.routes.js'
 import authRoutes from './domains/auth/routes/auth.routes.js'
+import adminAccountsRoutes from './domains/auth/routes/adminAccounts.routes.js'
 import customerRecoveryRoutes from './domains/auth/routes/customerRecovery.routes.js'
 import accountRoutes from './domains/account/routes/account.routes.js'
 import adminCustomersRoutes from './domains/customers/routes/adminCustomers.routes.js'
@@ -23,6 +25,14 @@ import shippingRoutes from './domains/shipping/routes/shipping.routes.js'
 import supportRoutes from './domains/support/routes/support.routes.js'
 import storefrontRoutes from './domains/storefront/routes/storefront.routes.js'
 import mediaRoutes from './domains/media/routes/media.routes.js'
+import {
+  ADMIN_CONTENT_STUDIO_PATH,
+  PARTNER_CONTENT_STUDIO_PATH,
+  adminContentStudioRoutes,
+  contentStudioNoStore,
+  contentStudioPaths,
+  partnerContentStudioRoutes,
+} from './domains/contentStudio/routes/contentStudio.routes.js'
 import {
   customerAuth,
 } from './domains/auth/services/customerAuth.service.js'
@@ -51,6 +61,8 @@ function normalizeOrigin(origin) {
 const allowedOrigins = new Set(getTrustedAuthOrigins())
 
 app.use(securityHeaders)
+app.use(contentStudioPaths, contentStudioNoStore)
+app.set('trust proxy', 1)
 
 app.use(cors({
   origin(origin, callback) {
@@ -71,6 +83,7 @@ app.use(cors({
 }))
 
 app.use('/api/customer-auth', createCustomerAuthIngress(), createStorefrontAuthRateLimiter())
+app.use('/api/customer-auth', createAppleRoutes(customerAuth))
 app.use('/api/customer-auth', customerRecoveryRoutes)
 app.all('/api/customer-auth/*splat', boundedAuthHandler(customerAuth))
 app.use('/api/admin-auth', requireAdminGateway)
@@ -86,11 +99,14 @@ app.all('/api/admin-auth/*splat', (req, res, next) => {
 // Signature verification must receive the exact bytes, before any JSON parser.
 app.post('/api/payments/stripe/webhook', express.raw({ type: 'application/json', limit: '100kb' }), stripeWebhook)
 
+// Studio authenticates and validates the slot before reading its bounded JSON or raster body.
+app.use(ADMIN_CONTENT_STUDIO_PATH, adminContentStudioRoutes)
+app.use(PARTNER_CONTENT_STUDIO_PATH, partnerContentStudioRoutes)
+
 app.use(express.json({
   limit: '100kb',
 }))
 app.use(cookieParser())
-app.set('trust proxy', 1)
 
 app.get('/api/health', async (_req, res) => {
   const development = await getDevelopmentContext()
@@ -115,6 +131,7 @@ app.use('/api/admin/customers', adminCustomersRoutes)
 app.use('/api/admin/notifications', adminEmailDeliveryRoutes)
 app.use('/api/admin/email-templates', adminEmailTemplateRoutes)
 app.use('/api/account', accountRoutes)
+app.use(adminAccountsRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api', supportRoutes)
 app.use('/api', shippingRoutes)

@@ -18,7 +18,7 @@ async function preserveGoogleCheckout(email) {
     return 'Enter a valid email to keep your checkout details, or continue as a guest.'
   }
   const draft = await props.prepareVerification?.(address, { google: true })
-  return draft?.save() ? '' : 'We couldn’t keep your checkout details for Google sign-in. Sign in with email or continue as a guest.'
+  return draft?.save() ? '' : 'We couldn’t keep your checkout details. Sign in with email or continue as a guest.'
 }
 </script>
 

@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "giving-campaign",
+  "title": "Giving campaign detail",
+  "pages": ["/campaigns/:slug"],
+  "integrations": ["railway", "postgres", "vercel-storefront"],
+  "nodes": {
+    "link": {"name":"Giving story link","kind":"vue","file":"client/src/domains/storefront/Home/sections/GivingSpotlightSection.vue","description":"A public Giving link opens the campaign route using its slug.","desktop":[0,0],"compact":[0,0],"related":["client/src/app/router/public.routes.js"]},
+    "page": {"name":"Campaign page","kind":"vue","file":"client/src/domains/campaigns/views/CampaignView.vue","description":"Shows a loading state during the campaign request. On mount it separately restores the local bag and loads products for the campaign page.","desktop":[1,0],"compact":[1,0],"related":["client/src/domains/cart/composables/useCart.js","client/src/domains/products/composables/useProducts.js"]},
+    "request": {"name":"Read campaign by slug","kind":"state","file":"client/src/domains/campaigns/composables/useCampaignPage.js","description":"Requests GET /api/campaigns/public/:slug from the configured API origin. If the shopper changes routes, the latest request wins.","desktop":[2,0],"compact":[1,1],"related":["client/src/domains/campaigns/api/publicCampaigns.api.js","client/src/shared/api/http.js"]},
+    "api": {"name":"Public campaign API","kind":"server","file":"server/src/domains/campaigns/services/campaigns.service.js","description":"Loads public detail by slug and projects the result into a storefront response. A missing public result is an HTTP 404.","desktop":[3,0],"compact":[1,2],"related":["server/src/domains/campaigns/routes/campaigns.routes.js","server/src/domains/campaigns/controllers/campaigns.controller.js","server/src/domains/campaigns/mappers/publicCampaign.mapper.js"]},
+    "db": {"name":"Public campaign lookup","kind":"database","file":"server/prisma/schema.prisma","description":"Requires an enabled public page and active, paused or ended status. A published story can remain visible when the campaign is no longer accepting Giving activity.","desktop":[3,1],"compact":[0,2],"related":["server/src/domains/campaigns/repositories/campaigns.repository.js"]},
+    "story": {"name":"Published story","kind":"vue","file":"client/src/domains/campaigns/components/CampaignPageContent.vue","description":"Renders the published story and uses available catalog items. A catalog error can be retried separately without making the story unavailable.","desktop":[1,1],"compact":[0,3],"related":["client/src/domains/campaigns/views/CampaignView.vue"]},
+    "recovery": {"name":"Campaign recovery","kind":"vue","file":"client/src/shared/components/PageRecovery.vue","description":"A missing campaign shows the not-found recovery view. A temporary or offline failure shows a different state with retry where appropriate.","desktop":[2,1],"compact":[1,3],"related":["client/src/domains/campaigns/views/CampaignView.vue","client/src/domains/campaigns/composables/useCampaignPage.js"]}
+  },
+  "edges": {
+    "open": {"from":"link","to":"page","kind":"navigation","bend":null},
+    "load": {"from":"page","to":"request","kind":"flow","bend":null},
+    "get": {"from":"request","to":"api","kind":"flow","bend":null},
+    "find": {"from":"api","to":"db","kind":"flow","bend":null},
+    "result": {"from":"db","to":"api","kind":"return","bend":"parallel"},
+    "response": {"from":"api","to":"request","kind":"return","bend":"parallel"},
+    "render": {"from":"request","to":"story","kind":"flow","bend":null},
+    "error": {"from":"request","to":"recovery","kind":"flow","bend":null},
+    "retry": {"from":"recovery","to":"request","kind":"flow","bend":"parallel"}
+  },
+  "scenarios": [
+    {"id":"open-campaign","group":"Giving story","title":"Open a published campaign","outcome":"The public story is visible. Loading it did not change the campaign or create a donation.","steps":[
+      {"text":"The shopper opens a Giving link. The campaign route passes the slug to the loader.","edges":["open","load"]},
+      {"text":"The browser asks the public API for the campaign. The API reads the eligible public record.","edges":["get","find","result"]},
+      {"text":"The API returns the public story and Vue renders it.","edges":["response","render"]}
+    ]},
+    {"id":"campaign-missing","group":"Giving story","title":"Open a missing or unpublished campaign","outcome":"The shopper sees the campaign-not-found recovery screen, not the unpublished story.","failure":"recovery","steps":[
+      {"text":"The shopper opens the campaign URL and the browser starts the lookup.","edges":["open","load","get"]},
+      {"text":"No eligible public record is returned. The API responds with 404.","edges":["find","result","response"]},
+      {"text":"Vue shows campaign-not-found recovery instead of the story.","edges":["error"]}
+    ]},
+    {"id":"campaign-retry","group":"Giving story","title":"Retry a temporarily unavailable campaign","outcome":"Retry restores the story in this replay. The browser did not change the campaign or submit an order.","steps":[
+      {"text":"The campaign request fails temporarily; Vue shows a retryable recovery state.","edges":["open","load","get","error"]},
+      {"text":"The shopper retries the campaign read.","edges":["retry","get"]},
+      {"text":"The public lookup now succeeds and the story renders.","edges":["find","result","response","render"]}
+    ]}
+  ]
+}

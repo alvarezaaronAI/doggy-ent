@@ -1,5 +1,9 @@
 # UX and UI Standards
 
+The storefront version is unobtrusive, readable text after the footer policy
+links. Keep it on that row where space permits, wrapping without clipping on
+narrow screens. Use the build version, never a hand-typed component value.
+
 Use these standards for storefront, account, checkout, and admin UI work. Preserve the current brand feel and existing components unless the task requires focused changes.
 
 ## Tailwind-First Styling

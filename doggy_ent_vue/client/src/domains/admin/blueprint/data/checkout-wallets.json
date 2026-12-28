@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "id": "checkout-wallets",
+  "title": "Stripe wallets: Apple Pay and Google Pay",
+  "pages": ["/checkout", "/order-success/:orderId", "/admin/website", "/admin/orders/:orderId"],
+  "integrations": ["stripe", "postgres"],
+  "nodes": {
+    "settings": {"name":"Published wallet switches","kind":"vue","file":"client/src/domains/admin/components/AdminCommerceFields.vue","description":"Staff can publish independent Apple Pay and Google Pay switches under Website > Checkout. These control presentation, not Stripe registration or payment permissions. The editor preview is inert.","desktop":[0,0],"compact":[0,0],"related":["client/src/domains/admin/views/AdminWebsiteView.vue"]},
+    "checkout": {"name":"Shopper checkout","kind":"vue","file":"client/src/domains/checkout/Checkout/CheckoutPaymentSection.vue","description":"Guest or signed-in shoppers see eligible wallet options and the card path. Contact, shipping, delivery and fresh pricing must be ready before using a wallet.","desktop":[1,0],"compact":[1,0],"related":["client/src/domains/checkout/views/CheckoutView.vue","client/src/domains/checkout/composables/useCheckoutPage.js","client/src/domains/checkout/composables/useCheckout.js","client/src/domains/payments/components/StripeElementsForm.vue"]},
+    "wallet": {"name":"Stripe Express Checkout Element","kind":"vue","file":"client/src/domains/payments/components/StripeWalletButtons.vue","description":"One Stripe component presents Apple Pay and Google Pay when supported. Only a wallet confirm event starts the payment executor. Opening or dismissing the sheet before confirmation is not a payment.","desktop":[1,1],"compact":[1,1],"related":["client/src/domains/payments/services/stripe.js","client/src/domains/payments/services/publishableKeyMode.js","client/src/domains/payments/services/payment.service.js"]},
+    "quote": {"name":"Server-owned checkout quote","kind":"server","file":"server/src/domains/checkout/services/checkout.service.js","description":"The preview endpoint calculates the reviewed total from trusted catalog, shipping, promo and tax inputs. The wallet compares the payment setup total before confirming.","desktop":[0,1],"compact":[0,1],"related":["server/src/domains/checkout/routes/checkout.routes.js","server/src/domains/checkout/controllers/checkout.controller.js","client/src/domains/checkout/composables/useCheckoutPreview.js"]},
+    "configuration": {"name":"Payment mode and account gate","kind":"server","file":"server/src/domains/payments/services/paymentEnvironment.service.js","description":"Checkout loads Stripe.js only with an enabled payment configuration and matching key mode. Server-side Stripe operations verify the expected account; a passing configuration check is not wallet acceptance.","desktop":[2,0],"compact":[0,2],"related":["server/src/domains/payments/config/payment.config.js","server/src/domains/payments/controllers/paymentEnvironment.controller.js"]},
+    "stripe": {"name":"Stripe and eligible wallet device","kind":"provider","file":"server/src/domains/payments/services/stripe.payment.js","description":"The matching Sandbox keys and registered HTTPS domain allow wallet tests. Stripe and the device determine wallet eligibility. Registration does not prove anyone can open or authorize with a wallet.","desktop":[3,1],"compact":[1,2],"related":["client/src/domains/payments/services/stripe.js"]},
+    "attempt": {"name":"Prepare and verify checkout attempt","kind":"server","file":"server/src/domains/checkout/services/checkoutAttempt.service.js","description":"These purchase replays show recovery enabled: the server prices and verifies the attempt. Without recovery, the existing wallet instead uses standard PaymentIntent preparation and signed-proof checkout finalization.","desktop":[2,1],"compact":[1,3],"related":["server/src/domains/payments/controllers/payment.controller.js","server/src/domains/checkout/controllers/checkoutAttempt.controller.js","server/src/domains/checkout/controllers/checkout.controller.js","client/src/domains/checkout/composables/useCheckoutRecovery.js"]},
+    "order": {"name":"Verified order and stock write","kind":"server","file":"server/src/domains/checkout/repositories/checkoutFinalization.repository.js","description":"The recovery path saves the verified order and applies stock changes once. A pending post-payment write is a recovery case, not a reason to pay again.","desktop":[2,2],"compact":[1,4],"related":["server/prisma/schema.prisma","server/src/domains/checkout/repositories/checkoutAttempt.repository.js"]},
+    "receipt": {"name":"Scoped order confirmation","kind":"vue","file":"client/src/domains/checkout/views/OrderSuccessView.vue","description":"Checkout opens confirmation after finalization. A scoped guest proof or the customer owner's session is needed to read the saved order.","desktop":[1,2],"compact":[0,4],"related":["client/src/domains/checkout/composables/useOrderConfirmation.js","server/src/domains/checkout/controllers/checkout.controller.js"]},
+    "recovery-hook": {"name":"Signed payment recovery webhook","kind":"server","file":"server/src/domains/payments/controllers/stripeWebhook.controller.js","description":"When configured, the intake checks the signature, mode, account and checkout linkage before recording a matching event. The worker re-reads Stripe rather than using the event as proof of payment.","desktop":[3,2],"compact":[0,3],"related":["server/src/app.js","server/src/domains/checkout/services/checkoutRecoveryWorker.service.js"]},
+    "financial": {"name":"Sandbox refund sync","kind":"server","file":"server/src/domains/payments/services/stripeOrderFinancial.service.js","description":"A separate Sandbox-only gate allows a signed order webhook or protected staff sync to re-read linked payment and refund data. The saved financial snapshot does not execute a refund or change fulfillment.","desktop":[3,3],"compact":[1,5],"related":["server/src/domains/payments/controllers/stripeOrderFinancial.controller.js","server/src/domains/payments/routes/adminPayments.routes.js","server/src/domains/payments/repositories/stripeOrderFinancial.repository.js"]},
+    "admin-order": {"name":"Staff order payment detail","kind":"vue","file":"client/src/domains/admin/views/AdminOrderDetailView.vue","description":"Authorized staff can view financial state separately from fulfillment and request a sync where eligible. A refund is issued in Stripe, not from a fulfillment status change.","desktop":[2,3],"compact":[0,5],"related":["client/src/domains/admin/composables/useAdminOrderDetail.js","client/src/domains/admin/api/adminPayments.api.js"]}
+  },
+  "edges": {
+    "published-settings": {"from":"settings","to":"checkout","kind":"dependency","bend":null},
+    "mount": {"from":"checkout","to":"wallet","kind":"flow","bend":null},
+    "quote": {"from":"checkout","to":"quote","kind":"flow","bend":"between"},
+    "review-total": {"from":"quote","to":"checkout","kind":"return","bend":"parallel"},
+    "get-config": {"from":"wallet","to":"configuration","kind":"flow","bend":"between"},
+    "config-result": {"from":"configuration","to":"wallet","kind":"return","bend":"parallel"},
+    "sdk": {"from":"wallet","to":"stripe","kind":"provider","bend":"low"},
+    "availability": {"from":"stripe","to":"wallet","kind":"return","bend":"high"},
+    "card-fallback": {"from":"wallet","to":"checkout","kind":"return","bend":"parallel"},
+    "prepare": {"from":"wallet","to":"attempt","kind":"flow","bend":null},
+    "intent": {"from":"attempt","to":"stripe","kind":"provider","bend":null},
+    "intent-result": {"from":"stripe","to":"attempt","kind":"return","bend":"parallel"},
+    "check-total": {"from":"attempt","to":"wallet","kind":"return","bend":"parallel"},
+    "confirm": {"from":"wallet","to":"stripe","kind":"provider","bend":"gutter"},
+    "payment-result": {"from":"stripe","to":"wallet","kind":"return","bend":"between"},
+    "finalize-request": {"from":"wallet","to":"attempt","kind":"flow","bend":"low"},
+    "verify-payment": {"from":"attempt","to":"stripe","kind":"provider","bend":"low"},
+    "verified-payment": {"from":"stripe","to":"attempt","kind":"return","bend":"high"},
+    "save-order": {"from":"attempt","to":"order","kind":"storage","bend":null},
+    "order-result": {"from":"order","to":"attempt","kind":"return","bend":"parallel"},
+    "checkout-result": {"from":"attempt","to":"checkout","kind":"return","bend":"between"},
+    "open-receipt": {"from":"checkout","to":"receipt","kind":"navigation","bend":"gutter"},
+    "signed-payment-event": {"from":"stripe","to":"recovery-hook","kind":"provider","bend":null},
+    "recover-attempt": {"from":"recovery-hook","to":"attempt","kind":"flow","bend":"between"},
+    "signed-refund-event": {"from":"stripe","to":"financial","kind":"provider","bend":"gutter"},
+    "staff-sync": {"from":"admin-order","to":"financial","kind":"flow","bend":null},
+    "read-refund": {"from":"financial","to":"stripe","kind":"provider","bend":"low"},
+    "verified-refund": {"from":"stripe","to":"financial","kind":"return","bend":"high"},
+    "financial-result": {"from":"financial","to":"admin-order","kind":"return","bend":"parallel"}
+  },
+  "scenarios": [
+    {"id":"apple-pay","group":"Wallet checkout (simulated)","title":"Apple Pay: from reviewed total to verified order","outcome":"Illustrates the recovery-enabled path only. No wallet was authorized, no charge was made and no order was written by replay.","steps":[
+      {"text":"Staff's published Apple Pay switch allows presentation. The shopper reviews the current server quote; Stripe checks whether Apple Pay is available.","edges":["published-settings","quote","review-total","mount","get-config","config-result","sdk","availability"]},
+      {"text":"After the shopper confirms in the wallet, checkout prepares a PaymentIntent at the server total and checks that it still matches the reviewed amount.","edges":["prepare","intent","intent-result","check-total"]},
+      {"text":"The component confirms payment through Stripe and asks the recovery API to finalize the attempt.","edges":["confirm","payment-result","finalize-request"]},
+      {"text":"The server verifies canonical payment, saves one order and applies stock changes once. Checkout can then open scoped confirmation.","edges":["verify-payment","verified-payment","save-order","order-result","checkout-result","open-receipt"]}
+    ]},
+    {"id":"google-pay","group":"Wallet checkout (simulated)","title":"Google Pay: from reviewed total to verified order","outcome":"Google Pay uses the same recovery-enabled payment and order path as Apple Pay. It is not Google sign-in or proof of real-device acceptance.","steps":[
+      {"text":"The independently published Google Pay switch allows Stripe to present it on eligible devices. The shopper reviews the same server-owned quote.","edges":["published-settings","quote","review-total","mount","get-config","config-result","sdk","availability"]},
+      {"text":"The wallet confirm event starts the same payment executor. The server prepares the intent; the wallet stops before confirming if totals differ.","edges":["prepare","intent","intent-result","check-total"]},
+      {"text":"With matching totals, Stripe confirms the payment. Checkout requests finalization and the server verifies it before saving the order once.","edges":["confirm","payment-result","finalize-request","verify-payment","verified-payment","save-order","order-result","checkout-result","open-receipt"]}
+    ]},
+    {"id":"wallet-cancel","group":"Wallet checkout (simulated)","title":"Dismiss the wallet before confirming","outcome":"No confirmation, charge or order. The shopper can continue checkout. This does not cancel or refund an already authorized payment.","steps":[
+      {"text":"Stripe displays an eligible wallet. Opening the sheet does not start the payment executor.","edges":["mount","sdk","availability"]},
+      {"text":"The shopper dismisses the sheet before confirming. The checkout stays available, including the card path.","edges":["card-fallback"]}
+    ]},
+    {"id":"wallet-unavailable","group":"Wallet checkout (simulated)","title":"Wallet unavailable: keep the card path","outcome":"Device or SDK fallback is locally simulated, not real-device wallet acceptance. No payment is attempted.","steps":[
+      {"text":"Stripe reports no eligible enabled wallet, or wallet setup cannot load.","edges":["mount","get-config","config-result","sdk","availability"]},
+      {"text":"Checkout keeps the card option; it does not pretend an unavailable wallet is ready.","edges":["card-fallback"]}
+    ]},
+    {"id":"wallet-total-changed","group":"Wallet checkout (simulated)","title":"Price changed: review the new total","outcome":"Checkout refreshes the quote and requires another explicit review. No payment is confirmed against the stale total.","failure":"wallet","steps":[
+      {"text":"The shopper reviews the server quote and starts the wallet payment.","edges":["quote","review-total","mount","sdk","availability","prepare"]},
+      {"text":"Payment preparation returns a different trusted total. The wallet stops before Stripe confirmation and asks checkout to refresh pricing.","edges":["intent","intent-result","check-total"]}
+    ]},
+    {"id":"sandbox-blocked","group":"Sandbox acceptance (checklist)","title":"Check prerequisites before a real Sandbox wallet test","outcome":"Sandbox registration and a device payment are separate checks. Replay does not submit a payment, check live settings, or confirm a refund.","steps":[
+      {"text":"Staff review the published switches and the isolated site and API configuration. Use matching keys for the expected Sandbox, not the production shop.","edges":["published-settings","mount","get-config","config-result"]},
+      {"text":"Before an approved test, register the isolated HTTPS checkout hostname in Sandbox and use eligible Apple Pay and Google Pay devices, browsers and wallets.","edges":["sdk","availability"]}
+    ]},
+    {"id":"signed-recovery","group":"Recovery and refunds (simulated)","title":"Recover the paid attempt without charging again","outcome":"A verified payment can recover the same order when recovery is enabled. Replay makes no provider call or write.","steps":[
+      {"text":"The separately configured recovery webhook verifies Stripe's signature, mode and account checks and records the event for the matching checkout attempt.","edges":["signed-payment-event"]},
+      {"text":"The worker reconciles the attempt against canonical Stripe state, then finalizes the verified order once instead of creating another charge.","edges":["recover-attempt","verify-payment","verified-payment","save-order"]}
+    ]},
+    {"id":"sandbox-refund","group":"Recovery and refunds (simulated)","title":"Sync a refund already issued in Stripe Sandbox","outcome":"Models the separately gated Sandbox financial sync. No refund was issued, no setting changed and no fulfillment status was set by replay.","steps":[
+      {"text":"The signed Sandbox order webhook can trigger sync after a provider refund. Authorized staff can also request Sync from Stripe on the linked order.","edges":["signed-refund-event","staff-sync"]},
+      {"text":"The service re-reads the linked Stripe payment and refunds and saves the verified financial snapshot. Staff see the financial state separately from fulfillment.","edges":["read-refund","verified-refund","financial-result"]}
+    ]}
+  ]
+}

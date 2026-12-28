@@ -1,8 +1,8 @@
 import { betterAuth } from 'better-auth'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
-import { hashPassword, verifyPassword } from 'better-auth/crypto'
-import bcrypt from 'bcryptjs'
+import { hashPassword } from 'better-auth/crypto'
+import { verifyAdminPassword } from '../utils/adminPassword.js'
 import { prisma } from '../../../db/prisma.js'
 import { getAuthBaseURL, getAuthSecret, getTrustedAuthOrigins } from '../../../config/env.js'
 import { sanitizeReturnedAuthResponse, verifySessionRevocation } from '../utils/authResponse.js'
@@ -25,9 +25,7 @@ export function createAdminAuth({ database, findUser, secret, baseURL, trustedOr
       disableSignUp: true,
       password: {
         hash: hashPassword,
-        // Only deliberate provisioning imports the existing bcrypt credential.
-        verify: ({ hash, password }) => /^\$2[aby]\$/.test(hash)
-          ? bcrypt.compare(password, hash) : verifyPassword({ hash, password }),
+        verify: verifyAdminPassword,
       },
     },
     user: { additionalFields: {

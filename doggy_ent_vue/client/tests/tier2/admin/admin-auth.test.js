@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import fs from 'node:fs'
+import { createSSRApp } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import AdminLoginView from '../../../src/domains/admin/views/AdminLoginView.vue'
 import { adminReturnPath } from '../../../src/domains/admin/validators/adminAuth.validator.js'
 const http = vi.hoisted(() => ({ fetchApi: vi.fn(), parseJsonResponse: vi.fn() }))
 vi.mock('../../../src/shared/api/http.js', () => http)
@@ -18,6 +22,15 @@ describe('admin auth compatibility and deployment guardrails', () => {
   it('keeps admin redirects inside the admin route group', () => {
     for (const path of ['https://untrusted.example.test', '//untrusted.example.test', '/administrator', '/admin\\other', undefined]) expect(adminReturnPath(path)).toBe('/admin')
     for (const path of ['/admin', '/admin/orders?status=PAID', '/admin/products#edit']) expect(adminReturnPath(path)).toBe(path)
+  })
+  it('mounts the staff sign-in alert before any error arrives', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/admin/login', component: AdminLoginView }],
+    })
+    await router.push('/admin/login')
+    const html = await renderToString(createSSRApp(AdminLoginView).use(router))
+    expect(html).toMatch(/<div role="alert" aria-atomic="true" class="sr-only">\s*<\/div>/)
   })
   it('never rewrites API paths to the SPA and configures static security headers', () => {
     const config = JSON.parse(fs.readFileSync(new URL('../../../vercel.json', import.meta.url), 'utf8'))

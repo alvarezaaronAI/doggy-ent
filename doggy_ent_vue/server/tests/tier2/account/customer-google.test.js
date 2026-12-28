@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { betterAuth } from 'better-auth'
+import { exportJWK, generateKeyPair, SignJWT } from 'jose'
 import { memoryAdapter } from 'better-auth/adapters/memory'
 import { CUSTOMER_GOOGLE_PILOT_HEADER, getCustomerGoogleConfig } from '../../../src/domains/auth/utils/customerGoogle.js'
 import { createCustomerAuthIngress } from '../../../src/app/middleware/auth/customerAuthIngress.js'
@@ -65,7 +66,10 @@ beforeEach(async () => {
   for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value)
   vi.stubEnv('BETTER_AUTH_API_KEY', '')
   db = { user: [], account: [], session: [], verification: [] }
-  store.findUser.mockImplementation(async ({ where }) => db.user.find(user => user.id === where.id))
+  store.findUser.mockImplementation(async ({ where }) => {
+    const user = db.user.find(user => user.id === where.id)
+    return user && { ...user, accounts: db.account.filter(a => a.userId === user.id && a.providerId === 'apple') }
+  })
   engine = await engineFromService()
   googleProfile = { ...credential }
   exchange = vi.fn(async (input, options) => {
@@ -81,6 +85,66 @@ beforeEach(async () => {
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); Object.values(store).forEach(mock => mock.mockReset()) })
 
 describe('customer-only Google OAuth with a memory database', () => {
+  it('connects Apple explicitly to a verified Google customer and returns to the same user only', async () => {
+    shopOrigin = officialOrigin
+    for (const [name, value] of Object.entries({
+      CUSTOMER_GOOGLE_ORIGIN: officialOrigin, FRONTEND_URL: officialOrigin, NODE_ENV: 'production',
+      CUSTOMER_GOOGLE_MODE: 'public', CUSTOMER_APPLE_ENABLED: 'true', APPLE_SERVICES_ID: 'test.example.shop',
+      APPLE_CLIENT_SECRET: 'fixture-only',
+    })) vi.stubEnv(name, value)
+    engine = await engineFromService()
+    const { appleRequest, appleReturn } = await import('../../../src/domains/auth/controllers/customerApple.controller.js')
+    const googleLogin = await complete(await begin(true), undefined, true)
+    const cookie = cookiePairs(googleLogin)
+    expect(db.user).toHaveLength(1)
+    const owner = db.user[0].id
+    const profile = { sub: 'apple-fixture', email: credential.email, email_verified: 'true' }
+    const { publicKey, privateKey } = await generateKeyPair('RS256')
+    const key = { ...await exportJWK(publicKey), kid: 'test', alg: 'RS256' }
+    let audience = 'test.example.shop'
+    vi.stubGlobal('fetch', async (input, options) => {
+      if (String(input) === 'https://appleid.apple.com/auth/keys') return Response.json({ keys: [key] })
+      expect(String(input)).toBe('https://appleid.apple.com/auth/token')
+      expect(new URLSearchParams(options.body).get('redirect_uri')).toBe(officialOrigin + '/api/customer-auth/callback/apple')
+      const token = await new SignJWT(profile).setProtectedHeader({ alg: 'RS256', kid: 'test' })
+        .setIssuedAt().setExpirationTime('5m').setAudience(audience).setIssuer('https://appleid.apple.com').sign(privateKey)
+      return Response.json({ access_token: 'transient', refresh_token: 'temporary', id_token: token, token_type: 'Bearer', expires_in: 300 })
+    })
+    async function roundTrip(action) {
+      const start = await engine.handler(appleRequest({ cookie }, action))
+      expect(start.status).toBe(200)
+      const url = new URL((await start.json()).url)
+      expect(url.origin).toBe('https://appleid.apple.com')
+      expect(url.searchParams.get('response_mode')).toBe('form_post')
+      expect(url.searchParams.get('redirect_uri')).toBe(officialOrigin + '/api/customer-auth/callback/apple')
+      expect(cookiePairs(start)).toContain('__Secure-better-auth.state=')
+      const state = url.searchParams.get('state')
+      const callback = appleRequest({ cookie: cookiePairs(start) }, 'callback', { state, code: 'fixture-code' })
+      return appleReturn(await engine.handler(callback))
+    }
+    expect((await roundTrip('sign-in')).headers.get('location')).toContain('not-completed')
+    expect(db.account).toHaveLength(1)
+    audience = 'other.example.shop'
+    expect((await roundTrip('link')).headers.get('location')).toContain('not-connected')
+    expect(db.account).toHaveLength(1)
+    audience = 'test.example.shop'
+    profile.email = 'relay@example.test'
+    expect((await roundTrip('sign-in')).headers.get('location')).toContain('not-completed')
+    expect(db.user).toHaveLength(1)
+    expect((await roundTrip('link')).headers.get('location')).toContain('not-connected')
+    expect(db.account).toHaveLength(1)
+    profile.email = credential.email
+    expect((await roundTrip('link')).headers.get('location')).toBe(officialOrigin + '/account/profile?apple=connected')
+    expect(db.account).toHaveLength(2)
+    expect(db.account.find(a => a.providerId === 'apple')).toMatchObject({ userId: owner, accessToken: null, refreshToken: null, idToken: null })
+    const login = await roundTrip('sign-in')
+    expect(login.headers.get('location')).toBe(officialOrigin + '/account/sign-in?apple=complete')
+    expect(await (await request('/get-session', { cookie: cookiePairs(login) })).json()).toMatchObject({ user: { id: owner } })
+    db.user[0].status = 'DEACTIVATED'
+    expect(cookiePairs(await roundTrip('sign-in'))).toBe('')
+    expect(db.user).toHaveLength(1)
+    expect(store.mail).not.toHaveBeenCalled()
+  })
   it('requires configured credentials and an exact trusted origin', () => {
     expect(getCustomerGoogleConfig(environment, [origin])).not.toBeNull()
     expect(getCustomerGoogleConfig({ ...environment, GOOGLE_CLIENT_SECRET: '' }, [origin])).toBeNull()

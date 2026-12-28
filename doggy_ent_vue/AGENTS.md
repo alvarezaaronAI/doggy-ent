@@ -17,13 +17,62 @@ For major phases, read in this order:
 9. `docs/implementation-roadmap.md`
 10. Relevant files under `docs/architecture/`
 11. `docs/verification-and-qa.md` before verification, launch-readiness, provider, migration, or repair passes
+12. `docs/qa/AGENTS.md` for a website-wide, launch, or recurring QA team run; every such run must leave a report for the next task
 
 For tiny one-line fixes, read only the files needed to avoid risk. For interrupted work, launch-readiness, checkout, auth, provider, migration, admin, or customer-account changes, read the full relevant set above.
+
+## Automatic Routing And Definition Of Done
+
+Every feature, bug, hotfix and behavior-changing refactor follows the
+[Definition of Done](docs/engineering/definition-of-done.md) and
+[version policy](docs/engineering/git-workflow.md#versioning). Read these
+before editing. Resume at the first unproved step, not at the last claim.
+
+- Automatically invoke `git_steward` at intake and close, and independent
+  `qa_engineer` for acceptance. Do not wait for a user reminder. Assign
+  `customer_experience` for customer journeys, `commerce_guardian` for
+  commerce/permissions, `customer_data_steward` for personal data,
+  `security_responder` for security/auth, `docs_curator` for handoff,
+  and `release_operator` for hosted changes. Use small distinct assignments.
+  Only escalate a specific cross-system decision to `systems_reviewer`.
+  Record evidence per role. Report missing roles; never invent QA approval.
+- Assign a unique tracking ID. Record impact, acceptance criteria, boundaries,
+  current ref, version decision and rationale, risks and rollback before edits.
+- Check component reuse, duplicate logic, accessibility, performance budgets,
+  data/query costs, safe centralized error reporting, Admin visibility and
+  default-off flags. Keep Blueprint, source paths and simulations current.
+- Require a regression test for each fix, sanitized before/after screenshots
+  for visual changes, independent QA, version/changelog checks and a handoff.
+  Isolate development, private staging and production. Prove the deployed
+  artifact on the intended host before reporting live. Separate integration,
+  publication, deployment and activation. Record blockers, never skip gates.
+- Use the smallest justified increment per product change; update VERSION and
+  CHANGELOG.md together. Never label a push as a deployment. Protect rollback
+  tags and record each deployed surface separately. Never auto-launch 1.0.
+
+## Production Reconciliation
+
+- Keep `main` capable of rebuilding the active storefront, private Admin and
+  API together. Normally deploy the reviewed main commit. Before any push
+  or merge, verify each hosting trigger, active source, database migration
+  history and rollback target. A source-only merge can trigger a deployment.
+- For an authorized emergency outside `main`, start from the verified live
+  source of each affected service. Record the source commit, version, build
+  IDs, reason, approvals and rollback per service. Immediately open a scoped
+  reconciliation PR to `main` and block the next routine release until closed
+  out. Never promote unrelated development work to restore alignment.
+- After review and independent QA, verify the hosted results against the
+  merged source. Merge that `main` history back into `dev-main` through a
+  checked PR, preserving development-only work. Verify both upstreams and
+  document remaining differences. If blocked, record the owner, issue and
+  next action; never bypass a check, migration approval or feature gate.
 
 ## Starting Rules
 
 Before editing:
 
+- On each new or resumed request, make the [branch and publication decision](docs/engineering/git-workflow.md#decide-on-every-request) before any edits. Call out the task branch and the intended commit, push, or release boundary, or say why no Git change is needed.
+- After publishing, run the [GitHub sync close-out](docs/engineering/git-workflow.md#github-sync-close-out) before calling the work synchronized. Name any dirty or unpublished checkout separately.
 - Inspect the current repository state instead of trusting old summaries.
 - Run `git status`, `git diff --stat`, and `git diff --name-status` when continuing existing edits, verifying interrupted work, or starting a major phase.
 - Treat local edits as user or prior-agent work. Do not revert unrelated changes.

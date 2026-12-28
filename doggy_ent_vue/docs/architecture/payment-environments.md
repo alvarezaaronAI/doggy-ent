@@ -1,5 +1,41 @@
 # Payment Environments And Launch Controls
 
+## Wallet visibility and branding
+
+The shared Express Checkout Element requests Google Pay with `always` if
+published in Website UI, `never` otherwise. See [Stripe's browser support](https://docs.stripe.com/elements/express-checkout-element#supported-browsers).
+This allows Safari and iOS Chrome to offer Google Pay, not a guarantee of
+eligibility. Apple Pay remains automatic when enabled. The checkout sends a
+fixed shop name to the wallet UI with an explicit test suffix for Sandbox.
+This is display only. It does not select the Stripe account or authorize
+live payments. Confirm the native sheet wording separately on a device.
+
+## Stripe Order Refund Sync (2026-12-02, Sandbox Only)
+
+The protected per-order sync uses the expected Stripe Sandbox account and the
+order's stored PaymentIntent; it makes Stripe reads, never refunds or cancels a
+payment. A separate signed notification endpoint rechecks that same evidence
+on Stripe refund and payment changes. A versioned local snapshot separates paid,
+refund pending, partial, full, canceled, and needs-review payment states from
+fulfillment. Duplicate or old events cannot apply older financial state.
+
+The additive migration, default-off `STRIPE_ORDER_SYNC_ENABLED` and separate
+`STRIPE_ORDER_WEBHOOK_SECRET` stay local until a private Sandbox target is
+approved. See the [implementation and rollout gates](../work-checkpoints/2026-12-02-stripe-order-refund-sync.md).
+Nothing here unlocks live payments or enables live refund sync.
+
+## Sandbox Card Accepted (2026-12-02)
+
+One real Stripe sandbox confirmation passed through the existing browser
+checkout using an isolated local database. Stripe reported the same USD
+amount as the server quote and the one paid order; local staff access,
+receipt reload and replay of finalization passed. On the same isolated order,
+one full Stripe refund succeeded, but Admin required a separate recorded status
+change. This supersedes the pending local matched-key acceptance below, not
+the pending refund reconciliation, hosted webhook, recovery, wallet, or live
+payment gates. See the
+[sandbox payment checkpoint](../work-checkpoints/2026-12-02-stripe-sandbox-order-qa.md).
+
 ## Recovery Follow-Up (2026-10-31, Deployed Inactive)
 
 [Saved checkout recovery](checkout-recovery.md) adds a default-off server feature

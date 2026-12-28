@@ -50,13 +50,92 @@ Last updated: 2026-10-21
 
 ## Customer Entry And Recovery Refinement
 
-Standalone auth views share AccountShell's centered monogram/card variant; authenticated account navigation is unchanged. `AccountEntry.vue` renders the same sign-in/create forms in that shell and the checkout dialog. `useAccountEntry` owns short-form validation, details review, duplicate guards and session-confirmed return. The checkout wrapper adapts the existing email-verification draft as a callback; the account form does not own bag or shipping data. `accountNavigation` constrains internal return URLs. No OAuth provider, new auth engine, admin signup or client-authorized role is added.
+Standalone auth views share AccountShell's centered monogram/card variant; authenticated account navigation is unchanged. `AccountEntry.vue` renders the same sign-in/create forms in that shell and the checkout dialog. `useAccountEntry` owns short-form validation, details review, duplicate guards and session-confirmed return. The checkout wrapper adapts the existing email-verification draft as a callback; the account form does not own bag or shipping data. `accountNavigation` constrains internal return URLs. No new auth engine, admin signup or client-authorized role is added.
+
+### Google Sign-In
+
+Google is opt-in on the customer engine only. Register an external **Web
+application** client in Google Auth Platform with the exact callback
+`<storefront origin>/api/customer-auth/callback/google`; use separate
+credentials for development and production. Brand using a verified owned
+domain and the store's public privacy/terms links. The provider requests
+only `openid`, `email`, and `profile`. On the API, set server-only
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` plus
+`CUSTOMER_GOOGLE_ORIGIN` to that exact trusted storefront origin. HTTPS is
+required outside loopback development. Do not change `BETTER_AUTH_URL`,
+Admin auth, or existing email credentials. The button is hidden when the
+API is unconfigured or serves a different host. See [Google setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
+and [Better Auth Google configuration](https://better-auth.com/docs/authentication/google).
+
+The gateway exposes the bounded same-origin Google start and exact browser
+navigation callback; no generic OAuth callback is proxied. The separate
+Apple path below is disabled by default. Better
+Auth owns state and PKCE. Store only the provider binding, not Google tokens
+or the external avatar. Existing email/password accounts are not linked
+automatically. An active customer may use a verified Gmail or matching
+Google Workspace address that Google is authoritative for; other addresses
+can use regular email signup/verification. This protects guest-order access.
+[Google email authority rules](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
+
+Private testing setup and sign-off: [provider QA checkpoint](../work-checkpoints/2026-12-09-private-oauth-setup.md).
 
 The subsequent field-polish pass uses `useAccountFieldValidation` for blur/submitted feedback and clears it before successful password cleanup. Shared text/password controls expose hints, aria-invalid/describedby, soft red failure and soft green local-validation states. A neutral sign-in password is not marked credential-valid before engine acceptance; 401 marks both inputs without identifying the rejected credential. First-error focus is scroll-safe. Signup preserves the entered Full name rather than inventing first/middle/last parts. Customer password limits are now explicitly 8/128 in the existing engine configuration, matching previous defaults; native-engine fixtures verify rejection, private hashing and credential verification. No password algorithm, schema or provider changes. Pets is a new protected child route, not another auth boundary.
 
 `useAccountRecovery` owns readiness, private link proof and generic progress states. GET `/api/customer-auth/readiness` and a POST reset-request availability guard run under existing rate limiting before the native handler. Disabled/mock email does not pretend to send a link. The server reset callback checks actual delivery status, but Better Auth intentionally masks account-specific callback failure; generic request acceptance never confirms delivery. Native reset keeps short-lived one-use links/session revocation. After success, `useAccountAuth.clearSession` increments its generation and clears cached session/user, preventing old reads from restoring signed-in UI. Proof is scrubbed from the route on mount and never rendered/stored; a refresh after scrubbing requires a fresh link.
 
 Optional Profile pets use existing account authorization, not a new authentication relationship. Schema, ownership and backup evidence: [checkpoint](../work-checkpoints/2026-10-20-customer-auth-experience.md). No new env names are required. Better Auth Infrastructure configuration/base paths below remain; test sign-in/reset providers only with approved inboxes, and retain split-site Safari cookie acceptance as a launch gate.
+
+### Sign In With Apple (Activation Deferred)
+
+See the [account-linking checkpoint](../work-checkpoints/2026-12-16-apple-account-linking.md).
+Both gates default off. The storefront requires CUSTOMER_APPLE_TRANSPORT
+and verified hosting identity; the API requires CUSTOMER_APPLE_ENABLED,
+APPLE_SERVICES_ID, APPLE_CLIENT_SECRET and the existing trusted gateway.
+Only the official HTTPS origin is supported. For an eligible review, register
+`https://chaseandevie.com/api/customer-auth/callback/apple`. Keep provider
+credentials server-side. Do not activate as a side effect of an unrelated release.
+
+The gateway accepts only the exact Apple browser form POST, separates its
+short-lived state cookie and passes no browser session on that callback.
+The controller consumes only state and code through Better Auth in memory.
+Do not trust Apple's origin globally or forward arbitrary OAuth parameters.
+Check signed identity, issuer, audience, freshness and the verified matching
+address, and require an explicit binding to an eligible customer. Neither
+implicit linking nor Apple signup is enabled. The existing User/Account tables
+are sufficient. Never persist Apple access, ID or refresh tokens.
+
+CE-017 keeps the provider disabled. Before activation prove concurrent
+link attempts cannot bind the same identity to different accounts, strip
+provider tokens on updates as well as inserts, and protect every unlink
+path against removing the last working sign-in method. Require independent
+security review, real-device checks and explicit activation approval.
+The sign-in page ignores Apple return hints without a matching saved flow.
+
+- Confirm eligibility before paying. Apple's [web sign-in setup guide](https://developer.apple.com/documentation/signinwithapple/configuring-your-environment-for-sign-in-with-apple)
+  requires an existing App Store app that supports Sign in with Apple. There
+  is no verified website-only path for this store yet. The [Apple Developer
+  Program](https://developer.apple.com/help/account/membership/program-enrollment)
+  lists USD 99/year, requires an Apple Account with two-factor authentication,
+  and has separate requirements for organization enrollment, including a legal
+  entity and generally a D-U-N-S Number.
+- Once eligible, enable the capability on the primary App ID and associate a
+  [web Services ID](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web/)
+  with it. Register the owned domain and an exact HTTPS return URL
+  supported by the customer gateway. The Google loopback callback cannot be
+  reused; Apple does not accept localhost or IP addresses as redirect hosts.
+- The Services ID is the web client ID. Keep the Team ID, Key ID and private
+  signing key in server configuration; plan rotation for the expiring
+  client-secret JWT. Follow the [Better Auth Apple provider guide](https://better-auth.com/docs/authentication/apple)
+  and verify the Apple callback, state and session cookies on a real browser
+  without weakening the existing auth gateway.
+- Reuse `AccountEntry.vue` for sign-in and checkout. Verify first and
+  returning sign-in, Hide My Email, safe account linking, the bag and checkout
+  return, and the guest fallback. Register and validate the actual Resend
+  outbound sources with [Apple's private email relay](https://developer.apple.com/help/account/capabilities/configure-private-email-relay-service/)
+  and test delivery to an approved relay inbox before enabling it.
+- This is an account provider, not an Apple Pay prerequisite for the existing
+  [Stripe checkout](https://docs.stripe.com/payments/payment-methods/pmd-registration).
+  No membership, Apple callback, credentials or sign-in button are enabled.
 
 ## Customer Cookie And Routing Repair
 
@@ -102,6 +181,32 @@ sequenceDiagram
 Admin cookies use a separate `doggy-admin` prefix, path /, no Domain attribute, HttpOnly and an absolute eight-hour session lifetime with refresh/cache disabled. Local HTTP uses SameSite=Lax; production uses Secure and SameSite=None for the current split-host deployment. Legacy signed admin cookies are not accepted and login/logout clears the old cookie. Database deletion failure returns an error rather than falsely claiming logout; the client retains an error/retry state.
 
 Better Auth does not eliminate Safari third-party cookie restrictions. An owned storefront domain plus same-site API subdomain is still the recommended deployed arrangement. CORS accepts only exact configured origins. Production no longer implicitly trusts localhost; list it explicitly only if deliberately needed.
+
+## Staff Invitations
+
+Bootstrap remains deliberate and native admin signup remains disabled. A
+signed-in active administrator can invite a peer after password confirmation
+(existing bcrypt import or Better Auth hash). The Admin browser creates a
+192-bit random code with Web Crypto and displays it once. It travels in JSON
+only, never in a URL or API response. Only its digest, recipient name/email,
+issuer and expiry are kept in a namespaced Verification row. The row key is
+deterministic per normalized email; revocation uses a fresh UUID per issue.
+Expired codes are refused after 24 hours, independently of expired-row cleanup.
+
+Acceptance checks the email, code, expiry, active issuer and absence of any
+existing user. A conditional delete, ADMIN/ACTIVE creation, credential hash
+and audit event commit together. The code proves possession, not verified
+email ownership. No login cookie is issued by acceptance. Staff never receive
+a customer session or customer reset through the shared user store. Do not
+expose staff proofs through customer APIs or grant admin from a customer edit.
+
+Offboarding is an operator action, not an invitation cancellation. With
+owner approval, a target check, backup and a confirmed second working admin,
+cancel the departing person's pending invitations and remove hosting access.
+In one transaction set only that ADMIN id to DEACTIVATED, revoke all sessions
+for that id, and record the actor and reason. Confirm that existing sessions
+and new sign-ins fail and the remaining admin still works. Review recently
+issued invitations and provisioned peers; never use customer deletion for staff.
 
 ## Deliberate Admin Provisioning
 

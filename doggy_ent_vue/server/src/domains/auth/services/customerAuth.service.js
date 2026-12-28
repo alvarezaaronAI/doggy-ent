@@ -36,6 +36,8 @@ import { getAuthBaseURL, getAuthSecret, getTrustedAuthOrigins } from '../../../c
 import { sanitizeReturnedAuthResponse, verifySessionRevocation } from '../utils/authResponse.js'
 import { logOperationalFailure } from '../../../shared/utils/operationalLog.js'
 import { sessionCookieOptions } from '../utils/sessionCookies.js'
+import { findAppleOwner } from '../repositories/customerApple.repository.js'
+import { appleInternal, getAppleConfig, validateAppleIdentity } from '../utils/customerApple.js'
 import { customerAuthLocation, CUSTOMER_AUTH_RATE_IP_HEADER } from '../utils/customerAuthLocation.js'
 import { deliverCustomerPasswordReset, isCustomerResetVerification, isEligibleCustomerRecovery, requireEligibleCustomerReset } from './customerRecovery.service.js'
 import { customerVerificationLink, customerVerificationStart, requiresCustomerEmailVerification } from '../utils/customerVerification.js'
@@ -48,11 +50,24 @@ import {
   googleReturnUrl,
   guardGoogleStart,
   matchesGooglePilotAccount,
-  withoutGoogleTokens,
+  withoutSocialTokens,
 } from '../utils/customerGoogle.js'
 
 const dashboardKey = process.env.BETTER_AUTH_API_KEY
 const google = getCustomerGoogleConfig()
+const apple = getAppleConfig()
+
+async function ignoreNonCustomerSession(ctx) {
+  const { authCookies, internalAdapter, secret } = ctx.context
+  const token = await ctx.getSignedCookie(authCookies.sessionToken.name, secret)
+  if (!token) return
+  const current = await internalAdapter.findSession(token)
+  if (current && !isCustomerRole(current.user)) {
+    // Treat staff sessions as anonymous before native reads, refreshes or mutations.
+    // The session table is shared; do not revoke the staff session here.
+    return { context: { headers: new Headers({ cookie: '' }) } }
+  }
+}
 
 export const customerAuth = betterAuth({
   appName: 'Doggy Ent',
@@ -65,14 +80,20 @@ export const customerAuth = betterAuth({
   secret: getAuthSecret(),
   baseURL: getAuthBaseURL(),
   trustedOrigins: getTrustedAuthOrigins(),
-  ...(google && {
-    socialProviders: { google: {
-      clientId: google.clientId, clientSecret: google.clientSecret, redirectURI: google.redirectURI,
-      accessType: 'online', includeGrantedScopes: false,
-      mapProfileToUser: () => ({ image: null }),
-    } },
-    account: { accountLinking: { enabled: false }, updateAccountOnSignIn: false },
-  }),
+  ...(google || apple ? {
+    socialProviders: {
+      ...(apple && { apple }),
+      ...(google && { google: {
+        clientId: google.clientId, clientSecret: google.clientSecret, redirectURI: google.redirectURI,
+        accessType: 'online', includeGrantedScopes: false,
+        mapProfileToUser: () => ({ image: null }),
+      } }),
+    },
+    account: {
+      accountLinking: { enabled: Boolean(apple), disableImplicitLinking: true, allowDifferentEmails: false },
+      updateAccountOnSignIn: false,
+    },
+  } : {}),
   advanced: {
     ...sessionCookieOptions(process.env.NODE_ENV === 'production'),
     ipAddress: { ipAddressHeaders: [CUSTOMER_AUTH_RATE_IP_HEADER] },
@@ -80,20 +101,25 @@ export const customerAuth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: 'postgresql',
   }),
+  session: { cookieCache: { enabled: false } },
   plugins: dashboardKey ? [
     dash({ apiKey: dashboardKey }),
     customerAuthLocation(),
   ] : [],
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path === '/reset-password') await requireEligibleCustomerReset(ctx)
-      if (ctx.path === '/sign-in/social') guardGoogleStart(ctx, google)
+      if (ctx.path === '/reset-password' || ctx.path === '/reset-password/:token') await requireEligibleCustomerReset(ctx)
+      const action = apple && ctx.headers?.get(appleInternal)
+      if (ctx.path === '/sign-in/social' && !(action === 'sign-in' && ctx.body?.provider === 'apple')) guardGoogleStart(ctx, google)
+      if (ctx.path === '/link-social' && !(action === 'link' && ctx.body?.provider === 'apple')) throw new APIError('NOT_FOUND')
+      if ((ctx.path === '/callback/apple' || (ctx.path === '/callback/:id' && ctx.params?.id === 'apple'))
+        && action !== 'callback') throw new APIError('NOT_FOUND')
       const googleCallback = ctx.path === '/callback/google'
         || (ctx.path === '/callback/:id' && ctx.params?.id === 'google')
       if (googleCallback && !allowsGoogleRequest(google, ctx.headers?.get(CUSTOMER_GOOGLE_PILOT_HEADER))) {
         throw new APIError('NOT_FOUND')
       }
-      if (ctx.path === '/link-social') throw new APIError('NOT_FOUND')
+      return ignoreNonCustomerSession(ctx)
     }),
     after: createAuthMiddleware(async (ctx) => {
       await verifySessionRevocation(ctx)
@@ -164,6 +190,7 @@ export const customerAuth = betterAuth({
   },
   user: {
     async validateUserInfo({ user, source }) {
+      if (source.oauth?.providerId === 'apple') return validateAppleIdentity(findAppleOwner, user, source)
       if (source.oauth?.providerId !== 'google') return
       if (!googleOwnsEmail(source.oauth.profile, user.email)
         || !matchesGooglePilotAccount(google, user.email, source.oauth.profile) || source.action === 'link-account') {
@@ -192,7 +219,7 @@ export const customerAuth = betterAuth({
   },
   // Redact tokens in the response hook, not the engine's internal renewal fields.
   databaseHooks: {
-    ...(google && { account: { create: { before: async account => withoutGoogleTokens(account) } } }),
+    ...((google || apple) && { account: { create: { before: async account => withoutSocialTokens(account) } } }),
     verification: { create: { before: async proof => {
       if (!isCustomerResetVerification(proof.identifier)) return
       const user = await prisma.user.findUnique({ where: { id: proof.value }, select: { role: true, status: true } })
@@ -200,6 +227,9 @@ export const customerAuth = betterAuth({
     } } },
     session: { create: { before: async session => {
       const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { status: true, role: true, emailVerified: true, createdAt: true } })
+      if (!isCustomerRole(user)) {
+        throw new APIError('UNAUTHORIZED', { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' })
+      }
       if (requiresCustomerEmailVerification(user)) {
         throw new APIError('FORBIDDEN', { code: 'EMAIL_NOT_VERIFIED', message: 'Verify your email before signing in.' })
       }
@@ -249,9 +279,10 @@ export const customerAuth = betterAuth({
 })
 
 export async function getCustomerSessionFromRequest(req) {
-  return customerAuth.api.getSession({
+  const session = await customerAuth.api.getSession({
     headers: fromNodeHeaders(req.headers),
   })
+  return isCustomerRole(session?.user) ? session : null
 }
 
 export async function getCustomerUserFromRequest(req) {

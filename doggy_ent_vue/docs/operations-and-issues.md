@@ -116,6 +116,11 @@ Suggested fields:
 - Logging must not replace proper error handling.
 - Provider failures should create safe operational context without leaking provider payload secrets.
 
+The [System Blueprint](architecture/system-blueprint.md) projects a small,
+allowlisted set of checkout cases onto the 3D map in private local development.
+It uses the existing case and event history, not a new issue database. Its
+simulations never write incidents. Production and per-person tracking stay off.
+
 ## Customer Ownership And Visibility
 
 - Customers may see only their own cases, messages, resolutions, and related order context.

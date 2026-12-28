@@ -1,5 +1,12 @@
 # Customer Experience Requirements
 
+## Password Reset Links
+
+A reset link opens the form in a fresh tab or an already-open reset tab.
+Keep reset proof only in memory, replace the visible URL with the safe
+return destination, and clear the old password draft when a new link
+arrives. Better Auth still owns expiry, single use, and session revocation.
+
 ## Shared Sign-In and Signup
 
 Use the same customer account form in the centered Account page and the checkout
@@ -140,7 +147,21 @@ Follow-up: labelled Full name/email/password inputs have examples and helper tex
 
 Keep a single inclusive Full name at signup, stored as Better Auth User.name without guessing name parts. Do not require middle names; existing personal-details first/last fields remain separate Profile edits. Better Auth is the password/security authority (explicit existing limits 8..128, default scrypt hashing/verification). Local checks and match indicators are convenience, not a replacement for server validation or breached-password/strength screening.
 
-Standalone sign-in, create, forgot and reset share one centered, bounded white card, existing yellow/brown/blue tokens, subtle Labrador monogram and the real storefront header/footer/bag. Password controls support visibility and password-manager autocomplete. Signup remains name/email/password plus confirmation, then a review step before account creation. Customer role is server-owned; no pet question, marketing requirement or OAuth button is added to signup.
+Standalone sign-in, create, forgot and reset share one centered, bounded white card, existing yellow/brown/blue tokens, subtle Labrador monogram and the real storefront header/footer/bag. Password controls support visibility and password-manager autocomplete. Email signup remains name/email/password plus confirmation, then a review step before account creation. Customer role is server-owned; no pet question or marketing requirement is added to signup.
+
+When configured for the current host, the same existing sign-in/create form
+offers Google's approved sign-in button above the email form, including in the
+checkout pop-out. The email form and guest path stay visible; no extra card.
+Apple is hidden by default. When eligible and enabled, a verified customer first
+signs in normally and chooses Profile > Sign-in & security > Connect Apple.
+Share the matching verified email. Different relay addresses do not link.
+Only the sign-in mode offers Apple, never registration. The sign-in screen
+confirms a matching verified session before continuing. Checkout keeps a
+short-lived same-tab social draft; a matching verified shopper with the same
+bag can recover the details.
+After cancellation, a shopper can explicitly return as a guest and recover the
+draft if the API confirms there is no session. A mismatched account gets no
+draft details. Apple Pay and Google Pay remain payment-only options.
 
 Safe same-origin return paths survive sign-in/create/recovery, including checkout. Confirm the actual session before redirecting; an account created without a usable session must not be created again on retry. Keep guest checkout and bag/draft storage unchanged.
 

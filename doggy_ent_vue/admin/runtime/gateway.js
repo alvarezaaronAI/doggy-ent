@@ -1,5 +1,11 @@
 const HEADER = 'x-shop-admin-gateway'
 const METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'])
+const ACCOUNT_METHODS = new Map([
+  ['/api/admin/accounts', 'GET'],
+  ['/api/admin/accounts/invitations', 'POST'],
+  ['/api/admin/accounts/invitations/revoke', 'POST'],
+  ['/api/auth/accept-invitation', 'POST'],
+])
 const ADMIN_AREAS = new Set(['promos', 'campaigns', 'orders', 'customers', 'notifications', 'email-templates', 'shipments', 'order-issues', 'internal-issues', 'storefront', 'media'])
 const FORWARDED_HEADERS = ['accept', 'content-type', 'origin', 'referer', 'if-none-match', 'if-modified-since', 'range', 'x-file-name', 'x-media-folder']
 
@@ -18,6 +24,15 @@ export function isAllowedApiRequest(path, method) {
   const parts = path.split('/').slice(1)
   if (parts[0] !== 'api' || parts.some(part => part === '.' || part === '..')) return false
   const read = method === 'GET' || method === 'HEAD'
+  if (ACCOUNT_METHODS.has(path)) return ACCOUNT_METHODS.get(path) === method
+  const studio = path.match(/^\/api\/(admin\/)?content-studio(?:\/([a-z0-9][a-z0-9.-]{0,95})(?:\/(image|review))?)?$/)
+  if (studio) {
+    const [, staff, id, action] = studio
+    if (!id) return read
+    if (id === 'invite') return !!staff && !action && ['POST', 'DELETE'].includes(method)
+    if (action === 'review') return !!staff && method === 'POST'
+    return action === 'image' ? read : method === 'PUT'
+  }
   if (parts[1] === 'admin' && parts[2] === 'payments') return read && ['/api/admin/payments/environment', '/api/admin/payments/tax', '/api/admin/payments/recovery'].includes(path)
   if (parts[1] === 'admin') return ADMIN_AREAS.has(parts[2]) && parts.slice(3).every(part => /^[a-zA-Z0-9_-]+$/.test(part))
   if (parts[1] === 'auth' && parts.length === 3) return read ? ['me', 'data-target'].includes(parts[2]) : method === 'POST' && ['login', 'logout'].includes(parts[2])
@@ -36,6 +51,7 @@ export function createGatewayPlan(request, env) {
   // The public shop's trusted backend origin must not authorize use of the staff proxy.
   if (origin && origin !== url.origin || fetchSite === 'cross-site' || fetchSite === 'same-site') return null
   if (!isAllowedApiRequest(url.pathname, request.method)) return null
+  if (ACCOUNT_METHODS.has(url.pathname) && (url.search || request.method === 'POST' && origin !== url.origin)) return null
   const config = getGatewayConfig(env)
   const target = new URL(config.origin)
   target.pathname = url.pathname
@@ -48,7 +64,11 @@ export function createGatewayPlan(request, env) {
   // Forward only this application's session, never Vercel/team authentication cookies.
   const cookies = (request.headers.get('cookie') || '').split(';').map(value => value.trim())
     .filter(value => /^(?:__Secure-)?doggy-admin\.[a-z_]+(?:\.\d+)?=/.test(value))
-  if (cookies.length) headers.set('cookie', cookies.join('; '))
+  if (url.pathname.startsWith('/api/content-studio')) {
+    const invitation = request.headers.get('x-content-invite')
+    if (invitation) headers.set('x-content-invite', invitation)
+    headers.delete('referer')
+  } else if (cookies.length) headers.set('cookie', cookies.join('; '))
   headers.set(HEADER, config.secret)
   return { target, headers }
 }

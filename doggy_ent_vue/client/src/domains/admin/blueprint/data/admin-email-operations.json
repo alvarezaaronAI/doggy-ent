@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "admin-email-operations",
+  "title": "Email templates, receipts and delivery records",
+  "pages": ["/admin/email-templates", "/admin/notifications"],
+  "integrations": ["resend", "postgres", "vercel-admin", "railway"],
+  "nodes": {
+    "editor": {"name":"Email templates and preview","kind":"vue","file":"client/src/domains/admin/views/AdminEmailTemplatesView.vue","description":"Edits a saved copy, previews without sending, and provides a separate automatic receipt setting.","desktop":[0,0],"compact":[0,0],"related":["client/src/domains/admin/composables/useAdminEmailTemplates.js","client/src/domains/admin/components/AdminEmailPreview.vue","client/src/domains/admin/components/AdminCheckoutReceiptSettings.vue","client/src/domains/admin/api/adminEmailTemplates.api.js"]},
+    "templates": {"name":"Template service","kind":"server","file":"server/src/domains/emails/services/emailTemplate.service.js","description":"Validates editable drafts, reuses a starter's saved copy, renders previews and prepares explicit order email actions.","desktop":[1,0],"compact":[1,0],"related":["server/src/domains/emails/controllers/emailTemplate.controller.js","server/src/domains/emails/repositories/emailTemplate.repository.js","server/src/domains/emails/mappers/orderEmail.mapper.js"]},
+    "receipt": {"name":"Verified-payment receipt","kind":"server","file":"server/src/domains/emails/services/checkoutReceipt.service.js","description":"Creates a single receipt job from verified checkout only when the saved setting and server sending gate permit it. Fulfillment email automation is separate and not enabled by this setting.","desktop":[0,1],"compact":[0,1],"related":["server/src/domains/emails/repositories/checkoutReceipt.repository.js","server/src/domains/orders/services/orders.service.js"]},
+    "worker": {"name":"Receipt queue worker","kind":"server","file":"server/src/domains/emails/services/checkoutReceiptWorker.service.js","description":"Claims an eligible queued receipt when the receipt gate is enabled. The worker is not run by Blueprint.","desktop":[1,1],"compact":[1,1],"related":[]},
+    "database": {"name":"Templates and delivery records","kind":"database","file":"server/prisma/schema.prisma","description":"Persists templates, receipt jobs and recorded provider state. The notifications page only reads delivery records.","desktop":[2,0],"compact":[0,2],"related":["server/src/domains/emails/repositories/emailDelivery.repository.js","server/src/domains/emails/repositories/resendBudget.repository.js"]},
+    "resend": {"name":"Resend delivery adapter","kind":"provider","file":"server/src/domains/emails/services/emailProvider.service.js","description":"Uses server-side sending rules, recipient eligibility and budget. Provider acceptance is not proof a message reached an inbox.","desktop":[3,1],"compact":[1,2],"related":[]},
+    "notifications": {"name":"Notifications workspace","kind":"vue","file":"client/src/domains/admin/views/AdminNotificationsView.vue","description":"Filters recorded email activity by event and status. The view makes no attempt to send or retry an email.","desktop":[0,2],"compact":[0,3],"related":["client/src/domains/admin/api/adminNotifications.api.js","client/src/domains/admin/composables/useAdminActivity.js"]},
+    "deliveries": {"name":"Delivery record query","kind":"server","file":"server/src/domains/emails/services/emailDelivery.service.js","description":"Loads the persisted email records and counters for the selected query. Mocked records are test records, not sends.","desktop":[1,2],"compact":[1,3],"related":["server/src/domains/emails/controllers/emailDelivery.controller.js","server/src/domains/emails/mappers/emailDelivery.mapper.js"]}
+  },
+  "edges": {
+    "edit":{"from":"editor","to":"templates","kind":"flow","bend":null},
+    "preview-result":{"from":"templates","to":"editor","kind":"return","bend":"parallel"},
+    "template-save":{"from":"templates","to":"database","kind":"storage","bend":null},
+    "receipt-choice":{"from":"editor","to":"receipt","kind":"flow","bend":null},
+    "receipt-reserve":{"from":"receipt","to":"database","kind":"storage","bend":"gutter"},
+    "claim":{"from":"database","to":"worker","kind":"flow","bend":null},
+    "send":{"from":"worker","to":"resend","kind":"provider","bend":null},
+    "record":{"from":"resend","to":"database","kind":"storage","bend":null},
+    "filter":{"from":"notifications","to":"deliveries","kind":"flow","bend":null},
+    "query":{"from":"deliveries","to":"database","kind":"flow","bend":null},
+    "show":{"from":"deliveries","to":"notifications","kind":"return","bend":"parallel"}
+  },
+  "scenarios": [
+    {"id":"preview-template","group":"Templates","title":"Preview a draft with sample order data","outcome":"The preview updates. No saved template changes and no message is sent.","steps":[
+      {"text":"An editor changes a local draft. The preview request renders sample content through the template service.","edges":["edit"]},
+      {"text":"The rendered result returns to the editor. This path skips the database write and provider.","edges":["preview-result"]}
+    ]},
+    {"id":"save-copy","group":"Templates","title":"Save or reopen one editable starter copy","outcome":"One editable copy is returned for the starter. Saving a draft does not send it.","steps":[
+      {"text":"The editor submits its starter or saved draft. The template service validates it before persistence.","edges":["edit","template-save"]},
+      {"text":"The editor opens the saved copy. Reusing the starter resolves to its existing copy instead of adding another one.","edges":["preview-result"]}
+    ]},
+    {"id":"receipt-gated","group":"Automatic receipt","title":"See why a saved receipt setting might not send","outcome":"Saving the template preference does not turn on server-side sending.","failure":"receipt","steps":[
+      {"text":"Admin can select a receipt template; the order receipt workflow also requires a verified payment and a separate server sending gate.","edges":["receipt-choice"]},
+      {"text":"A closed sending gate leaves the worker and the provider untouched.","edges":["receipt-choice"]}
+    ]},
+    {"id":"receipt-accepted","group":"Automatic receipt","title":"Trace a verified payment receipt when enabled","outcome":"The fictional record shows provider acceptance, not confirmed inbox delivery.","steps":[
+      {"text":"An eligible verified checkout reserves one receipt job with the order. Repeating checkout does not reserve a second receipt for the same order.","edges":["receipt-reserve"]},
+      {"text":"The worker claims the queued record and the adapter applies sending rules and budget before a provider call.","edges":["claim","send"]},
+      {"text":"The adapter records the provider result for Notifications. Blueprint does not send a message.","edges":["record","filter","query","show"]}
+    ]},
+    {"id":"email-failed-result","group":"Delivery records","title":"Filter failed notices without resending them","outcome":"Admin can distinguish Failed, Mocked and Sent records and review the filtered result without triggering delivery.","steps":[
+      {"text":"The admin selects a status or event and applies the filters.","edges":["filter","query"]},
+      {"text":"Matching records are returned. Sent means provider acceptance; Mocked means no real message was sent.","edges":["show"]}
+    ]}
+  ]
+}

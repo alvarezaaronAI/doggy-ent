@@ -20,15 +20,16 @@ const props = defineProps({
   prepareVerification: Function,
   prepareGoogle: Function,
   googleStatus: String,
+  appleStatus: String,
 })
 const emit = defineEmits(['authenticated', 'close'])
 const redirectQuery = computed(() => accountRedirectQuery(props.redirect))
 const checkout = computed(() => redirectQuery.value.redirect === '/checkout')
-const backTo = computed(() => checkout.value ? (props.googleStatus === 'not-completed' ? '/checkout?google=guest' : '/checkout') : '/#shop')
+const backTo = computed(() => checkout.value ? ((props.googleStatus || props.appleStatus) === 'not-completed' ? '/checkout?google=guest' : '/checkout') : '/#shop')
 const {
   creating, form, fullName, review, message, loading, accountCreated, verificationPending,
   credentialsRejected, needsEmailVerification, verificationCallback, errors, fieldStates,
-  googleAvailable, googleBusy, googleError, continueWithGoogle, touch, submit, edit, switchMode,
+  googleAvailable, appleAvailable, providerBusy, providerError, continueWithProvider, touch, submit, edit, switchMode,
 } = useAccountEntry({
   creating: props.startCreating,
   redirect: props.redirect,
@@ -62,19 +63,24 @@ async function submitForm() { await submit(); await nextTick(); summary.value?.f
   <component :is="shell" :title="title" v-bind="shellProps" v-on="inDialog ? { close: () => emit('close') } : {}">
     <div :class="{ 'account-ui account-entry-dialog': inDialog }">
       <p v-if="inDialog && subtitle" class="mb-6 text-sm leading-relaxed text-stone-600">{{ subtitle }}</p>
-      <p v-if="googleStatus === 'complete'" class="mb-5 text-sm" role="status">Checking your sign-in...</p>
+      <p v-if="googleStatus === 'complete' || appleStatus === 'complete'" class="mb-5 text-sm" role="status">Checking your sign-in...</p>
       <p v-else-if="googleStatus === 'not-completed'" class="auth-alert mb-5" role="status">Google sign-in wasn’t completed. Try again or sign in with your email.</p>
-      <div v-if="googleAvailable && !review && !accountCreated && googleStatus !== 'complete'" class="mb-5 space-y-4">
-        <button type="button" class="mx-auto flex min-h-11 max-w-full items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60" :disabled="loading" :aria-busy="googleBusy" @click="continueWithGoogle">
+      <p v-else-if="appleStatus === 'not-completed'" class="auth-alert mb-5" role="status">Apple sign-in wasn’t completed. Sign in with your usual method and connect Apple in your profile.</p>
+      <div v-if="(googleAvailable || (appleAvailable && !creating)) && !review && !accountCreated && googleStatus !== 'complete' && appleStatus !== 'complete'" class="mb-5 space-y-4">
+        <button v-if="appleAvailable && !creating" type="button" class="mx-auto flex min-h-11 w-[180px] max-w-full items-center justify-center gap-2 rounded-md bg-black text-sm font-medium text-white disabled:opacity-60"
+          :disabled="loading" :aria-busy="providerBusy === 'apple'" @click="continueWithProvider('apple')">
+          <i class="fa-brands fa-apple text-xl" aria-hidden="true"></i>Sign in with Apple
+        </button>
+        <button v-if="googleAvailable" type="button" class="mx-auto flex min-h-11 max-w-full items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60" :disabled="loading" :aria-busy="providerBusy === 'google'" @click="continueWithProvider('google')">
           <img :src="googleButton" width="180" height="40" alt="Sign in with Google" class="max-w-full" />
         </button>
-        <p class="text-center text-xs leading-relaxed text-stone-600">
+        <p v-if="googleAvailable" class="text-center text-xs leading-relaxed text-stone-600">
           Google shares basic account details to sign you in.
           <RouterLink :to="{ path: '/privacy', hash: '#google-sign-in' }" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center gap-1 underline underline-offset-4">
             Google sign-in privacy <ExternalLink :size="12" aria-hidden="true" /><span class="sr-only"> (opens in a new tab)</span>
           </RouterLink>
         </p>
-        <p v-if="googleError" class="auth-alert" role="alert">{{ googleError }}</p>
+        <p v-if="providerError" class="auth-alert" role="alert">{{ providerError }}</p>
         <div class="flex items-center gap-3 text-xs text-stone-600"><span class="h-px flex-1 bg-stone-200" aria-hidden="true"></span>or use email<span class="h-px flex-1 bg-stone-200" aria-hidden="true"></span></div>
       </div>
       <template v-if="creating">
