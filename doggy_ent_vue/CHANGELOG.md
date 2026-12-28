@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 - CE-018
+
+Patch: Align main with the existing storefront, API and private Admin builds. Restore one reproducible release without enabling features or changing the hosted database.
+
 ## 0.1.1 - CE-017
 
 Patch: show the running storefront version beside the policy links and prepare

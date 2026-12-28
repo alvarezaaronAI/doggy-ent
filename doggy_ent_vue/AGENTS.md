@@ -50,6 +50,23 @@ before editing. Resume at the first unproved step, not at the last claim.
   CHANGELOG.md together. Never label a push as a deployment. Protect rollback
   tags and record each deployed surface separately. Never auto-launch 1.0.
 
+## Production Reconciliation
+
+- Keep `main` capable of rebuilding the active storefront, private Admin and
+  API together. Normally deploy the reviewed main commit. Before any push
+  or merge, verify each hosting trigger, active source, database migration
+  history and rollback target. A source-only merge can trigger a deployment.
+- For an authorized emergency outside `main`, start from the verified live
+  source of each affected service. Record the source commit, version, build
+  IDs, reason, approvals and rollback per service. Immediately open a scoped
+  reconciliation PR to `main` and block the next routine release until closed
+  out. Never promote unrelated development work to restore alignment.
+- After review and independent QA, verify the hosted results against the
+  merged source. Merge that `main` history back into `dev-main` through a
+  checked PR, preserving development-only work. Verify both upstreams and
+  document remaining differences. If blocked, record the owner, issue and
+  next action; never bypass a check, migration approval or feature gate.
+
 ## Starting Rules
 
 Before editing:
