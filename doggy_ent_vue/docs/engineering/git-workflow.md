@@ -26,6 +26,13 @@ Documentation-only post-release evidence can be merged into dev-main and include
 
 ## Pre-1.0 UI Releases
 
+The [production reconciliation rule](../../AGENTS.md#production-reconciliation)
+also applies before 1.0. A successful direct upload is not release close-out.
+Use a scoped release branch with a reviewed main PR, then a reconciliation
+branch from current dev-main that merges the accepted main commit. Check the
+resulting trees, not just the number of commits. Reuse the accepted version
+for reconciliation; do not assign a second increment just for promotion.
+
 While the live storefront is still prelaunch, ship reviewed, verified UI
 updates to the official domain as they are ready. Do not hold completed UI
 work for the 1.0 launch. Share screenshots of visible changes when the owner

@@ -1,5 +1,19 @@
 # Doggy Ent Project Handoff
 
+## CE-018: Reconcile production as v0.1.2
+
+[Release record](docs/work-checkpoints/2026-12-26-production-alignment.md)
+and [QA 018](docs/qa/runs/2026-12-26-018-production-alignment.md).
+Combine the shipped storefront/API and protected Admin. No new database
+changes, payment synchronization, Batch Planner, provider activation or
+new data capture in this release. Older development records describe the
+integration branch and are not evidence of production availability.
+2026-12-28: [PR #150](https://github.com/alvarezaaronAI/doggy-ent/pull/150)
+deployed from main c7bae14 and was accepted on the storefront, protected
+Admin and API. Tag v0.1.2 points to that commit. The reconciliation branch
+merges that history into dev-main while preserving the three deferred
+development migrations. See the release record for evidence and rollback.
+
 ## CE-017: Versioned delivery
 
 Live prelaunch storefront and API: [v0.1.1](https://github.com/alvarezaaronAI/doggy-ent/tree/v0.1.1)

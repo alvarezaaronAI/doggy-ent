@@ -7,6 +7,15 @@
   "ignoreCommand": "sh ./ignore-build.sh",
   "git": {
     "deploymentEnabled": {
+      "release/v0.1.2": false,
+      "chore/reconcile-v0.1.2": false,
+      "release/google-sign-in": false,
+      "release/google-sign-in-pilot": false,
+      "release/admin-blueprint-link": false,
+      "release/admin-native-blueprint": false,
+      "release/blueprint-complete-coverage": false,
+      "release/admin-signin-feedback": false,
+      "release/admin-manual-receipt-draft": false,
       "feat/versioned-delivery": false,
       "release/v0.1.1": false,
       "docs/v0.1.1-live": false,

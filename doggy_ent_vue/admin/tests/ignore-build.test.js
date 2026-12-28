@@ -13,6 +13,21 @@ const repairParent = '34d9ca308f23f626d320ae4778b6d810b245e697'
 const repairSubject = 'fix(deploy): repair Admin Vercel build guard'
 const taskParent = '1111111111111111111111111111111111111111'
 
+test('both projects retain the production alignment exclusions without blocking main', () => {
+  const storefront = JSON.parse(readFileSync(new URL('../../client/vercel.json', import.meta.url)))
+  const branches = [
+    'dev-main', 'release/v0.1.2', 'chore/reconcile-v0.1.2',
+    'release/google-sign-in', 'release/google-sign-in-pilot',
+    'release/admin-blueprint-link', 'release/admin-native-blueprint',
+    'release/blueprint-complete-coverage', 'release/admin-signin-feedback',
+    'release/admin-manual-receipt-draft',
+  ]
+  for (const project of [config, storefront]) {
+    for (const branch of branches) assert.equal(project.git.deploymentEnabled[branch], false, branch)
+    assert.notEqual(project.git.deploymentEnabled.main, false)
+  }
+})
+
 test('the ignored-build command fits the Vercel schema and runs the tracked script', () => {
   assert.ok(config.ignoreCommand.length <= 256)
   assert.equal(config.ignoreCommand, 'sh ./ignore-build.sh')
